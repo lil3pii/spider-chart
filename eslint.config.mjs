@@ -10,7 +10,7 @@ const banImports = (patterns, message) => ({
 export default defineConfig([
   ...nextVitals,
   ...nextTs,
-  globalIgnores([".next/**", "out/**", "build/**", "coverage/**", "next-env.d.ts", "scripts/**"]),
+  globalIgnores([".next/**", "out/**", "build/**", "coverage/**", "next-env.d.ts", "scripts/**", "src/generated/**", "prisma/migrations/**"]),
   {
     // The scoring core is pure: no database, AI, HTTP or framework imports.
     files: ["src/lib/scoring/**"],
@@ -20,7 +20,7 @@ export default defineConfig([
   {
     // Components never talk to the database.
     files: ["src/components/**", "src/app/**/*.tsx"],
-    rules: banImports(["@/lib/db/*", "pg", "@prisma/*"], "UI code must not import database modules"),
+    rules: banImports(["@/lib/db/*", "@/generated/*", "pg", "@prisma/*"], "UI code must not import database modules"),
   },
   {
     // No hard-coded user-facing strings in UI code (REQ-UI-04); use t() with src/messages/en.json.

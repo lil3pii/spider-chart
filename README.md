@@ -78,6 +78,12 @@ Target structure (full tree in [ARCHITECTURE.md §5.2](docs/ARCHITECTURE.md)). C
 | `scripts/oracle/reference_scoring.py` | Independent scoring oracle | complete |
 | `scripts/check-docs.mjs` | Documentation consistency check | complete |
 | `src/contracts/*.ts` | Zod contracts (envelope, fields, scoring, AI turn, providers, chat, account) | implemented-unverified (syntax-checked only) |
+| `prisma/schema.prisma`, `prisma.config.ts`, `prisma/sql/constraints.sql`, `prisma/seed.ts` | Data model, Prisma 7 config, raw constraints, dev seed | implemented-unverified |
+| `scripts/append-constraints.mjs` | Appends raw constraints to the init migration | implemented-unverified |
+| `src/lib/auth/*`, `src/lib/email/transport.ts`, `src/app/api/auth/[...all]/route.ts` | Better Auth with Argon2id, session helpers, email outbox | implemented-unverified (spike test written) |
+| `src/lib/http/{handler,errors,origin}.ts`, `src/lib/services/profile.ts`, `src/app/api/v1/{profile,settings}/route.ts` | Authenticated API wrapper, profile and settings API | implemented-unverified |
+| `src/components/{auth,profile}/*`, `src/app/{login,register,forgot-password,reset-password,profile}/page.tsx` | Auth and profile UI | implemented-unverified |
+| `tests/unit/*`, `tests/integration/*` | Unit tests; database and auth integration tests (skipped without `.env.local`) | written, not run |
 | `.10x/` | Role decision logs and handoff state | complete |
 
 ## 7. AI provider integration
@@ -140,7 +146,23 @@ verified by recorded command output; otherwise it is reported as `implemented-un
 | `npm run tokens:check` / `npm run secrets:scan` / `npm run docs:check` | yes (Node only) | Static gates |
 | `npm install` | **run it yourself** (registry blocked in the build sandbox) | Install dependencies, creates the lockfile |
 | `npm run db:up` | needs Docker | Start development PostgreSQL |
+| `npm run db:migrate:init`, then `npm run db:constraints`, then `npm run db:migrate` | first-time database setup (see below) | Create the init migration, append raw constraints, apply |
+| `npm run db:seed` | optional | Create one login user from `SEED_USER_EMAIL` / `SEED_USER_PASSWORD` |
 | `npm run dev`, `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build`, `npm run verify` | after `npm install` | Application workflow; `verify` runs every gate |
+
+### First-time database setup (Phase 2)
+
+```
+npm install                  # also runs `prisma generate`
+npm run db:up                # PostgreSQL in Docker
+# .env.local must contain DATABASE_URL, APP_BASE_URL, BETTER_AUTH_SECRET (32+ chars), see .env.example
+npm run db:migrate:init      # creates prisma/migrations/<timestamp>_init without applying it
+npm run db:constraints       # appends prisma/sql/constraints.sql to that migration
+npm run db:migrate           # applies it
+npm run verify               # runs every gate, including integration tests and the auth spike
+```
+
+The auth spike writes `.local/spike-auth-report.json`; its contents decide the open questions in SECURITY.md (R-05).
 
 ## 18. Environment variables
 
@@ -157,6 +179,7 @@ Names only; real values go in `.env.local` (git-ignored). Template: `.env.exampl
 | `AI_REQUEST_TIMEOUT_MS` | Provider call timeout, default 30000 |
 | `MODEL_CACHE_TTL_SECONDS` | Model list cache, default 21600 |
 | `LOG_LEVEL` | Logging verbosity |
+| `SEED_USER_EMAIL`, `SEED_USER_PASSWORD` | Optional dev seed user (password 12+ characters) |
 
 ## 19. Feature status
 
@@ -167,7 +190,8 @@ Vocabulary: not implemented, in progress, complete, affected by bug, implemented
 | Requirements, architecture, scoring rules, security, DB design, API contracts (docs) | complete (docs:check passes) |
 | Zod contracts | implemented-unverified (syntax-checked; not type-checked against zod, registry unreachable in build sandbox) |
 | Phase 1 skeleton (config, shell, placeholder routes, health endpoint, tokens, i18n, tests) | implemented-unverified: design tokens, secret scan, docs check and pure envelope logic are verified; install, lint, typecheck, vitest, build and browser layout checks have NOT been run |
-| Everything else (auth, fields, chart, providers, chat, scoring engine, usage) | not implemented |
+| Phase 2 database schema, migrations procedure, registration, login, logout, password reset, protected pages, profile page and API | implemented-unverified: nothing from Phase 2 has been executed (no install, migration, typecheck or test run); only syntax parsing and the docs gates were checked |
+| Everything else (fields, chart, providers, chat, scoring engine, usage) | not implemented |
 
 ## 20. Known bugs and decisions
 

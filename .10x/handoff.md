@@ -1,10 +1,11 @@
 # Handoff
 
 ## Current handoff
-From: architect, dba, security (Phase 0) to SDE (Phase 1)
-Read: docs/ARCHITECTURE.md, docs/DATABASE.md, docs/SECURITY.md, docs/API_CONTRACTS.md, src/contracts/.
-Constraints: lib/scoring has no imports from db or ai; no raw NextResponse.json; no secrets in git.
-Pending spikes: D-05 (Better Auth with Argon2id) in Phase 2, D-11 (radar SVG vs Recharts) in Phase 3.
+From: SDE/DBA/security (Phase 2 authoring) to the owner (verification), then Phase 3.
+Owner runs: `npm install`, `npm run db:up`, `npm run db:migrate:init`, `npm run db:constraints`, `npm run db:migrate`, `npm run verify`.
+Send back: full `verify` output and `.local/spike-auth-report.json`.
+Likely first failures to expect: Better Auth option names (`advanced.defaultCookieAttributes`, `rateLimit.customRules`) and client method `requestPasswordReset`; Prisma 7 generated-client import path; ESLint `react/jsx-no-literals` options. Fix against real compiler output, not memory.
+Phase 3 prerequisites: scoring core in `src/lib/scoring` with MAX_DAILY_DROP 1.5 verified against docs/fixtures/scoring-fixtures.json.
 
 ## History
-(none)
+Phase 0 to Phase 1: docs and skeleton.

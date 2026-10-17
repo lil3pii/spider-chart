@@ -18,3 +18,17 @@
 - Added secret-scan gate, `docker-compose.yml`, `.env.example`.
 - Dependencies added (justification): next, react, react-dom (framework); zod (contracts, D-04); pg (health probe until Prisma in Phase 2); tailwindcss, @tailwindcss/postcss (styling); typescript, @types/*, eslint, eslint-config-next, vitest (quality gates).
 - Deliberately NOT added yet: Prisma (Phase 2), Playwright (Phase 3), shadcn/ui helpers, Framer Motion (Phase 3/8) because nothing uses them yet (REQ-GEN-03).
+
+## Fix — Windows paths and OQ-01 (2026-10-17)
+
+- `check-docs`, `check-contrast`, `scan-secrets` now use `fileURLToPath` and posix-normalised paths (the owner's Windows run crashed with `C:\C:\...`).
+- Scoring: owner decision OQ-01, daily drop cap of 1.5 points adopted in rules, oracle and fixtures (F1, F10 changed; F11, F12 added).
+
+## Phase 2 — Database and authentication (2026-10-17) [implemented-unverified]
+
+- Prisma 7 schema for every entity in DATABASE.md, raw constraints SQL, helper script, seed, `prisma.config.ts`.
+- Better Auth with Argon2id (`@node-rs/argon2`), database sessions, 30-minute single-use reset tokens, rate limits, email outbox transport.
+- `authed()` handler wrapper (trace id, origin check, authentication, error mapping), profile and settings API, lazy profile rows.
+- Pages: login, register, forgot/reset password, profile (form), protected home and settings; session-aware header with log out.
+- Tests: origin, error mapping, password hashing (unit); DB constraints, auth spike, profile API and isolation (integration).
+- Dependencies added (justification): `better-auth` (D-05); `@node-rs/argon2` (Argon2id, prebuilt binaries incl. Windows); `@prisma/client`, `@prisma/adapter-pg`, `prisma` (D-03); `dotenv` (load `.env.local` for Prisma and tests); `tsx` (seed runner). Removed direct `pg` and `@types/pg` (the Prisma adapter brings `pg`).

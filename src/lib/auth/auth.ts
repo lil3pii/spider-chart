@@ -1,0 +1,76 @@
+// Better Auth configuration (decision D-05). Database sessions, email + password, Argon2id hashing.
+// Created lazily so importing this module never requires secrets (keeps `next build` independent of env).
+import { betterAuth } from "better-auth";
+import { prismaAdapter } from "better-auth/adapters/prisma";
+import { nextCookies } from "better-auth/next-js";
+import { getDb } from "@/lib/db/client";
+import { getEmailTransport } from "@/lib/email/transport";
+import { getEnv } from "@/lib/env";
+import { hashPassword, verifyPassword } from "./password";
+
+export const PASSWORD_MIN_LENGTH = 12;
+export const PASSWORD_MAX_LENGTH = 128;
+export const RESET_TOKEN_TTL_SECONDS = 60 * 30;
+export const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30;
+
+function createAuth() {
+  const env = getEnv();
+  const isProduction = env.NODE_ENV === "production";
+
+  return betterAuth({
+    baseURL: env.APP_BASE_URL,
+    secret: env.BETTER_AUTH_SECRET,
+    trustedOrigins: [env.APP_BASE_URL],
+    database: prismaAdapter(getDb(), { provider: "postgresql" }),
+    emailAndPassword: {
+      enabled: true,
+      autoSignIn: true,
+      minPasswordLength: PASSWORD_MIN_LENGTH,
+      maxPasswordLength: PASSWORD_MAX_LENGTH,
+      resetPasswordTokenExpiresIn: RESET_TOKEN_TTL_SECONDS,
+      password: {
+        hash: (password) => hashPassword(password),
+        verify: ({ password, hash }) => verifyPassword(hash, password),
+      },
+      sendResetPassword: async ({ user, url }) => {
+        // Not awaited on the request path so response time does not reveal whether the account exists.
+        void getEmailTransport()
+          .send({
+            to: user.email,
+            subject: "Reset your Spider Chart password",
+            text: `Use this link to choose a new password: ${url}\nThe link expires in 30 minutes. If you did not ask for it, ignore this message.`,
+          })
+          .catch(() => {
+            // Never log the URL or token. The failure itself is the only signal.
+            console.error("Password reset email could not be delivered");
+          });
+      },
+    },
+    session: { expiresIn: SESSION_TTL_SECONDS, updateAge: 60 * 60 * 24 },
+    advanced: {
+      useSecureCookies: isProduction,
+      defaultCookieAttributes: { httpOnly: true, sameSite: "lax" },
+    },
+    rateLimit: {
+      enabled: true,
+      window: 60,
+      max: 100,
+      customRules: {
+        "/sign-in/email": { window: 60, max: 5 },
+        "/sign-up/email": { window: 60, max: 5 },
+        "/request-password-reset": { window: 60, max: 5 },
+        "/reset-password": { window: 60, max: 5 },
+      },
+    },
+    plugins: [nextCookies()],
+  });
+}
+
+export type Auth = ReturnType<typeof createAuth>;
+
+let instance: Auth | undefined;
+
+export function getAuth(): Auth {
+  instance ??= createAuth();
+  return instance;
+}

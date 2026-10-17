@@ -1,0 +1,577 @@
+// Spider Chart data model. Design source: docs/DATABASE.md. Keep both in sync.
+// Prisma 7: generator "prisma-client" with explicit output; the connection URL lives in prisma.config.ts.
+// Table/column names are Prisma defaults (PascalCase tables, camelCase columns), so raw SQL must quote them.
+// Constraints Prisma cannot express are in prisma/sql/constraints.sql and are appended to the init migration.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---- Enums (values match src/contracts exactly) ---------------------------------------------------
+
+enum FeedbackStyle {
+  direct
+  balanced
+  gentle
+}
+
+enum Theme {
+  light
+  dark
+  system
+}
+
+enum FontFamily {
+  system
+  sans
+  serif
+  mono
+}
+
+enum ReducedMotion {
+  system
+  on
+  off
+}
+
+enum ConfirmPolicy {
+  ask_always
+}
+
+enum ProviderId {
+  openrouter
+  openai
+  anthropic
+  gemini
+}
+
+enum ConnectionStatus {
+  untested
+  valid
+  invalid
+  rate_limited
+  error
+}
+
+enum ProviderErrorCode {
+  invalid_key
+  rate_limited
+  model_unavailable
+  timeout
+  provider_error
+  bad_request
+  network_error
+}
+
+enum StructuredOutputSupport {
+  verified
+  unknown
+  unsupported
+}
+
+enum MessageRole {
+  user
+  assistant
+}
+
+enum MessageStatus {
+  received
+  analyzed
+  analysis_failed
+}
+
+enum TurnValidationStatus {
+  valid
+  repaired
+  invalid
+}
+
+enum MemoryCategory {
+  profile
+  goal
+  conversation
+  activity
+  long_term_summary
+  field_history
+}
+
+enum MemorySource {
+  user_stated
+  user_confirmed
+  ai_suggested
+  system
+}
+
+enum MemoryStatus {
+  pending
+  confirmed
+}
+
+enum Completion {
+  complete
+  partial
+  missed
+  unknown
+  excused
+}
+
+enum Expectation {
+  scheduled
+  committed
+  planned_rest
+  none
+}
+
+enum ExcuseCategory {
+  illness
+  injury
+  emergency
+  fatigue
+  other
+}
+
+enum ScoreStatus {
+  proposed
+  confirmed
+  rejected
+  flagged
+  superseded
+  excused
+}
+
+enum ActivityStatus {
+  proposed
+  confirmed
+  rejected
+}
+
+enum ActivitySource {
+  ai
+  manual
+}
+
+enum UsageOperation {
+  conversation
+  extraction
+  analysis
+  repair
+}
+
+enum CostBasis {
+  actual
+  estimated
+  none
+}
+
+// ---- Authentication (owned by Better Auth; field names follow its core schema) -------------------
+
+model User {
+  id            String   @id
+  name          String
+  email         String   @unique
+  emailVerified Boolean  @default(false)
+  image         String?
+  createdAt     DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt     DateTime @updatedAt @db.Timestamptz(6)
+
+  sessions            Session[]
+  accounts            Account[]
+  profile             UserProfile?
+  settings            UserSettings?
+  connections         ProviderConnection[]
+  conversations       Conversation[]
+  messages            Message[]
+  memoryItems         MemoryItem[]
+  fields              Field[]
+  activityEvents      ActivityEvent[]
+  scoreEntries        ScoreEntry[]
+  notes               FieldNote[]
+  usageRecords        ApiUsageRecord[]
+  idempotencyRecords  IdempotencyRecord[]
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime @db.Timestamptz(6)
+  token     String   @unique
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime? @db.Timestamptz(6)
+  refreshTokenExpiresAt DateTime? @db.Timestamptz(6)
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt             DateTime  @updatedAt @db.Timestamptz(6)
+
+  @@index([userId])
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime @db.Timestamptz(6)
+  createdAt  DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(6)
+
+  @@index([identifier])
+}
+
+// ---- Profile and settings -----------------------------------------------------------------------
+
+model UserProfile {
+  userId             String        @id
+  user               User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  displayName        String?       @db.VarChar(80)
+  preferredLanguage  String        @default("en") @db.VarChar(20)
+  timezone           String        @default("UTC") @db.VarChar(64)
+  aboutMe            String?       @db.VarChar(2000)
+  mainPurpose        String?       @db.VarChar(2000)
+  shortTermGoals     String?       @db.VarChar(2000)
+  longTermGoals      String?       @db.VarChar(2000)
+  habitsToStrengthen String?       @db.VarChar(2000)
+  areasToChange      String?       @db.VarChar(2000)
+  feedbackStyle      FeedbackStyle @default(balanced)
+  createdAt          DateTime      @default(now()) @db.Timestamptz(6)
+  updatedAt          DateTime      @updatedAt @db.Timestamptz(6)
+}
+
+model UserSettings {
+  userId         String        @id
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  theme          Theme         @default(system)
+  primaryColor   String        @default("#125BA6") @db.VarChar(7)
+  secondaryColor String        @default("#5B6B7F") @db.VarChar(7)
+  fontFamily     FontFamily    @default(system)
+  reducedMotion  ReducedMotion @default(system)
+  confirmPolicy  ConfirmPolicy @default(ask_always)
+  createdAt      DateTime      @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime      @updatedAt @db.Timestamptz(6)
+}
+
+// ---- AI providers -------------------------------------------------------------------------------
+
+model ProviderConnection {
+  id              String             @id @default(uuid()) @db.Uuid
+  userId          String
+  user            User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider        ProviderId
+  label           String             @db.VarChar(60)
+  /// Format v1.<keyVersion>.<iv>.<ciphertext>.<tag> (see docs/SECURITY.md section 3). Never returned by the API.
+  encryptedKey    String
+  keyVersion      Int
+  keyLast4        String             @db.VarChar(4)
+  status          ConnectionStatus   @default(untested)
+  lastError       ProviderErrorCode?
+  lastValidatedAt DateTime?          @db.Timestamptz(6)
+  isDefault       Boolean            @default(false)
+  defaultModelId  String?            @db.VarChar(200)
+  createdAt       DateTime           @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime           @updatedAt @db.Timestamptz(6)
+
+  usageRecords ApiUsageRecord[]
+
+  @@unique([userId, label])
+}
+
+model ModelCatalog {
+  id               String                  @id @default(uuid()) @db.Uuid
+  provider         ProviderId
+  modelId          String                  @db.VarChar(200)
+  displayName      String                  @db.VarChar(200)
+  enabled          Boolean                 @default(true)
+  capabilities     Json?
+  structuredOutput StructuredOutputSupport @default(unknown)
+  /// null = unknown. "Free" is only set when provider data proves it.
+  isFree           Boolean?
+  maxContext       Int?
+  fetchedAt        DateTime?               @db.Timestamptz(6)
+
+  @@unique([provider, modelId])
+}
+
+model ModelPricingRecord {
+  id            String    @id @default(uuid()) @db.Uuid
+  provider      ProviderId
+  modelId       String    @db.VarChar(200)
+  inputPer1M    Decimal   @db.Decimal(12, 6)
+  outputPer1M   Decimal   @db.Decimal(12, 6)
+  currency      String    @db.Char(3)
+  effectiveFrom DateTime  @db.Timestamptz(6)
+  effectiveTo   DateTime? @db.Timestamptz(6)
+  source        String    @db.VarChar(300)
+
+  @@unique([provider, modelId, effectiveFrom])
+}
+
+// ---- Chat and memory ----------------------------------------------------------------------------
+
+model Conversation {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String?   @db.VarChar(120)
+  createdAt DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(6)
+  messages  Message[]
+
+  @@index([userId, updatedAt])
+}
+
+model Message {
+  id              String        @id @default(uuid()) @db.Uuid
+  userId          String
+  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conversationId  String        @db.Uuid
+  conversation    Conversation  @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  role            MessageRole
+  content         String
+  /// Client-generated id for idempotent submit; null for assistant messages.
+  clientMessageId String?       @db.Uuid
+  status          MessageStatus @default(received)
+  provider        ProviderId?
+  modelId         String?       @db.VarChar(200)
+  createdAt       DateTime      @default(now()) @db.Timestamptz(6)
+
+  aiTurn          AiTurn?
+  activityEvents  ActivityEvent[]
+
+  @@unique([userId, clientMessageId])
+  @@index([conversationId, createdAt])
+}
+
+model AiTurn {
+  id               String               @id @default(uuid()) @db.Uuid
+  userId           String
+  messageId        String               @unique @db.Uuid
+  message          Message              @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  schemaVersion    String               @db.VarChar(30)
+  validationStatus TurnValidationStatus
+  repairCount      Int                  @default(0)
+  /// Validated AiTurnResultV1 (null when invalid).
+  result           Json?
+  createdAt        DateTime             @default(now()) @db.Timestamptz(6)
+
+  @@index([userId, createdAt])
+}
+
+model MemoryItem {
+  id        String         @id @default(uuid()) @db.Uuid
+  userId    String
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category  MemoryCategory
+  content   String         @db.VarChar(500)
+  source    MemorySource
+  status    MemoryStatus   @default(pending)
+  createdAt DateTime       @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime       @updatedAt @db.Timestamptz(6)
+
+  @@index([userId, category])
+}
+
+// ---- Fields, activities, scores -----------------------------------------------------------------
+
+model Field {
+  id               String    @id @default(uuid()) @db.Uuid
+  userId           String
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parentId         String?   @db.Uuid
+  parent           Field?    @relation("FieldTree", fields: [parentId], references: [id], onDelete: NoAction)
+  children         Field[]   @relation("FieldTree")
+  depth            Int       @default(0)
+  sortOrder        Int       @default(0)
+  name             String    @db.VarChar(80)
+  description      String?   @db.VarChar(500)
+  color            String    @db.VarChar(7)
+  difficulty       Int       @default(5)
+  importanceWeight Float     @default(1)
+  /// null = automatic (0.4 with own goal, 0 without)
+  selfWeight       Float?
+  goalText         String?   @db.VarChar(1000)
+  schedule         Json?
+  archivedAt       DateTime? @db.Timestamptz(6)
+  createdAt        DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt        DateTime  @updatedAt @db.Timestamptz(6)
+
+  revisions FieldSettingsRevision[]
+  entries   ScoreEntry[]
+  snapshots DailySnapshot[]
+  notes     FieldNote[]
+
+  @@index([userId, parentId])
+}
+
+model FieldSettingsRevision {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String
+  fieldId   String   @db.Uuid
+  field     Field    @relation(fields: [fieldId], references: [id], onDelete: Cascade)
+  changedAt DateTime @default(now()) @db.Timestamptz(6)
+  before    Json
+  after     Json
+
+  @@index([fieldId, changedAt])
+}
+
+model ActivityEvent {
+  id          String         @id @default(uuid()) @db.Uuid
+  userId      String
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messageId   String?        @db.Uuid
+  message     Message?       @relation(fields: [messageId], references: [id], onDelete: SetNull)
+  localDate   DateTime       @db.Date
+  occurredAt  DateTime       @db.Timestamptz(6)
+  description String         @db.VarChar(300)
+  /// sha256(userId | localDate | normalized activity key); makes repeated reports idempotent.
+  fingerprint String         @db.VarChar(64)
+  status      ActivityStatus @default(proposed)
+  source      ActivitySource
+  createdAt   DateTime       @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime       @updatedAt @db.Timestamptz(6)
+
+  entries ScoreEntry[]
+
+  @@unique([userId, fingerprint])
+  @@index([userId, localDate])
+}
+
+model ScoreEntry {
+  id                String          @id @default(uuid()) @db.Uuid
+  userId            String
+  user              User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fieldId           String          @db.Uuid
+  field             Field           @relation(fields: [fieldId], references: [id], onDelete: NoAction)
+  activityEventId   String          @db.Uuid
+  activityEvent     ActivityEvent   @relation(fields: [activityEventId], references: [id], onDelete: NoAction)
+  localDate         DateTime        @db.Date
+  completion        Completion
+  partialRatio      Float?
+  expectation       Expectation
+  excuseCategory    ExcuseCategory?
+  /// Difficulty used at computation time; later difficulty changes never rewrite this.
+  difficultyApplied Int
+  /// null for excused entries.
+  computedScore     Float?
+  rulesVersion      String          @db.VarChar(30)
+  status            ScoreStatus
+  reasoning         String          @db.VarChar(600)
+  evidence          Json
+  confidence        Float
+  supersedesId      String?         @db.Uuid
+  supersedes        ScoreEntry?     @relation("Supersession", fields: [supersedesId], references: [id], onDelete: SetNull)
+  supersededBy      ScoreEntry[]    @relation("Supersession")
+  createdAt         DateTime        @default(now()) @db.Timestamptz(6)
+  updatedAt         DateTime        @updatedAt @db.Timestamptz(6)
+
+  @@index([userId, fieldId, localDate])
+  @@index([activityEventId])
+}
+
+model DailySnapshot {
+  fieldId          String   @db.Uuid
+  field            Field    @relation(fields: [fieldId], references: [id], onDelete: Cascade)
+  localDate        DateTime @db.Date
+  userId           String
+  /// Stored (capped) trend.
+  trendScore       Float
+  /// Uncapped weighted mean, kept so a capped day is explainable.
+  rawTrendScore    Float
+  confidence       Float
+  selfScore        Float?
+  rollupScore      Float?
+  rulesVersion     String   @db.VarChar(30)
+  observationCount Int
+  computedAt       DateTime @default(now()) @db.Timestamptz(6)
+
+  @@id([fieldId, localDate])
+  @@index([userId, localDate])
+}
+
+model FieldNote {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fieldId   String?  @db.Uuid
+  field     Field?   @relation(fields: [fieldId], references: [id], onDelete: Cascade)
+  localDate DateTime @db.Date
+  body      String   @db.VarChar(2000)
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  @@index([userId, localDate])
+}
+
+// ---- Usage, audit, idempotency ------------------------------------------------------------------
+
+model ApiUsageRecord {
+  id            String              @id @default(uuid()) @db.Uuid
+  userId        String
+  user          User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  connectionId  String?             @db.Uuid
+  connection    ProviderConnection? @relation(fields: [connectionId], references: [id], onDelete: SetNull)
+  provider      ProviderId
+  modelId       String              @db.VarChar(200)
+  operation     UsageOperation
+  inputTokens   Int?
+  outputTokens  Int?
+  success       Boolean
+  errorClass    String?             @db.VarChar(60)
+  durationMs    Int
+  cost          Decimal?            @db.Decimal(12, 6)
+  costBasis     CostBasis
+  currency      String?             @db.Char(3)
+  priceRecordId String?             @db.Uuid
+  createdAt     DateTime            @default(now()) @db.Timestamptz(6)
+
+  @@index([userId, createdAt])
+}
+
+model AuditEvent {
+  id         String   @id @default(uuid()) @db.Uuid
+  /// No foreign key: audit rows outlive the user (hashed id after account deletion).
+  actorId    String?
+  action     String   @db.VarChar(80)
+  entityType String   @db.VarChar(60)
+  entityId   String?
+  metadata   Json?
+  createdAt  DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([actorId, createdAt])
+}
+
+model IdempotencyRecord {
+  id           String   @id @default(uuid()) @db.Uuid
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  key          String   @db.VarChar(64)
+  requestHash  String   @db.VarChar(64)
+  statusCode   Int
+  responseJson Json
+  expiresAt    DateTime @db.Timestamptz(6)
+  createdAt    DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([userId, key])
+  @@index([expiresAt])
+}

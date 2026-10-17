@@ -1,4 +1,4 @@
-# Security: spider-chart [DESIGNED, not yet verified against code]
+# Security: spider-chart [IMPLEMENTED-UNVERIFIED in Phase 2: schema and auth written, not executed]
 
 Canonical content lives in docs/SECURITY.md (threat model T1-T14, key management, verification plan).
 This file is the role state pointer required by the project state protocol; it intentionally does not duplicate the documents.

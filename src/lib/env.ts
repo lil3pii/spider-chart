@@ -1,0 +1,27 @@
+// Lazily validated environment. Validation runs on first use, not at import time, so `next build`
+// works without secrets while a missing value still fails loudly at runtime.
+import { z } from "zod";
+
+const envSchema = z.object({
+  DATABASE_URL: z.string().min(1),
+  APP_BASE_URL: z.url(),
+  BETTER_AUTH_SECRET: z.string().min(32, "BETTER_AUTH_SECRET must be at least 32 characters"),
+  EMAIL_TRANSPORT: z.enum(["outbox", "none"]).default("outbox"),
+  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+});
+
+export type Env = z.infer<typeof envSchema>;
+
+let cached: Env | undefined;
+
+export function getEnv(): Env {
+  if (cached) return cached;
+  const parsed = envSchema.safeParse(process.env);
+  if (!parsed.success) {
+    // Names only: never print values.
+    const names = parsed.error.issues.map((issue) => issue.path.join(".")).join(", ");
+    throw new Error(`Invalid or missing environment variables: ${names}`);
+  }
+  cached = parsed.data;
+  return cached;
+}

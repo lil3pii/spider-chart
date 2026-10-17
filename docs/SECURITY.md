@@ -37,7 +37,7 @@ backup (key theft), a compromised dependency.
 | T7 | Credential stuffing / brute force | Account takeover | Argon2id, rate limits per IP and per email, generic login errors | 2 | HIGH |
 | T8 | Session theft / fixation | Account takeover | Opaque DB-backed sessions, `HttpOnly`, `Secure`, `SameSite=Lax`, rotation on login, revocation on logout/password change | 2 | HIGH |
 | T9 | CSRF | Unwanted mutations | `SameSite=Lax` cookies plus `Origin` header check on all mutating routes | 2 | MEDIUM |
-| T10 | Password-reset abuse | Account takeover | Random 256-bit tokens, hashed at rest, 30-minute expiry, single use, same response for unknown emails | 2 | HIGH |
+| T10 | Password-reset abuse | Account takeover | Library-generated random tokens, 30-minute expiry, single use, same UI response for unknown emails. Hashing at rest is **not assumed**: the auth spike records whether the library stores the token in plaintext (risk R-05) | 2 | HIGH |
 | T11 | Resource exhaustion (huge messages, request floods, runaway AI calls) | Cost, outage | Message ≤ 4 000 chars, context size cap, per-user rate limit, request timeout, at most one repair call | 6 | MEDIUM |
 | T12 | XSS from model or user text | Session theft | React escaping, no `dangerouslySetInnerHTML`, Markdown rendered through a sanitizer, strict CSP | 1+ | HIGH |
 | T13 | Vulnerable dependency | Varies | Lockfile, `npm audit` in `verify`, minimal dependency policy | 1+ | MEDIUM |
@@ -75,7 +75,7 @@ random 256-bit session token, SHA-256 hash stored, sliding 30-day expiry.
 - Argon2id parameters start at the OWASP minimum recommendation (19 MiB memory, 2 iterations, parallelism 1) and are tuned on the deployment hardware; stored with the hash.
 - Minimum password length 12, maximum 128, no composition rules; breached-password check deferred.
 - Login errors are generic; response time is equalized for unknown email.
-- Reset and verification emails go through an `EmailTransport` interface. Development writes to a git-ignored local outbox, never to logs. A production transport must be configured before release (risk R-03).
+- Email verification is not required in MVP (decision D-28); reset emails go through an `EmailTransport` interface. Development writes to a git-ignored local outbox, never to logs. A production transport must be configured before release (risk R-03).
 
 ## 5. Logging and error handling
 
@@ -116,3 +116,5 @@ random 256-bit session token, SHA-256 hash stored, sliding 30-day expiry.
 | R-02 | Provider receives personal log text | Switch notice (§12), minimal context, user-chosen context breadth |
 | R-03 | Production email transport undecided | Decide before Phase 10; password reset is disabled in production until configured |
 | R-04 | Better Auth is a younger library | Isolated behind `lib/auth`; spike before commitment |
+| R-05 | Reset tokens may be stored in plaintext in the `Verification` table by the library | `tests/integration/auth-spike.test.ts` reports the finding; if plaintext, tokens are short-lived (30 min), single-use, and database access is already a compromise of far more; decide in Phase 10 whether to wrap or replace |
+| R-06 | Auth rate limiting uses the library's default in-memory store: resets on restart and is per instance | Acceptable for one instance; move to a shared store before scaling out |

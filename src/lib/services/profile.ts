@@ -1,0 +1,64 @@
+// Profile and settings use cases. Every query is scoped by userId (threat T1); rows are created lazily.
+import type { Profile, Settings } from "@/contracts";
+import type { UpdateProfileRequest, UpdateSettingsRequest } from "@/contracts/account";
+import { getDb } from "@/lib/db/client";
+
+type ProfileRow = NonNullable<Awaited<ReturnType<ReturnType<typeof getDb>["userProfile"]["findUnique"]>>>;
+type SettingsRow = NonNullable<Awaited<ReturnType<ReturnType<typeof getDb>["userSettings"]["findUnique"]>>>;
+
+export function toProfileDto(row: ProfileRow): Profile {
+  return {
+    displayName: row.displayName,
+    preferredLanguage: row.preferredLanguage,
+    timezone: row.timezone,
+    aboutMe: row.aboutMe,
+    mainPurpose: row.mainPurpose,
+    shortTermGoals: row.shortTermGoals,
+    longTermGoals: row.longTermGoals,
+    habitsToStrengthen: row.habitsToStrengthen,
+    areasToChange: row.areasToChange,
+    feedbackStyle: row.feedbackStyle,
+    updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+export function toSettingsDto(row: SettingsRow): Settings {
+  return {
+    theme: row.theme,
+    primaryColor: row.primaryColor,
+    secondaryColor: row.secondaryColor,
+    fontFamily: row.fontFamily,
+    reducedMotion: row.reducedMotion,
+    confirmPolicy: row.confirmPolicy,
+    updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+export async function getProfile(userId: string, fallbackName?: string): Promise<Profile> {
+  const row = await getDb().userProfile.upsert({
+    where: { userId },
+    update: {},
+    create: { userId, displayName: fallbackName ?? null },
+  });
+  return toProfileDto(row);
+}
+
+export async function updateProfile(userId: string, input: UpdateProfileRequest): Promise<Profile> {
+  // Absent keys stay untouched; explicit null clears a nullable field.
+  const row = await getDb().userProfile.upsert({
+    where: { userId },
+    update: input,
+    create: { userId, ...input },
+  });
+  return toProfileDto(row);
+}
+
+export async function getSettings(userId: string): Promise<Settings> {
+  const row = await getDb().userSettings.upsert({ where: { userId }, update: {}, create: { userId } });
+  return toSettingsDto(row);
+}
+
+export async function updateSettings(userId: string, input: UpdateSettingsRequest): Promise<Settings> {
+  const row = await getDb().userSettings.upsert({ where: { userId }, update: input, create: { userId, ...input } });
+  return toSettingsDto(row);
+}

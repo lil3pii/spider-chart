@@ -141,3 +141,5 @@ export type Profile = z.infer<typeof profileSchema>;
 export type Settings = z.infer<typeof settingsSchema>;
 export type Note = z.infer<typeof noteSchema>;
 export type UsageRecord = z.infer<typeof usageRecordSchema>;
+export type UpdateProfileRequest = z.infer<typeof updateProfileRequestSchema>;
+export type UpdateSettingsRequest = z.infer<typeof updateSettingsRequestSchema>;
