@@ -4,9 +4,10 @@
 // coverage, README headings, linked files exist, contract names referenced in docs exist,
 // English-only artifacts (no Arabic-script characters).
 import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { join, relative, dirname, resolve } from "node:path";
 
-const root = resolve(dirname(new URL(import.meta.url).pathname), "..");
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const errors = [];
 const fail = (msg) => errors.push(msg);
 const read = (p) => readFileSync(join(root, p), "utf8");
@@ -58,7 +59,7 @@ const mdFiles = [];
 (function walk(dir) {
   for (const name of readdirSync(join(root, dir || "."))) {
     if (name === "node_modules" || name === ".git") continue;
-    const rel = join(dir, name);
+    const rel = join(dir, name).split("\\").join("/");
     if (statSync(join(root, rel)).isDirectory()) walk(rel); else mdFiles.push(rel);
   }
 })("");
@@ -85,7 +86,7 @@ const arabic = /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/;
 (function scan(dir) {
   for (const name of readdirSync(join(root, dir || "."))) {
     if (name === "node_modules" || name === ".git") continue;
-    const rel = join(dir, name);
+    const rel = join(dir, name).split("\\").join("/");
     if (statSync(join(root, rel)).isDirectory()) { scan(rel); continue; }
     if (textExt.test(name) && arabic.test(read(rel))) fail(`${rel}: contains Arabic-script text (English-only policy)`);
   }

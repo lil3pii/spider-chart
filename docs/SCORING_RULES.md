@@ -74,20 +74,28 @@ day, and two sessions never inflate or dilute each other.
 
 ## 4. Trend score
 
-Half-life weighted mean of the field's daily observations:
+Half-life weighted mean of the field's daily observations, with a daily-drop cap (owner decision on OQ-01):
 
 ```
-weight_i = 2 ^ ( − age_i / 7 )        age_i = whole local days since the observation, 0 = today
+weight_i = 2 ^ ( − age_i / 7 )        age_i = whole local days between observation i and the snapshot day
 window   = observations with age ≤ 60 days
-T        = Σ weight_i × S_i / Σ weight_i
+raw_d    = Σ weight_i × S_i / Σ weight_i                 over observations up to and including day d
+T_d      = raw_d                                         for the first observation
+T_d      = max( raw_d , T_prev − 1.5 )                   afterwards (MAX_DAILY_DROP = 1.5)
 confidence = min(1, Σ weight_i / 3)
 ```
+
+Snapshots exist on observation days. `T_prev` is the previous stored snapshot of the same field, so the
+computation is sequential: after a correction, snapshots are rebuilt forward from the corrected day. The
+cap limits **falls only**; rises are not limited. Both `T_d` and `raw_d` are stored (`rawTrendScore`) so a
+capped day is visible and explainable. The trend at a later date is the latest snapshot at or before it.
 
 Properties (each is a unit or property test):
 - `T` is always within 0–10 and the scale never changes (REQ-SCR-04).
 - Days without an observation are **absent**, not zero: they do not enter the mean and do not lower `T`.
 - `T` is undefined (no data) when the window has no observation. Charts show a gap, not zero (REQ-SID-02).
-- A field whose newest observation is older than 14 days is flagged `stale`; the number is not changed.
+- A field whose newest observation is older than 14 days is flagged `stale`; the number is not changed. After 60 days with no observation the trend is undefined (no data).
+- One observation can lower a stored trend by at most 1.5 points (`MAX_DAILY_DROP`), whatever the amount of history.
 - One new observation with weight 1 changes `T` by at most `|S − T_prev| / (1 + W_prev)` where `W_prev` is the prior total weight. More history means more resistance to any single day.
 
 ## 5. Fairness rules and the tests that prove them (REQ-SCR-05)
@@ -101,7 +109,7 @@ Properties (each is a unit or property test):
 | R5 | A planned rest day is never a failure | F4 |
 | R6 | Unknown stays unknown: no entry, a question is asked | F1 (lats), F3 clarification step |
 | R7 | The user's explanation is evidence; only `illness`, `injury`, `emergency` can excuse, and only after confirmation. Fatigue is recorded but does not excuse | F1 (fatigue), F5 |
-| R8 | One bad day cannot erase history: bounded influence (§4) | F10 |
+| R8 | One bad day cannot erase history: bounded influence and the 1.5-point daily drop cap (§4) | F10, F12 |
 | R9 | Every score carries evidence and reasoning | contract test: proposals without evidence are rejected |
 | R10 | Users can edit, reject or flag any score | Phase 7 e2e |
 | R11 | Only `confirmed` entries feed snapshots; `proposed` entries are shown as unconfirmed | integration test |
@@ -154,8 +162,8 @@ Fields: Gym D=6 (selfWeight 0.4), Biceps D=5, Back D=5, Lats D=5, all importance
 | Lats | not mentioned → `unknown` | scheduled | **no entry**, question asked |
 | All other fields | — | — | untouched |
 
-Resulting trends: Gym 9.11, Biceps 8.89, Lats 6.67 (one earlier observation), Back 7.92 → **5.17** (confidence 0.96).
-Gym rollup = 0.4 × 9.11 + 0.6 × mean(8.89, 5.17, 6.67) = **7.79**.
+Resulting trends: Gym 9.11, Biceps 8.89, Lats 6.67 (one earlier observation), Back 7.92 → **6.42**. The uncapped trend would be 5.17, so the 1.5-point cap applies (`backCapApplied`); confidence 0.96.
+Gym rollup = 0.4 × 9.11 + 0.6 × mean(8.89, 6.42, 6.67) = **8.04**.
 Counterfactual: if Back was **not** in the plan, no entry is created, Back stays 7.92 and Gym rollup is **8.34**.
 The positive Gym score is not erased, no other field is touched.
 
@@ -169,7 +177,9 @@ The positive Gym score is not erased, no other field is touched.
 | F7 Ceilings | complete at D=1 / 5 / 10 | 8.00 / 8.89 / 10.00 |
 | F8 Learning rollup | parent without own goal; Python importance 2 @ 8.0, TypeScript importance 1 @ 5.0 | 7.00 |
 | F9 Walking | D=2, no schedule, complete | 8.22 |
-| F10 One miss | three 9.0 days then one 0.0 day | 9.00 → 5.88 |
+| F10 One miss | three 9.0 days then one 0.0 day | raw 5.88, stored 9.00 → **7.50** (cap) |
+| F11 Recovery | a 0.0 day then a 9.0 day | 5.80, no cap on rises |
+| F12 Repeated misses | 9.0 then two consecutive 0.0 observation days | 6.00 (falls 1.5 per observation day at most; raw would be 2.43) |
 
 ## 9. Constants (single module)
 
@@ -180,6 +190,7 @@ The positive Gym score is not erased, no other field is touched.
 | `WINDOW_DAYS` | 60 |
 | `STALE_DAYS` | 14 |
 | `CONFIDENCE_FULL_WEIGHT` | 3 |
+| `MAX_DAILY_DROP` | 1.5 |
 | `DIFFICULTY_FLOOR` | 0.80 |
 | `PARTIAL_BUCKETS` | 0.25, 0.5, 0.75 |
 | `DEFAULT_SELF_WEIGHT` | 0.4 (0 without own goal) |
@@ -187,7 +198,7 @@ The positive Gym score is not erased, no other field is touched.
 
 ## 10. Known limitations and open questions for the owner
 
-- **OQ-01 Sparse history is sensitive.** F10 shows a single miss moving a 9.0 trend to 5.88 when only three observations exist. This is intended to shrink as history grows, but it may feel harsh. Options: keep as is, add a per-day drop cap (for example 3 points) at the cost of path-dependent snapshots, or add a prior weight. Default stays pure weighted mean until decided.
+- **OQ-01 RESOLVED (owner, 2026-10-17):** a per-observation drop cap of 1.5 points is adopted (`MAX_DAILY_DROP`). Cost accepted: snapshots are path-dependent and are rebuilt sequentially after corrections. Residual concern: repeated misses still fall 1.5 per observation day (F12), which is the intended behavior.
 - **OQ-02 Difficulty can be inflated by the user** (setting every field to 10 raises ceilings). Mitigation in v1: difficulty changes are logged and marked on charts. A difficulty "budget" is deferred.
 - **OQ-03 Numeric goals** (hours slept, minutes studied) are mapped by the model to a partial bucket in v1. A `measured` value computed by the backend is a candidate for `scoring-v2`.
 - **OQ-04 Streaks and consistency bonuses** are not modelled in v1.

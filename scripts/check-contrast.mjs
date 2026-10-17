@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // Verifies WCAG contrast for the design tokens in src/app/tokens.css (REQ-UI-03). No dependencies.
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { dirname, join, resolve } from "node:path";
 
-const root = resolve(dirname(new URL(import.meta.url).pathname), "..");
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const css = readFileSync(join(root, "src/app/tokens.css"), "utf8");
 
 function parseBlock(source) {

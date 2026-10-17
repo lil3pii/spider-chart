@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // Lightweight secret scan (REQ-GEN-06). No dependencies. Not a replacement for a dedicated scanner in CI.
 import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { dirname, join, relative, resolve } from "node:path";
 
-const root = resolve(dirname(new URL(import.meta.url).pathname), "..");
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const patterns = [
   [/sk-or-v1-[A-Za-z0-9]{20,}/, "OpenRouter-style key"],
   [/sk-ant-[A-Za-z0-9_-]{20,}/, "Anthropic-style key"],
@@ -19,7 +20,7 @@ const findings = [];
 (function walk(dir) {
   for (const name of readdirSync(join(root, dir || "."))) {
     if (skipDirs.has(name)) continue;
-    const rel = join(dir, name);
+    const rel = join(dir, name).split("\\").join("/");
     const full = join(root, rel);
     if (statSync(full).isDirectory()) { walk(rel); continue; }
     if (/^\.env(\..+)?$/.test(name) && name !== ".env.example") findings.push(`${rel}: env file must not be committed`);
