@@ -54,3 +54,6 @@
 | D-18 | AI contract keys are the camelCase equivalents of the Master Prompt section 5.2 names (`detected_activities` becomes `detectedActivities`) | One naming convention across API, contracts and TypeScript |
 | D-19 | Per-user field limit defaults to 100 so the whole tree fits in one page at the maximum page size (100) | Avoids a special non-paginated tree endpoint |
 | D-20 | Defaults (difficulty 5, importance 1) are applied by the service, not by schema defaults | A PATCH must never reset a value that was omitted |
+| D-21 | Phase 1 installs only dependencies that code already uses; Prisma, Playwright, shadcn helpers and Framer Motion arrive with their first use | REQ-GEN-03 (no needless dependencies) |
+| D-22 | Phase 1 placeholder pages contain no forms or buttons that do nothing; they state the delivering phase | Master Prompt 0.8 (no dead buttons) |
+| D-23 | `next lint` no longer exists in Next 16, so linting runs through the ESLint CLI (`eslint .`) | Script and flat config written accordingly; unverified until first install |

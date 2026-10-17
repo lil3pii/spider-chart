@@ -49,14 +49,14 @@ type AssessmentLike = {
 export const partialRatioRule = {
   check: (value: AssessmentLike) => (value.completion === "partial") === (value.partialRatio !== undefined),
   options: { error: "partialRatio is required for partial and forbidden otherwise", path: ["partialRatio"] },
-} as const;
+};
 
 /** excuseCategory is only meaningful with `missed` or `excused`. */
 export const excuseCategoryRule = {
   check: (value: AssessmentLike) =>
     value.excuseCategory === undefined || value.completion === "missed" || value.completion === "excused",
   options: { error: "excuseCategory only applies to missed or excused", path: ["excuseCategory"] },
-} as const;
+};
 
 export const evidenceSchema = z.array(z.string().trim().min(1).max(300)).min(1).max(5);
 export const reasoningSchema = z.string().trim().min(1).max(600);

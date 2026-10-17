@@ -1,0 +1,52 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+@theme inline {
+  --color-page: hsl(var(--bg));
+  --color-surface: hsl(var(--surface));
+  --color-surface-muted: hsl(var(--surface-muted));
+  --color-line: hsl(var(--border));
+  --color-fg: hsl(var(--text));
+  --color-fg-muted: hsl(var(--text-muted));
+  --color-primary: hsl(var(--primary));
+  --color-on-primary: hsl(var(--on-primary));
+  --color-success: hsl(var(--success));
+  --color-warning: hsl(var(--warning));
+  --color-danger: hsl(var(--danger));
+  --color-ring: hsl(var(--focus-ring));
+  --color-field-1: hsl(var(--field-1));
+  --color-field-2: hsl(var(--field-2));
+  --color-field-3: hsl(var(--field-3));
+  --color-field-4: hsl(var(--field-4));
+  --color-field-5: hsl(var(--field-5));
+  --color-field-6: hsl(var(--field-6));
+  --color-field-7: hsl(var(--field-7));
+  --color-field-8: hsl(var(--field-8));
+  --color-field-9: hsl(var(--field-9));
+  --color-field-10: hsl(var(--field-10));
+}
+
+html {
+  color-scheme: light dark;
+}
+
+body {
+  background: hsl(var(--bg));
+  color: hsl(var(--text));
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  line-height: 1.5;
+}
+
+:focus-visible {
+  outline: 2px solid hsl(var(--focus-ring));
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

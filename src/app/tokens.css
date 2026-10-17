@@ -1,0 +1,59 @@
+/*
+  Design tokens (single source). Values are "H S% L%" triplets used as hsl(var(--token)).
+  Rules: WCAG 2.1 AA, text pairs >= 4.5:1, graphic colors >= 3:1, verified by `npm run tokens:check`.
+  Spacing follows an 8-point grid (4, 8, 16, 24, 32, 48, 64). See docs/DESIGN_SYSTEM.md.
+*/
+:root {
+  --bg: 210 20% 97%;
+  --surface: 0 0% 100%;
+  --surface-muted: 210 20% 94%;
+  --border: 214 16% 80%;
+  --text: 215 25% 12%;
+  --text-muted: 215 14% 34%;
+  --primary: 213 80% 36%;
+  --on-primary: 0 0% 100%;
+  --success: 142 64% 22%;
+  --warning: 30 90% 24%;
+  --danger: 0 70% 38%;
+  --focus-ring: 213 90% 45%;
+
+  --field-1: 207 70% 40%;
+  --field-2: 24 90% 42%;
+  --field-3: 160 75% 31%;
+  --field-4: 262 40% 56%;
+  --field-5: 330 70% 46%;
+  --field-6: 40 70% 36%;
+  --field-7: 0 62% 52%;
+  --field-8: 90 42% 34%;
+  --field-9: 190 70% 33%;
+  --field-10: 285 40% 52%;
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 16px;
+  --space-4: 24px;
+  --space-5: 32px;
+  --space-6: 48px;
+  --space-7: 64px;
+  --target-min: 44px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: 215 28% 9%;
+    --surface: 215 24% 13%;
+    --surface-muted: 215 22% 17%;
+    --border: 215 16% 28%;
+    --text: 210 20% 94%;
+    --text-muted: 215 14% 72%;
+    --primary: 213 90% 68%;
+    --on-primary: 215 28% 9%;
+    --success: 142 55% 62%;
+    --warning: 38 90% 62%;
+    --danger: 0 85% 72%;
+    --focus-ring: 213 95% 72%;
+  }
+}

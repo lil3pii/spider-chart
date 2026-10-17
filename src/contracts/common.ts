@@ -75,7 +75,7 @@ export const apiFailureSchema = z.strictObject({
 });
 
 export function apiResponseSchema<S extends z.ZodType>(data: S) {
-  return z.discriminatedUnion("status", [apiSuccessSchema(data), apiFailureSchema]);
+  return z.union([apiSuccessSchema(data), apiFailureSchema]);
 }
 
 // ---- Pagination -----------------------------------------------------------------------------
