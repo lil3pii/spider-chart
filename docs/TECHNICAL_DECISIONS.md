@@ -1,0 +1,56 @@
+# Technical Decisions, Contradictions and Ambiguities
+
+## 1. Contradictions and ambiguities found in the Master Prompt (Phase 0, task 8)
+
+| ID | Finding | Source | Resolution |
+|----|---------|--------|------------|
+| C-01 | Phase 4 tests parent/child score calculation and Phase 3 needs real trend data, yet the scoring module is Phase 7 | §19 Phases 3, 4, 7 | Pure scoring core is built in Phases 3–4; Phase 7 adds pipeline and confirmation (see PHASES.md) |
+| C-02 | Real score history is required before the AI chat exists, while mock data is forbidden | §0.8, §19 Phases 3, 4, 6 | Manual activity logging (`POST /api/v1/activities`) delivered in Phase 4; also the no-key fallback |
+| C-03 | Phase 6 produces proposed scores, but confirming them is Phase 7 | §19 Phases 6, 7 | Phase 6 stores proposals as `proposed`; Phase 7 enables confirm/correct |
+| C-04 | "Single request for conversation and extraction" versus "invalid output gets a repair attempt" versus "no hidden requests" | §5.1, §5.2 | Normal path is one request. A single repair request is allowed, always logged in `APIUsageRecord` with `operation = repair` and visible in the dashboard |
+| C-05 | Persian conversation for the owner versus English internal prompts, schemas and UI | §2, §24.2, §24.3 | Prompts, enums, field names, UI default are English. The system prompt injects `preferredLanguage` from the profile and requires `reply` and `reasoning` in that language. Evidence quotes stay verbatim in the user's language |
+| C-06 | "Reputable session-based solution" while §14 also demands Argon2id and secure recovery | §3, §14 | Library with database sessions plus custom Argon2id hasher (D-05), verified by a Phase 2 spike |
+| C-07 | Password recovery requires email delivery but no email provider is specified | §14 | `EmailTransport` interface, local outbox in development, production transport decided before release (risk R-03) |
+| C-08 | Master key "from a secure environment variable" without a rotation story | §4.5 | Ciphertext carries `keyVersion`; rotation procedure in SECURITY.md |
+| C-09 | Persian/RTL is mentioned in Phase 8 testing but the default UI is English | §2, §19 Phase 8, §24.2 | Localization resources and logical CSS properties from Phase 1; Persian UI deferred (REQ-UI-05) |
+| C-10 | "Proposed scores with evidence, reasoning and confidence" (§5.2) versus "model must not produce arbitrary numbers" (§6.5) | §5.2, §6 | `proposed_scores` carries **assessments**, not numbers; the numeric preview is computed by the backend (D-07) |
+| C-11 | §16 entity list lacks a place to hold validated AI output awaiting confirmation, and lacks idempotency storage | §16, §10 | Added `AiTurn` and `IdempotencyRecord` (documented in DATABASE.md) |
+| C-12 | "Free or paid status only when supported by a reliable source" versus showing free models prominently | §4.3, §17 | `isFree` is nullable; UI shows "free" only when the provider data proves it, otherwise "unknown" |
+
+## 2. Decisions
+
+| ID | Decision | Alternatives | Rationale | Status | Revisit when |
+|----|----------|--------------|-----------|--------|--------------|
+| D-01 | Modular monolith in one Next.js app | Separate API + worker; SPA + BaaS | §3 asks to avoid extra services; team of one | Accepted | AI calls exceed route time limits |
+| D-02 | Next.js 16 (App Router), React 19, Node 22 LTS, strict TypeScript. Dependency ranges use caret on the major; exact versions are fixed by the lockfile after the first `npm install` | Next.js 15 | Version 16 is the current active LTS line; version 15 leaves maintenance LTS on 21 Oct 2026 (found by web search, 2026-10-17). Latest patch numbers differ between sources, so none is pinned in docs | Accepted | Next major release |
+| D-03 | Prisma 7 with `prisma.config.ts`, generator `prisma-client`, `@prisma/adapter-pg` driver adapter, ESM | Prisma 6; Drizzle | Prisma 7 requires config file and driver adapter (found by web search, 2026-10-17); matches §3 (Prisma named explicitly) | Accepted | Phase 1 install proves compatibility with Next 16 |
+| D-04 | Zod 4 is the single contract source; types by `z.infer`; use Zod 4 forms (`z.uuid()`, `z.iso.date()`, two-argument `z.record`) | Hand-written types; Zod 3 | Zod 4 is the package default; avoids drift (api-contract-forge rule) | Accepted | — |
+| D-05 | Better Auth with database sessions and a custom Argon2id hasher | Auth.js, custom layer | Auth.js now sits under Better Auth; Better Auth uses database sessions by default and is TypeScript first (web search, 2026-10-17). Argon2id override is **unverified**: Phase 2 spike decides; fallback is a small in-house layer | Proposed (spike gate) | Phase 2 spike result |
+| D-06 | Scoring core is a pure module with no I/O and lint-enforced import bans | Scoring inside services | Testable, reproducible, cannot be bypassed by model output (REQ-SCR-01) | Accepted | — |
+| D-07 | The model returns assessments (`completion`, `partialRatio`, evidence, reasoning, confidence), never a stored number; expectation is derived by the backend | Model proposes numeric scores | Satisfies §6 principle and §6.5 | Accepted | `scoring-v2` with measured values |
+| D-08 | Trend is a half-life weighted mean (7 days, 60-day window); rollups are computed on read; no propagated rows for parents | EWMA by observation, stored propagation | Handles gaps (no data ≠ zero), rebuildable on correction, prevents double counting | Accepted | Owner decision on OQ-01 |
+| D-09 | Idempotency by unique constraints (`clientMessageId`, `fingerprint`) and `Idempotency-Key` records | Client-side debounce only | Retries must be safe at the database level (§10, §20) | Accepted | — |
+| D-10 | Provider keys: AES-256-GCM, per-row AAD (`userId|connectionId`), `keyVersion`, master key in env | KMS, browser-held keys | §4.5 requires env master key; browser-held keys violate server-only rule | Accepted | KMS available in deployment |
+| D-11 | Radar chart: custom SVG with Framer Motion (decision to be confirmed by a Phase 3 spike against Recharts' radar); Recharts for line/bar trend charts | Recharts everywhere | §3 allows custom SVG if animation requirements are not met; the old-to-new shape morph, per-axis highlight and reduced-motion handling are easier to control in SVG. Not yet measured | Proposed (spike gate) | Phase 3 spike |
+| D-12 | Confirmation required for every AI proposal in MVP (`confirmPolicy = ask_always`) | Auto-confirm at high confidence | Safer default; setting column keeps the option open | Accepted | After Phase 7 usage |
+| D-13 | Store `localDate` (user timezone) plus `occurredAt` (UTC) | UTC only | "Today" must match the user's day; snapshots keyed by local day | Accepted | — |
+| D-14 | Fields with history are archived, not deleted; hard delete needs explicit confirmation | Cascade delete | History must survive renames and removals (§9) | Accepted | — |
+| D-15 | Email through `EmailTransport` interface; local file outbox in development | Hard-wire a vendor | C-07 | Accepted | Before Phase 10 |
+| D-16 | Verification gate: a phase that cannot be executed in the current environment is `implemented-unverified`, never `passed` | Report as done | §0.8 and §22 forbid claiming completion without verification | Accepted | — |
+| D-17 | `docs-check` script (Node, no dependencies) validates documentation consistency from Phase 0 on | Manual review | Keeps REQ-DOC-03 enforceable | Accepted | — |
+
+## 3. Known limitations
+
+| ID | Limitation | Effect | Plan |
+|----|------------|--------|------|
+| L-01 | Difficulty ceilings can be raised by the user for every field | Axes can look higher | OQ-02 in SCORING_RULES.md |
+| L-02 | Free provider models may be rate-limited or withdrawn | Chat can fail | Typed errors, explicit fallback setting |
+| L-03 | Build sandbox cannot reach the npm registry | Phase 1 onward cannot be executed there | Verification commands are documented; the owner runs them (see README) |
+
+## 4. Additional decisions
+
+| ID | Decision | Rationale |
+|----|----------|-----------|
+| D-18 | AI contract keys are the camelCase equivalents of the Master Prompt section 5.2 names (`detected_activities` becomes `detectedActivities`) | One naming convention across API, contracts and TypeScript |
+| D-19 | Per-user field limit defaults to 100 so the whole tree fits in one page at the maximum page size (100) | Avoids a special non-paginated tree endpoint |
+| D-20 | Defaults (difficulty 5, importance 1) are applied by the service, not by schema defaults | A PATCH must never reset a value that was omitted |

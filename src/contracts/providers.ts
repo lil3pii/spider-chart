@@ -1,0 +1,148 @@
+// Provider layer contracts (Master Prompt section 4). Docs: docs/API_PROVIDERS.md.
+// No response schema contains key material: connectionSchema is strict and exposes only a mask.
+import { z } from "zod";
+import {
+  idSchema,
+  isoDateTimeSchema,
+  paginationQuerySchema,
+  queryBooleanSchema,
+} from "./common";
+
+export const providerIdSchema = z.enum(["openrouter", "openai", "anthropic", "gemini"]);
+
+export const connectionStatusSchema = z.enum(["untested", "valid", "invalid", "rate_limited", "error"]);
+
+export const providerErrorCodeSchema = z.enum([
+  "invalid_key",
+  "rate_limited",
+  "model_unavailable",
+  "timeout",
+  "provider_error",
+  "bad_request",
+  "network_error",
+]);
+
+export const contextBreadthSchema = z.enum(["current_conversation", "memory_summary", "broader_relevant"]);
+
+// ---- Connections -------------------------------------------------------------------------------
+
+export const createConnectionRequestSchema = z.strictObject({
+  provider: providerIdSchema,
+  label: z.string().trim().min(1).max(60),
+  /** Accepted on create and replace only; never returned. */
+  apiKey: z.string().min(8).max(512),
+});
+
+export const updateConnectionRequestSchema = z
+  .strictObject({
+    label: z.string().trim().min(1).max(60).optional(),
+    apiKey: z.string().min(8).max(512).optional(),
+  })
+  .refine((value) => Object.keys(value).length > 0, { error: "At least one property is required" });
+
+export const connectionSchema = z.strictObject({
+  id: idSchema,
+  provider: providerIdSchema,
+  label: z.string(),
+  /** Display mask built from the last four characters, e.g. "••••abcd". */
+  keyMask: z.string(),
+  status: connectionStatusSchema,
+  lastError: providerErrorCodeSchema.nullable(),
+  lastValidatedAt: isoDateTimeSchema.nullable(),
+  isDefault: z.boolean(),
+  createdAt: isoDateTimeSchema,
+  updatedAt: isoDateTimeSchema,
+});
+
+export const connectionTestResultSchema = z.strictObject({
+  ok: z.boolean(),
+  status: connectionStatusSchema,
+  errorCode: providerErrorCodeSchema.nullable(),
+  durationMs: z.number().int().nonnegative(),
+});
+
+// ---- Models ------------------------------------------------------------------------------------
+
+export const structuredOutputSupportSchema = z.enum(["verified", "unknown", "unsupported"]);
+
+export const modelSchema = z.strictObject({
+  provider: providerIdSchema,
+  modelId: z.string().min(1),
+  displayName: z.string(),
+  enabled: z.boolean(),
+  structuredOutput: structuredOutputSupportSchema,
+  /** null = unknown. "Free" is shown only when the provider data proves it. */
+  isFree: z.boolean().nullable(),
+  maxContext: z.number().int().positive().nullable(),
+  fetchedAt: isoDateTimeSchema.nullable(),
+});
+
+export const listModelsQuerySchema = paginationQuerySchema.extend({
+  connectionId: idSchema,
+  refresh: queryBooleanSchema,
+  freeOnly: queryBooleanSchema,
+});
+
+export const setDefaultModelRequestSchema = z.strictObject({
+  connectionId: idSchema,
+  modelId: z.string().min(1).max(200),
+  contextBreadth: contextBreadthSchema,
+  /** Must be true when the change switches provider; the service enforces it. */
+  acknowledgedSwitchNotice: z.boolean(),
+});
+
+// ---- Adapter contract --------------------------------------------------------------------------
+
+export const normalizedUsageSchema = z.strictObject({
+  /** null when the provider did not report usage; cost is then labelled an estimate. */
+  inputTokens: z.number().int().nonnegative().nullable(),
+  outputTokens: z.number().int().nonnegative().nullable(),
+});
+
+export const adapterChatResultSchema = z.strictObject({
+  text: z.string(),
+  usage: normalizedUsageSchema,
+  durationMs: z.number().int().nonnegative(),
+  providerRequestId: z.string().nullable(),
+});
+
+export type ProviderId = z.infer<typeof providerIdSchema>;
+export type ProviderErrorCode = z.infer<typeof providerErrorCodeSchema>;
+export type Connection = z.infer<typeof connectionSchema>;
+export type NormalizedModel = z.infer<typeof modelSchema>;
+export type NormalizedUsage = z.infer<typeof normalizedUsageSchema>;
+export type AdapterChatResult = z.infer<typeof adapterChatResultSchema>;
+
+export type ChatMessage = { role: "system" | "user" | "assistant"; content: string };
+
+/** Server-only. `apiKey` is plaintext for the duration of one call and must never be logged. */
+export type AdapterChatRequest = {
+  apiKey: string;
+  modelId: string;
+  messages: ChatMessage[];
+  responseFormat: "text" | "json";
+  timeoutMs: number;
+  maxOutputTokens?: number;
+  signal?: AbortSignal;
+};
+
+/** The only error type adapters throw; raw provider messages are never forwarded. */
+export class AdapterError extends Error {
+  readonly code: ProviderErrorCode;
+  readonly retryable: boolean;
+
+  constructor(code: ProviderErrorCode, message: string, retryable: boolean) {
+    super(message);
+    this.name = "AdapterError";
+    this.code = code;
+    this.retryable = retryable;
+  }
+}
+
+export interface AIProviderAdapter {
+  readonly id: ProviderId;
+  /** Resolves when the key is accepted; throws AdapterError otherwise. */
+  validateConnection(apiKey: string, signal?: AbortSignal): Promise<void>;
+  listModels(apiKey: string, signal?: AbortSignal): Promise<NormalizedModel[]>;
+  sendChat(request: AdapterChatRequest): Promise<AdapterChatResult>;
+}

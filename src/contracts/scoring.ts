@@ -1,0 +1,201 @@
+// Scoring vocabulary and score-related contracts. Rules: docs/SCORING_RULES.md (scoring-v1).
+// The model never supplies a stored number: it proposes an assessment; backend code computes the score.
+import { z } from "zod";
+import {
+  confidenceSchema,
+  difficultySchema,
+  idSchema,
+  isoDateTimeSchema,
+  localDateSchema,
+  paginationQuerySchema,
+  scoreSchema,
+} from "./common";
+
+export const RULES_VERSION = "scoring-v1" as const;
+
+export const completionSchema = z.enum(["complete", "partial", "missed", "unknown", "excused"]);
+/** Only these ratios are valid; anything else is rejected rather than rounded. */
+export const partialRatioSchema = z.union([z.literal(0.25), z.literal(0.5), z.literal(0.75)]);
+export const excuseCategorySchema = z.enum(["illness", "injury", "emergency", "fatigue", "other"]);
+/** Derived by the backend from schedule and commitments. Never chosen by the model. */
+export const expectationSchema = z.enum(["scheduled", "committed", "planned_rest", "none"]);
+export const scoreStatusSchema = z.enum([
+  "proposed",
+  "confirmed",
+  "rejected",
+  "flagged",
+  "superseded",
+  "excused",
+]);
+
+/** Categories that can excuse a scheduled miss (after user confirmation). Fatigue and other never excuse. */
+export const EXCUSING_CATEGORIES = ["illness", "injury", "emergency"] as const;
+
+// ---- Assessment (shared by AI proposals, manual logging and corrections) ----------------------
+
+export const assessmentShape = {
+  completion: completionSchema,
+  partialRatio: partialRatioSchema.optional(),
+  excuseCategory: excuseCategorySchema.optional(),
+} as const;
+
+type AssessmentLike = {
+  completion: z.infer<typeof completionSchema>;
+  partialRatio?: number | undefined;
+  excuseCategory?: z.infer<typeof excuseCategorySchema> | undefined;
+};
+
+/** partialRatio is required with `partial` and forbidden otherwise. */
+export const partialRatioRule = {
+  check: (value: AssessmentLike) => (value.completion === "partial") === (value.partialRatio !== undefined),
+  options: { error: "partialRatio is required for partial and forbidden otherwise", path: ["partialRatio"] },
+} as const;
+
+/** excuseCategory is only meaningful with `missed` or `excused`. */
+export const excuseCategoryRule = {
+  check: (value: AssessmentLike) =>
+    value.excuseCategory === undefined || value.completion === "missed" || value.completion === "excused",
+  options: { error: "excuseCategory only applies to missed or excused", path: ["excuseCategory"] },
+} as const;
+
+export const evidenceSchema = z.array(z.string().trim().min(1).max(300)).min(1).max(5);
+export const reasoningSchema = z.string().trim().min(1).max(600);
+
+// ---- Stored score entry (response) ------------------------------------------------------------
+
+export const scoreEntrySchema = z.strictObject({
+  id: idSchema,
+  fieldId: idSchema,
+  activityEventId: idSchema,
+  localDate: localDateSchema,
+  completion: completionSchema,
+  partialRatio: partialRatioSchema.nullable(),
+  expectation: expectationSchema,
+  excuseCategory: excuseCategorySchema.nullable(),
+  difficultyApplied: difficultySchema,
+  /** null for excused entries and entries that carry no score. */
+  computedScore: scoreSchema.nullable(),
+  rulesVersion: z.string(),
+  status: scoreStatusSchema,
+  reasoning: z.string(),
+  evidence: z.array(z.string()),
+  confidence: confidenceSchema,
+  supersedesId: idSchema.nullable(),
+  createdAt: isoDateTimeSchema,
+  updatedAt: isoDateTimeSchema,
+});
+
+// ---- Radar -----------------------------------------------------------------------------------
+
+export const radarQuerySchema = z.object({
+  parentId: idSchema.optional(),
+  date: localDateSchema.optional(),
+});
+
+export const radarAxisSchema = z.strictObject({
+  fieldId: idSchema,
+  name: z.string(),
+  color: z.string(),
+  /** Value drawn on the axis. null = no data (rendered as a gap, never as zero). */
+  rollupScore: scoreSchema.nullable(),
+  /** The field's own trend, separate from the rollup. */
+  selfTrendScore: scoreSchema.nullable(),
+  confidence: confidenceSchema,
+  stale: z.boolean(),
+  hasChildren: z.boolean(),
+  observationCount: z.number().int().nonnegative(),
+  lastObservedOn: localDateSchema.nullable(),
+  /** Weighted contribution of this field to its parent's rollup, in parent points. Null at top level. */
+  contributionToParent: scoreSchema.nullable(),
+});
+
+export const radarResponseSchema = z.strictObject({
+  date: localDateSchema,
+  parentId: idSchema.nullable(),
+  scaleMax: z.literal(10),
+  rulesVersion: z.string(),
+  axes: z.array(radarAxisSchema),
+});
+
+// ---- Trend -----------------------------------------------------------------------------------
+
+export const trendQuerySchema = z
+  .object({
+    from: localDateSchema,
+    to: localDateSchema,
+    granularity: z.enum(["day", "week", "month"]).default("day"),
+  })
+  .refine((value) => value.to >= value.from, { error: "`to` must not be before `from`", path: ["to"] });
+
+export const trendPointSchema = z.strictObject({
+  localDate: localDateSchema,
+  trendScore: scoreSchema,
+  /** The day's own observation; null when no entry exists that day. */
+  dailyScore: scoreSchema.nullable(),
+  confidence: confidenceSchema,
+});
+
+export const trendResponseSchema = z.strictObject({
+  fieldId: idSchema,
+  granularity: z.enum(["day", "week", "month"]),
+  /** Days without an observation are absent from this array (gap, not zero). */
+  points: z.array(trendPointSchema),
+  settingsChanges: z.array(
+    z.strictObject({
+      localDate: localDateSchema,
+      kind: z.enum(["difficulty", "goal", "importance", "schedule"]),
+    }),
+  ),
+});
+
+// ---- Manual logging (same scoring core as the AI path; entries are created as confirmed) ------
+
+export const manualAssessmentSchema = z
+  .strictObject({
+    fieldId: idSchema,
+    ...assessmentShape,
+    note: z.string().trim().max(300).optional(),
+  })
+  .refine(partialRatioRule.check, partialRatioRule.options)
+  .refine(excuseCategoryRule.check, excuseCategoryRule.options);
+
+export const manualActivityRequestSchema = z.strictObject({
+  localDate: localDateSchema,
+  description: z.string().trim().min(1).max(300),
+  items: z.array(manualAssessmentSchema).min(1).max(20),
+});
+
+export const activityResultSchema = z.strictObject({
+  activityEventId: idSchema,
+  entries: z.array(scoreEntrySchema),
+  affectedFieldIds: z.array(idSchema),
+});
+
+// ---- Correction and review ---------------------------------------------------------------------
+
+export const correctScoreRequestSchema = z
+  .strictObject({
+    ...assessmentShape,
+    reason: z.string().trim().min(1).max(500),
+  })
+  .refine(partialRatioRule.check, partialRatioRule.options)
+  .refine(excuseCategoryRule.check, excuseCategoryRule.options);
+
+export const scoreActionRequestSchema = z.strictObject({
+  reason: z.string().trim().max(500).optional(),
+});
+
+export const listEntriesQuerySchema = paginationQuerySchema.extend({
+  status: scoreStatusSchema.optional(),
+});
+
+export type Completion = z.infer<typeof completionSchema>;
+export type PartialRatio = z.infer<typeof partialRatioSchema>;
+export type ExcuseCategory = z.infer<typeof excuseCategorySchema>;
+export type Expectation = z.infer<typeof expectationSchema>;
+export type ScoreStatus = z.infer<typeof scoreStatusSchema>;
+export type ScoreEntry = z.infer<typeof scoreEntrySchema>;
+export type RadarAxis = z.infer<typeof radarAxisSchema>;
+export type RadarResponse = z.infer<typeof radarResponseSchema>;
+export type TrendResponse = z.infer<typeof trendResponseSchema>;
+export type ManualActivityRequest = z.infer<typeof manualActivityRequestSchema>;

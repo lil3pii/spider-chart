@@ -1,0 +1,193 @@
+# Scoring Rules (`scoring-v1`)
+
+Principle (Master Prompt §6): **the AI interprets events and proposes an assessment; deterministic,
+testable backend code calculates the score.** The model never supplies a number that is stored.
+
+All constants live in one module, `src/lib/scoring/constants.ts` (Phase 3). The same version string,
+`scoring-v1`, is stored on every `ScoreEntry` and `DailySnapshot` so that rules can change later
+without silently rewriting history.
+
+An independent oracle, `scripts/oracle/reference_scoring.py`, implements these rules in a second
+language and produces `docs/fixtures/scoring-fixtures.json`. The TypeScript core must reproduce every
+fixture value within ±0.01 (acceptance test for Phase 4).
+
+## 1. Three separate scores
+
+| Score | Meaning | Range | Where it lives |
+|-------|---------|-------|----------------|
+| **Daily performance score** `S` | How well one field went on one day against its goal and expectation | 0–10 | `ScoreEntry.computedScore`, one observation per field-day |
+| **Trend score** `T` | The field's current standing from its own history | 0–10 | `DailySnapshot.trendScore` |
+| **Weighted contribution** | How many of a parent's 0–10 points come from each child (and from the parent itself) | 0–10, sums to the parent rollup | derived on read |
+
+The radar axis shows the **rollup** `R` of a top-level field (equals `T` when the field has no children).
+The UI labels the three values differently and never merges them into one unexplained number.
+
+## 2. What the model may propose
+
+For each affected field the model returns an assessment, not a score:
+
+| Input | Values | Notes |
+|-------|--------|-------|
+| `completion` | `complete`, `partial`, `missed`, `unknown`, `excused` | `unknown` means the user did not say |
+| `partialRatio` | `0.25`, `0.5`, `0.75` | Only with `partial`; any other value is rejected by validation |
+| `excuseCategory` | `illness`, `injury`, `emergency`, `fatigue`, `other` | Only meaningful with `missed`/`excused` |
+| `evidence` | quoted fragments of the user's message | Required for every proposal |
+| `reasoning` | short text in the user's language | Required, shown in the UI |
+| `confidence` | 0–1 | Used only for the confirmation prompt, never in the formula |
+
+**Expectation is not chosen by the model.** The backend derives it from data the user owns:
+
+| Expectation | Derived from |
+|-------------|--------------|
+| `scheduled` | Field schedule or the day's session plan contains this field (e.g. "Pull day" plan lists biceps, lats, back) |
+| `committed` | A confirmed commitment record exists for the day |
+| `planned_rest` | Schedule marks the day as rest |
+| `none` | Nothing above applies |
+
+## 3. Daily performance score
+
+```
+effort E      = 1.0 (complete) | partialRatio (partial) | 0.0 (missed)
+difficulty δ  = 0.80 + 0.20 × (D − 1) / 9          D = field difficulty, integer 1–10
+S             = 10 × δ × E                          always within 0–10
+```
+
+Difficulty therefore sets the **ceiling** a day can reach: D=1 → 8.00, D=5 → 8.89, D=10 → 10.00.
+It never multiplies a score beyond 10, so choosing a hard goal does not generate unlimited points.
+Importance weight is **not** used here; it only affects rollups (§6). Difficulty and importance stay separate.
+
+Which entries exist for a field-day:
+
+| Situation | Entry created? | `E` |
+|-----------|----------------|-----|
+| `complete` or `partial`, any expectation | Yes | per formula (credit even if not expected) |
+| `missed` and expectation `scheduled` or `committed` | Yes | 0 |
+| `missed` and expectation `none` | **No** | — nothing was expected |
+| `planned_rest`, user rested | **No** | — |
+| `unknown` | **No**; the question goes to `missing_information` | — |
+| `excused` (`illness`, `injury`, `emergency`) with expectation and **user confirmation** | Entry stored with status `excused`, **excluded** from trend | — |
+| `missed` with `fatigue` or `other` | Yes, counts as a miss; the explanation is kept in reasoning | 0 |
+
+**One observation per field-day:** if several confirmed entries exist for the same field and day, the
+day's score is the **highest** of them. A later completion therefore overrides an earlier miss the same
+day, and two sessions never inflate or dilute each other.
+
+## 4. Trend score
+
+Half-life weighted mean of the field's daily observations:
+
+```
+weight_i = 2 ^ ( − age_i / 7 )        age_i = whole local days since the observation, 0 = today
+window   = observations with age ≤ 60 days
+T        = Σ weight_i × S_i / Σ weight_i
+confidence = min(1, Σ weight_i / 3)
+```
+
+Properties (each is a unit or property test):
+- `T` is always within 0–10 and the scale never changes (REQ-SCR-04).
+- Days without an observation are **absent**, not zero: they do not enter the mean and do not lower `T`.
+- `T` is undefined (no data) when the window has no observation. Charts show a gap, not zero (REQ-SID-02).
+- A field whose newest observation is older than 14 days is flagged `stale`; the number is not changed.
+- One new observation with weight 1 changes `T` by at most `|S − T_prev| / (1 + W_prev)` where `W_prev` is the prior total weight. More history means more resistance to any single day.
+
+## 5. Fairness rules and the tests that prove them (REQ-SCR-05)
+
+| # | Rule | Test case |
+|---|------|-----------|
+| R1 | A completed activity is scored by its criteria | F2, F7 |
+| R2 | Partial completion is scored above a miss and below complete | F2, F3 |
+| R3 | A miss counts only when the activity was scheduled or committed | F1 (back), F9 |
+| R4 | No penalty for activities with no goal or expectation | F1 (not planned counterfactual), F9 |
+| R5 | A planned rest day is never a failure | F4 |
+| R6 | Unknown stays unknown: no entry, a question is asked | F1 (lats), F3 clarification step |
+| R7 | The user's explanation is evidence; only `illness`, `injury`, `emergency` can excuse, and only after confirmation. Fatigue is recorded but does not excuse | F1 (fatigue), F5 |
+| R8 | One bad day cannot erase history: bounded influence (§4) | F10 |
+| R9 | Every score carries evidence and reasoning | contract test: proposals without evidence are rejected |
+| R10 | Users can edit, reject or flag any score | Phase 7 e2e |
+| R11 | Only `confirmed` entries feed snapshots; `proposed` entries are shown as unconfirmed | integration test |
+| R12 | A retry or duplicate submission records nothing twice | idempotency tests (§7) |
+
+## 6. Parent rollup and weighted contribution
+
+```
+R(f)  = selfWeight × T_self(f) + (1 − selfWeight) × Σ importance_c × R(c) / Σ importance_c      over children c that have data
+```
+
+Edge cases: no children with data → `R = T_self`; no own data → `R` = importance-weighted mean of children;
+no data anywhere → undefined. `selfWeight` defaults to 0.4 when the parent has its own goal or schedule and
+to 0 when it has neither (pure rollup). Importance is bounded to 0.5–2.0 and defaults to 1.0.
+
+Weighted contribution of child `c` to its parent, in parent points:
+`contribution(c) = (1 − selfWeight) × importance_c / Σ importance × R(c)`; adding the parent's own part
+`selfWeight × T_self` gives exactly `R(parent)`. The UI shows this decomposition so the user can see
+where a parent's number comes from.
+
+**No double counting.** One real-world activity is one `ActivityEvent`. Each field it touches gets its own
+`ScoreEntry` linked to that event. **No entry is ever created for a parent because a child was scored.**
+The parent's rollup is computed from the children's trends at read/snapshot time, so a single workout
+cannot enter the parent twice. The parent's own entry exists only when the user's own goal for the parent
+was assessed (e.g. "went to the gym").
+
+## 7. Idempotency and corrections
+
+- `ActivityEvent.fingerprint = sha256(userId | localDate | normalized activity key)`; a second report of
+  the same activity the same day updates the same event (new `ScoreEntry` supersedes the old one).
+- `clientMessageId` makes message submission idempotent; `Idempotency-Key` makes confirmation idempotent.
+- Editing or rejecting a score never mutates history: the entry is superseded or marked `rejected`, and
+  snapshots from the affected date forward are rebuilt from `confirmed` entries.
+- Changing a field's difficulty, goal or weights writes a `FieldSettingsRevision`. Existing entries keep
+  the score they were computed with and the `difficultyApplied` that was used (column on `ScoreEntry`,
+  see [DATABASE.md](DATABASE.md)). Past results are never silently rewritten.
+
+## 8. Worked examples (fixtures)
+
+Values come from the oracle; tolerance ±0.01.
+
+**F1 — Gym, Pull day.** User: "I went to the gym today. It was Pull day. I trained biceps, but I couldn't train my back because I was tired."
+Fields: Gym D=6 (selfWeight 0.4), Biceps D=5, Back D=5, Lats D=5, all importance 1. Pull plan = biceps, lats, back.
+
+| Field | Assessment | Expectation | Entry score |
+|-------|------------|-------------|-------------|
+| Gym | complete | scheduled | 9.11 |
+| Biceps | complete | scheduled (Pull plan) | 8.89 |
+| Back | missed, reason fatigue | scheduled (Pull plan) | 0.00 (reasoning keeps "tired") |
+| Lats | not mentioned → `unknown` | scheduled | **no entry**, question asked |
+| All other fields | — | — | untouched |
+
+Resulting trends: Gym 9.11, Biceps 8.89, Lats 6.67 (one earlier observation), Back 7.92 → **5.17** (confidence 0.96).
+Gym rollup = 0.4 × 9.11 + 0.6 × mean(8.89, 5.17, 6.67) = **7.79**.
+Counterfactual: if Back was **not** in the plan, no entry is created, Back stays 7.92 and Gym rollup is **8.34**.
+The positive Gym score is not erased, no other field is touched.
+
+| Case | Setup | Expected |
+|------|-------|----------|
+| F2 Study | D=7, scheduled, partial 0.5 | 4.67 |
+| F3 Sleep | D=4, "slept less than usual" → question; after "5.5 h of 7" → partial 0.75 | 6.50 (no entry before clarification) |
+| F4 Rest | schedule marks rest, user rested | no entry, trend unchanged |
+| F5 Illness | scheduled, missed, `illness`, confirmed | status `excused`, trend unchanged |
+| F6 Duplicate | partial 0.5 then complete, same fingerprint | one observation, day score 8.89 |
+| F7 Ceilings | complete at D=1 / 5 / 10 | 8.00 / 8.89 / 10.00 |
+| F8 Learning rollup | parent without own goal; Python importance 2 @ 8.0, TypeScript importance 1 @ 5.0 | 7.00 |
+| F9 Walking | D=2, no schedule, complete | 8.22 |
+| F10 One miss | three 9.0 days then one 0.0 day | 9.00 → 5.88 |
+
+## 9. Constants (single module)
+
+| Constant | Value |
+|----------|-------|
+| `RULES_VERSION` | `scoring-v1` |
+| `HALF_LIFE_DAYS` | 7 |
+| `WINDOW_DAYS` | 60 |
+| `STALE_DAYS` | 14 |
+| `CONFIDENCE_FULL_WEIGHT` | 3 |
+| `DIFFICULTY_FLOOR` | 0.80 |
+| `PARTIAL_BUCKETS` | 0.25, 0.5, 0.75 |
+| `DEFAULT_SELF_WEIGHT` | 0.4 (0 without own goal) |
+| `IMPORTANCE_RANGE` | 0.5–2.0 |
+
+## 10. Known limitations and open questions for the owner
+
+- **OQ-01 Sparse history is sensitive.** F10 shows a single miss moving a 9.0 trend to 5.88 when only three observations exist. This is intended to shrink as history grows, but it may feel harsh. Options: keep as is, add a per-day drop cap (for example 3 points) at the cost of path-dependent snapshots, or add a prior weight. Default stays pure weighted mean until decided.
+- **OQ-02 Difficulty can be inflated by the user** (setting every field to 10 raises ceilings). Mitigation in v1: difficulty changes are logged and marked on charts. A difficulty "budget" is deferred.
+- **OQ-03 Numeric goals** (hours slept, minutes studied) are mapped by the model to a partial bucket in v1. A `measured` value computed by the backend is a candidate for `scoring-v2`.
+- **OQ-04 Streaks and consistency bonuses** are not modelled in v1.

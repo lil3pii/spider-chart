@@ -1,0 +1,99 @@
+{
+  "rulesVersion": "scoring-v1",
+  "tolerance": 0.01,
+  "cases": [
+    {
+      "id": "F1-gym-pull-day",
+      "description": "Gym done, biceps done, back missed (planned, fatigue), lats not mentioned",
+      "expected": {
+        "entryScores": {
+          "gym": 9.1111,
+          "biceps": 8.8889,
+          "back": 0.0,
+          "lats": null
+        },
+        "trend": {
+          "gym": 9.1111,
+          "biceps": 8.8889,
+          "backBefore": 7.9206,
+          "backAfter": 5.173,
+          "lats": 6.6667
+        },
+        "backConfidenceAfter": 0.9609,
+        "gymRollup": 7.7902,
+        "gymRollupIfBackNotPlanned": 8.3397
+      }
+    },
+    {
+      "id": "F2-study-partial",
+      "description": "Difficulty 7, partial 0.5, scheduled",
+      "expected": {
+        "entryScore": 4.6667
+      }
+    },
+    {
+      "id": "F3-sleep-partial",
+      "description": "Difficulty 4, partial 0.75",
+      "expected": {
+        "entryScore": 6.5
+      }
+    },
+    {
+      "id": "F4-planned-rest",
+      "description": "Rest day: no entry, trend unchanged",
+      "expected": {
+        "entryScore": null,
+        "trendUnchanged": true
+      }
+    },
+    {
+      "id": "F5-excused-illness",
+      "description": "Scheduled, missed, excuse=illness, confirmed",
+      "expected": {
+        "entryScore": null,
+        "status": "excused",
+        "trendUnchanged": true
+      }
+    },
+    {
+      "id": "F6-duplicate-activity",
+      "description": "Same fingerprint merges, one day observation",
+      "expected": {
+        "observationsForDay": 1,
+        "dayScore": 8.8889
+      }
+    },
+    {
+      "id": "F7-difficulty-ceilings",
+      "description": "Complete at D=1, 5, 10",
+      "expected": {
+        "d1": 8.0,
+        "d5": 8.8889,
+        "d10": 10.0
+      }
+    },
+    {
+      "id": "F8-learning-rollup",
+      "description": "Learning: Python imp 2 @8.0, TypeScript imp 1 @5.0",
+      "expected": {
+        "rollup": 7.0
+      }
+    },
+    {
+      "id": "F9-walking-no-expectation",
+      "description": "Difficulty 2, complete, no schedule",
+      "expected": {
+        "entryScore": 8.2222
+      }
+    },
+    {
+      "id": "F10-single-miss-influence",
+      "description": "Three 9.0 days then one 0.0 day",
+      "expected": {
+        "before": 9.0,
+        "after": 5.8779,
+        "drop": 3.1221
+      }
+    }
+  ]
+}
