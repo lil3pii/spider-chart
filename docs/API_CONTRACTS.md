@@ -66,16 +66,16 @@ service → envelope helper) is applied to route handlers.
 | GET, PATCH | `/api/v1/settings` | 2/8 | `updateSettingsRequestSchema` | `settingsSchema` | 200 | Theme, colors, font, reduced motion |
 | GET | `/api/v1/fields` | 3 | `listFieldsQuerySchema` | paginated `fieldSchema` | 200 | `includeArchived`, `parentId` filters |
 | POST | `/api/v1/fields` | 3 | `createFieldRequestSchema` | `fieldSchema` | 201 | Depth and count limits enforced |
-| GET | `/api/v1/fields/{id}` | 3 | — | `fieldSchema` | 200 | `?include=` (children, settingsHistory) is accepted by the contract but not implemented until Phase 4 |
+| GET | `/api/v1/fields/{id}` | 3/4 | `getFieldQuerySchema` | `fieldDetailSchema` | 200 | `?include=children,settingsHistory` (whitelist, Phase 4) |
 | PATCH | `/api/v1/fields/{id}` | 3 | `updateFieldRequestSchema` | `fieldSchema` | 200 | Difficulty/goal change writes a revision |
 | DELETE | `/api/v1/fields/{id}` | 3 | `deleteFieldQuerySchema` | — | 204 | `mode=archive` default; `mode=delete` only without history or with `confirmHistoryLoss=true` |
 | POST | `/api/v1/fields/reorder` | 3 | `reorderFieldsRequestSchema` | — | 204 | Sibling order and re-parenting |
 | GET | `/api/v1/chart/radar` | 3 | `radarQuerySchema` | `radarResponseSchema` | 200 | `parentId` omitted = top level; `date` for history |
-| GET | `/api/v1/fields/{id}/trend` | 3/4 | `trendQuerySchema` | `trendResponseSchema` | 200 | Day/week/month; gaps as absent points |
+| GET | `/api/v1/fields/{id}/trend` | 4 | `trendQuerySchema` | `trendResponseSchema` | 200 | Day/week/month, range at most 366 days; gaps are absent points; week/month points carry the period's last trend and mean daily score |
 | GET | `/api/v1/fields/{id}/entries` | 4 | `listEntriesQuerySchema` | paginated `scoreEntrySchema` | 200 | Reasoning, evidence, status |
-| GET, POST | `/api/v1/fields/{id}/notes` | 4 | `createNoteRequestSchema` | `noteSchema` | 200/201 | Linked to a `localDate` |
+| GET, POST | `/api/v1/fields/{id}/notes` | 4 | `createNoteRequestSchema` | `noteListSchema` / `noteSchema` | 200/201 | GET is paginated (`paginationQuerySchema`), newest date first |
 | PATCH, DELETE | `/api/v1/notes/{id}` | 4 | `updateNoteRequestSchema` | `noteSchema` | 200/204 | |
-| POST | `/api/v1/activities` | 4 | `manualActivityRequestSchema` | `activityResultSchema` | 201 | Manual logging; entries are created as `confirmed` because the user is the author; `Idempotency-Key` required; same scoring core as AI path |
+| POST | `/api/v1/activities` | 4 | `manualActivityRequestSchema` | `activityResultSchema` (entries, affected fields, skipped items with reasons) | 201 (replay: stored status, header `idempotent-replayed: true`) | Manual logging; entries are created as `confirmed` because the user is the author; `Idempotency-Key` required; same scoring core as AI path |
 | GET, POST | `/api/v1/providers/connections` | 5 | `createConnectionRequestSchema` | `connectionSchema` | 200/201 | Key accepted on create only; response is masked |
 | PATCH, DELETE | `/api/v1/providers/connections/{id}` | 5 | `updateConnectionRequestSchema` | `connectionSchema` | 200/204 | Replace key via PATCH with new `apiKey` |
 | POST | `/api/v1/providers/connections/{id}/test` | 5 | — | `connectionTestResultSchema` | 200 | Rate-limited |

@@ -116,3 +116,22 @@ export type Field = z.infer<typeof fieldSchema>;
 export type FieldSchedule = z.infer<typeof scheduleSchema>;
 export type CreateFieldRequest = z.infer<typeof createFieldRequestSchema>;
 export type UpdateFieldRequest = z.infer<typeof updateFieldRequestSchema>;
+
+export const settingsRevisionSchema = z.strictObject({
+  id: idSchema,
+  changedAt: isoDateTimeSchema,
+  before: z.record(z.string(), z.unknown()),
+  after: z.record(z.string(), z.unknown()),
+});
+
+/** Field plus optional relations, selected with `?include=children,settingsHistory`. */
+export const fieldDetailSchema = fieldSchema.extend({
+  children: z.array(fieldSchema).optional(),
+  settingsHistory: z.array(settingsRevisionSchema).optional(),
+});
+
+export const FIELD_INCLUDES = ["children", "settingsHistory"] as const;
+
+export const getFieldQuerySchema = z.object({ include: z.string().optional() });
+
+export type FieldDetail = z.infer<typeof fieldDetailSchema>;

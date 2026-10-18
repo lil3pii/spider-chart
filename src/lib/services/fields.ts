@@ -1,5 +1,5 @@
 // Field hierarchy use cases (REQ-NST-01, REQ-SCR-02). Every query is scoped by userId (threat T1).
-import type { Field, CreateFieldRequest, UpdateFieldRequest } from "@/contracts/fields";
+import type { Field, FieldDetail, CreateFieldRequest, UpdateFieldRequest } from "@/contracts/fields";
 import { FIELD_DEFAULTS, FIELD_LIMITS, scheduleSchema } from "@/contracts/fields";
 import { Prisma, type Field as FieldRow } from "@/generated/prisma/client";
 import { getDb } from "@/lib/db/client";
@@ -75,6 +75,26 @@ export async function listFields(
 
 export async function getField(userId: string, id: string): Promise<Field> {
   return toFieldDto(await requireField(userId, id));
+}
+
+/** A field with the relations requested through `?include=` (whitelisted by the route). */
+export async function getFieldDetail(userId: string, id: string, includes: readonly string[]): Promise<FieldDetail> {
+  const row = await requireField(userId, id);
+  const detail: FieldDetail = toFieldDto(row);
+  if (includes.includes("children")) {
+    const kids = await getDb().field.findMany({ where: { userId, parentId: id, archivedAt: null }, orderBy: [{ sortOrder: "asc" }, { name: "asc" }] });
+    detail.children = kids.map(toFieldDto);
+  }
+  if (includes.includes("settingsHistory")) {
+    const revisions = await getDb().fieldSettingsRevision.findMany({ where: { userId, fieldId: id }, orderBy: { changedAt: "desc" }, take: 50 });
+    detail.settingsHistory = revisions.map((r) => ({
+      id: r.id,
+      changedAt: r.changedAt.toISOString(),
+      before: (r.before ?? {}) as Record<string, unknown>,
+      after: (r.after ?? {}) as Record<string, unknown>,
+    }));
+  }
+  return detail;
 }
 
 async function assertNameFree(userId: string, parentId: string | null, name: string, exceptId?: string) {

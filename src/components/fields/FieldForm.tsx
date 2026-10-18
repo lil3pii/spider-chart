@@ -122,7 +122,7 @@ export function FieldForm(props: Props) {
 
       <div>
         <label htmlFor="difficulty" className="block font-medium">
-          {t("form.difficulty")}: {difficulty}
+          {t("form.difficultyValue", { value: difficulty })}
         </label>
         <input
           id="difficulty"

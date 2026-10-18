@@ -2,7 +2,7 @@
 // (docs/fixtures/scoring-fixtures.json) and against property tests.
 import { describe, expect, it } from "vitest";
 import { RULES_VERSION as CONTRACT_RULES_VERSION } from "@/contracts/scoring";
-import fixtures from "../../docs/fixtures/scoring-fixtures.json";
+import { expectedOf, fixtures, type EntryOnly, type F1, type F6, type F7, type F8, type F10, type F11, type F12 } from "../helpers/fixtures";
 import {
   MAX_DAILY_DROP,
   RULES_VERSION,
@@ -23,8 +23,6 @@ import {
 } from "@/lib/scoring";
 
 const TODAY = "2026-10-17";
-const TOLERANCE = fixtures.tolerance;
-const expected = (id: string) => (fixtures.cases.find((c) => c.id.startsWith(id))?.expected ?? {}) as Record<string, any>;
 
 /** Observations given as [ageInDays, score] relative to TODAY. */
 const series = (pairs: [number, number][]): Observation[] =>
@@ -44,16 +42,16 @@ describe("rules version", () => {
 });
 
 describe("daily entry score (REQ-SCR-05, 06)", () => {
-  it("F2 study partial", () => close(entryScore({ difficulty: 7, completion: "partial", partialRatio: 0.5 }), expected("F2").entryScore));
-  it("F3 sleep partial", () => close(entryScore({ difficulty: 4, completion: "partial", partialRatio: 0.75 }), expected("F3").entryScore));
+  it("F2 study partial", () => close(entryScore({ difficulty: 7, completion: "partial", partialRatio: 0.5 }), expectedOf<EntryOnly>("F2").entryScore as number));
+  it("F3 sleep partial", () => close(entryScore({ difficulty: 4, completion: "partial", partialRatio: 0.75 }), expectedOf<EntryOnly>("F3").entryScore as number));
   it("F7 difficulty ceilings", () => {
-    const e = expected("F7");
+    const e = expectedOf<F7>("F7");
     close(C(1), e.d1);
     close(C(5), e.d5);
     close(C(10), e.d10);
     expect(difficultyCeiling(10)).toBeCloseTo(10, 10);
   });
-  it("F9 credit without expectation", () => close(C(2), expected("F9").entryScore));
+  it("F9 credit without expectation", () => close(C(2), expectedOf<EntryOnly>("F9").entryScore as number));
   it("a miss scores zero and a partial sits between miss and complete", () => {
     const miss = entryScore({ difficulty: 5, completion: "missed" });
     const half = entryScore({ difficulty: 5, completion: "partial", partialRatio: 0.5 });
@@ -67,8 +65,8 @@ describe("daily entry score (REQ-SCR-05, 06)", () => {
   it("F4 / F5: unknown and excused produce no score", () => {
     expect(scoreFromAssessment({ difficulty: 5, completion: "unknown" })).toBeNull();
     expect(scoreFromAssessment({ difficulty: 5, completion: "excused" })).toBeNull();
-    expect(expected("F4").entryScore).toBeNull();
-    expect(expected("F5").entryScore).toBeNull();
+    expect(expectedOf<EntryOnly>("F4").entryScore).toBeNull();
+    expect(expectedOf<EntryOnly>("F5").entryScore).toBeNull();
   });
   it("rejects invalid inputs instead of rounding", () => {
     expect(() => entryScore({ difficulty: 0, completion: "complete" })).toThrow(RangeError);
@@ -79,7 +77,7 @@ describe("daily entry score (REQ-SCR-05, 06)", () => {
     expect(() => entryScore({ difficulty: 5, completion: "complete", partialRatio: 0.5 })).toThrow(RangeError);
   });
   it("F6 one observation per day is the highest entry", () => {
-    const e = expected("F6");
+    const e = expectedOf<F6>("F6");
     expect(dayScore([entryScore({ difficulty: 5, completion: "partial", partialRatio: 0.5 }), C(5)])).toBeCloseTo(e.dayScore, 2);
     expect(dayScore([])).toBeNull();
   });
@@ -87,7 +85,8 @@ describe("daily entry score (REQ-SCR-05, 06)", () => {
 
 describe("trend with the daily drop cap (OQ-01)", () => {
   it("F1 trends", () => {
-    const t = expected("F1").trend;
+    const f1 = expectedOf<F1>("F1");
+    const t = f1.trend;
     close(lastOf([[6, C(6)], [4, C(6)], [2, C(6)], [0, C(6)]]).trend, t.gym);
     close(lastOf([[7, C(5)], [0, C(5)]]).trend, t.biceps);
     close(lastOf([[10, entryScore({ difficulty: 5, completion: "partial", partialRatio: 0.75 })]]).trend, t.lats);
@@ -97,10 +96,10 @@ describe("trend with the daily drop cap (OQ-01)", () => {
     close(after.trend, t.backAfter);
     close(after.raw, t.backAfterRaw);
     expect(after.capped).toBe(t.backCapApplied);
-    close(after.confidence, expected("F1").backConfidenceAfter);
+    close(after.confidence, f1.backConfidenceAfter);
   });
   it("F10 single miss is capped", () => {
-    const e = expected("F10");
+    const e = expectedOf<F10>("F10");
     const before = lastOf([[8, 9], [5, 9], [2, 9]]);
     const after = lastOf([[8, 9], [5, 9], [2, 9], [0, 0]]);
     close(before.trend, e.before);
@@ -110,14 +109,14 @@ describe("trend with the daily drop cap (OQ-01)", () => {
     expect(after.capped).toBe(e.capApplied);
   });
   it("F11 recovery is not capped", () => {
-    const e = expected("F11");
+    const e = expectedOf<F11>("F11");
     const last = lastOf([[6, 0], [0, 9]]);
     close(last.trend, e.trend);
     close(last.raw, e.raw);
     expect(last.capped).toBe(e.capApplied);
   });
   it("F12 repeated misses keep falling by at most the cap per observation day", () => {
-    const e = expected("F12");
+    const e = expectedOf<F12>("F12");
     const last = lastOf([[10, 9], [8, 0], [6, 0]]);
     close(last.trend, e.after);
     close(last.raw, e.raw);
@@ -191,10 +190,10 @@ describe("trend lookup, staleness and expiry", () => {
 
 describe("rollup and weighted contribution (REQ-NST-02)", () => {
   it("F8 pure rollup with importance weights", () => {
-    close(rollup(null, 0, [{ importance: 2, value: 8 }, { importance: 1, value: 5 }]), expected("F8").rollup);
+    close(rollup(null, 0, [{ importance: 2, value: 8 }, { importance: 1, value: 5 }]), expectedOf<F8>("F8").rollup);
   });
   it("F1 gym rollup, with and without the back miss being expected", () => {
-    const e = expected("F1");
+    const e = expectedOf<F1>("F1");
     const node = (id: string, parentId: string | null, selfTrend: number | null, goal = false) =>
       ({ id, parentId, importance: 1, selfWeight: null, hasOwnGoal: goal, selfTrend });
     const tree = (back: number) => [node("gym", null, e.trend.gym, true), node("biceps", "gym", e.trend.biceps), node("back", "gym", back), node("lats", "gym", e.trend.lats)];

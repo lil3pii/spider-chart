@@ -109,9 +109,21 @@ export const radarAxisSchema = z.strictObject({
   contributionToParent: scoreSchema.nullable(),
 });
 
+/** Breakdown of the parent whose subfields are drawn (null at top level). */
+export const radarParentSchema = z.strictObject({
+  fieldId: idSchema,
+  name: z.string(),
+  rollupScore: scoreSchema.nullable(),
+  selfTrendScore: scoreSchema.nullable(),
+  /** The parent's own share of its rollup, in points; adds up with the axes' contributions. */
+  selfContribution: scoreSchema.nullable(),
+  selfWeight: z.number().min(0).max(1),
+});
+
 export const radarResponseSchema = z.strictObject({
   date: localDateSchema,
   parentId: idSchema.nullable(),
+  parent: radarParentSchema.nullable(),
   scaleMax: z.literal(10),
   rulesVersion: z.string(),
   axes: z.array(radarAxisSchema),
@@ -125,7 +137,11 @@ export const trendQuerySchema = z
     to: localDateSchema,
     granularity: z.enum(["day", "week", "month"]).default("day"),
   })
-  .refine((value) => value.to >= value.from, { error: "`to` must not be before `from`", path: ["to"] });
+  .refine((value) => value.to >= value.from, { error: "`to` must not be before `from`", path: ["to"] })
+  .refine((value) => (Date.parse(`${value.to}T00:00:00Z`) - Date.parse(`${value.from}T00:00:00Z`)) / 86_400_000 <= 366, {
+    error: "The range must not exceed 366 days",
+    path: ["to"],
+  });
 
 export const trendPointSchema = z.strictObject({
   localDate: localDateSchema,
@@ -165,10 +181,14 @@ export const manualActivityRequestSchema = z.strictObject({
   items: z.array(manualAssessmentSchema).min(1).max(20),
 });
 
+export const skippedReasonSchema = z.enum(["unknown", "no_expectation", "planned_rest"]);
+
 export const activityResultSchema = z.strictObject({
   activityEventId: idSchema,
   entries: z.array(scoreEntrySchema),
   affectedFieldIds: z.array(idSchema),
+  /** Items that produced no entry, with the reason (nothing was expected, rest day, or not stated). */
+  skipped: z.array(z.strictObject({ fieldId: idSchema, reason: skippedReasonSchema })),
 });
 
 // ---- Correction and review ---------------------------------------------------------------------
@@ -189,6 +209,7 @@ export const listEntriesQuerySchema = paginationQuerySchema.extend({
   status: scoreStatusSchema.optional(),
 });
 
+export type ActivityResult = z.infer<typeof activityResultSchema>;
 export type Completion = z.infer<typeof completionSchema>;
 export type PartialRatio = z.infer<typeof partialRatioSchema>;
 export type ExcuseCategory = z.infer<typeof excuseCategorySchema>;

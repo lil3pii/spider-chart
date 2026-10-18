@@ -5,6 +5,7 @@ import { HttpError } from "@/lib/http/errors";
 import {
   RULES_VERSION,
   effectiveTrend,
+  resolveSelfWeight,
   rollupTree,
   trendAsOf,
   type TrendSnapshot,
@@ -87,10 +88,22 @@ export async function getRadar(userId: string, query: { parentId?: string | unde
     return summary;
   };
 
+  const parentField = query.parentId ? fields.find((f) => f.id === query.parentId) : undefined;
+  const parentResult = parentField ? results.get(parentField.id) : undefined;
   const axesFields = childrenOf.get(query.parentId ?? null) ?? [];
   return {
     date,
     parentId: query.parentId ?? null,
+    parent: parentField
+      ? {
+          fieldId: parentField.id,
+          name: parentField.name,
+          rollupScore: parentResult?.rollup ?? null,
+          selfTrendScore: own.get(parentField.id)?.value ?? null,
+          selfContribution: parentResult?.selfContribution ?? null,
+          selfWeight: resolveSelfWeight(parentField.selfWeight, Boolean(parentField.goalText && parentField.goalText.trim()) || parentField.schedule !== null),
+        }
+      : null,
     scaleMax: 10,
     rulesVersion: RULES_VERSION,
     axes: axesFields.map((f) => {

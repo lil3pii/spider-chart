@@ -1,10 +1,10 @@
 // End-to-end check of scoring core + snapshots + radar against the oracle fixtures (scenario F1).
 import { afterAll, describe, expect, it } from "vitest";
-import fixtures from "../../docs/fixtures/scoring-fixtures.json";
+import { expectedOf, type F1 } from "../helpers/fixtures";
 import { cleanupTestUsers, hasDatabase, signUpUser } from "./helpers";
 
 const TODAY = "2026-10-17";
-const f1 = fixtures.cases.find((c) => c.id.startsWith("F1"))!.expected as Record<string, any>;
+const f1 = expectedOf<F1>("F1");
 
 describe.skipIf(!hasDatabase)("radar from stored entries (REQ-CHT-01, REQ-SCR-03, REQ-NST-02)", () => {
   afterAll(cleanupTestUsers);
@@ -89,6 +89,18 @@ describe.skipIf(!hasDatabase)("radar from stored entries (REQ-CHT-01, REQ-SCR-03
     expect(byName.Lats?.rollupScore).toBeCloseTo(f1.trend.lats, 2);
     const childPoints = radar.axes.reduce((sum, a) => sum + (a.contributionToParent ?? 0), 0);
     expect(childPoints + 0.4 * f1.trend.gym).toBeCloseTo(f1.gymRollup, 2);
+  });
+
+  it("explains the parent's score: its own part plus each child's contribution", async () => {
+    const { userId, getRadar, gym } = await setup();
+    const radar = await getRadar(userId, { parentId: gym.id, date: TODAY });
+    expect(radar.parent?.name).toBe("Gym");
+    expect(radar.parent?.selfWeight).toBe(0.4);
+    expect(radar.parent?.rollupScore).toBeCloseTo(f1.gymRollup, 2);
+    expect(radar.parent?.selfContribution).toBeCloseTo(0.4 * f1.trend.gym, 2);
+    const childTotal = radar.axes.reduce((sum, a) => sum + (a.contributionToParent ?? 0), 0);
+    expect((radar.parent?.selfContribution ?? 0) + childTotal).toBeCloseTo(radar.parent?.rollupScore ?? -1, 2);
+    expect((await getRadar(userId, { date: TODAY })).parent).toBeNull();
   });
 
   it("ignores unconfirmed and excused entries", async () => {

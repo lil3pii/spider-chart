@@ -1,7 +1,13 @@
 import { afterAll, describe, expect, it } from "vitest";
 import { cleanupTestUsers, hasDatabase, signUpUser } from "./helpers";
 
-type Envelope = { status: boolean; data: any; error: { type: string; errors?: { field: string; code: string }[] } | null };
+type FieldData = { id: string; name: string; depth: number; parentId: string | null; difficulty: number; importanceWeight: number; color: string; archivedAt: string | null };
+// Test-only shape: `data` is typed as present because tests read it only after asserting a success status.
+type Envelope = {
+  status: boolean;
+  data: FieldData & { items: FieldData[]; total: number };
+  error: { type: string; errors?: { field: string; code: string }[] } | null;
+};
 const base = "http://localhost:3000/api/v1";
 
 async function api(method: string, path: string, cookie: string, body?: unknown, extraHeaders: Record<string, string> = {}) {
@@ -146,7 +152,7 @@ describe.skipIf(!hasDatabase)("fields API (REQ-NST-01, REQ-SCR-02)", () => {
     expect((await api("GET", "/fields", cookie)).body?.data.items).toHaveLength(0);
     const all = await api("GET", "/fields?includeArchived=true", cookie);
     expect(all.body?.data.items).toHaveLength(2);
-    expect(all.body?.data.items.every((f: { archivedAt: string | null }) => f.archivedAt !== null)).toBe(true);
+    expect(all.body?.data.items.every((f) => f.archivedAt !== null)).toBe(true);
     expect((await api("PATCH", `/fields/${child.id}`, cookie, { name: "Renamed" })).status).toBe(409);
     expect((await create(cookie, "Gym")).status).toBe(201);
   });

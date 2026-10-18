@@ -47,3 +47,17 @@
 - UI: Workspace with radar chart (custom SVG), field sidebar, field form with weekly schedule, honest loading/error/empty/no-data states.
 - Palette tied to design tokens and checked by `tokens:check`.
 - Dependencies added: none.
+
+## Phase 3 lint fixes (2026-10-17)
+
+- Owner's `verify` stopped at lint with 5 errors and 1 warning. Fixed: JSX literal `":"` (now an i18n key), `no-explicit-any` in three test files (typed fixtures helper and typed envelope), unused `TOLERANCE`.
+- `react-hooks/set-state-in-effect` in `Workspace`: removed the effect entirely. Data is now loaded by the server component and the URL holds the view state (D-38).
+
+## Phase 4 — Detail panel and subcharts (2026-10-17) [implemented-unverified except pure logic]
+
+- Manual logging (`POST /activities`) with Idempotency-Key, expectation derived from schedules and session plans, excuse rules, supersede on re-report, snapshots rebuilt in the same transaction.
+- Read models: entries (paginated), trend (day/week/month, 366-day limit, settings-change markers), field detail with includes, radar parent breakdown with contributions.
+- Notes CRUD with isolation.
+- UI: server-driven workspace, breadcrumb and subchart navigation, detail panel, custom SVG trend chart, manual log form, notes, loading and error routes.
+- Tests: 16 pure tests (run here), integration tests for activities, history and notes, idempotency unit test.
+- Dependencies added: none.

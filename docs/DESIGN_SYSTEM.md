@@ -47,3 +47,15 @@ Home grid: one column below 768 px, two columns at 768 px and above, three colum
 | `Workspace` | Loads fields and radar, owns selection and form state | loading, error with retry, empty, fewer than three axes, no scores yet, ready |
 
 Meaning is never carried by color alone: no-data uses a hollow dashed marker plus the words "No data" in the table.
+
+## Phase 4 components
+
+| Component | Purpose | States covered |
+|-----------|---------|----------------|
+| `FieldDetailPanel` | Scores (day score, trend, contribution kept visibly separate), breakdown table, setup, trend, log form, entries, settings history, notes | default, no data, stale, low confidence |
+| `TrendChart` | Line chart with day dots; absent days stay blank, long gaps dashed, dotted markers for setting changes | empty, single point, gaps |
+| `ManualLogForm` | Per-field assessment with conditional ratio and reason controls | idle, pending, error, success with skipped list |
+| `NotesSection` | Add, edit, delete notes | empty, editing, error |
+| `loading.tsx`, `error.tsx` | Route-level loading and error with retry | loading, error |
+
+Unconfirmed entries are labelled "Unconfirmed" in text in the entries table (never by color alone).

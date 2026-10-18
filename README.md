@@ -89,6 +89,9 @@ Target structure (full tree in [ARCHITECTURE.md §5.2](docs/ARCHITECTURE.md)). C
 | `src/lib/services/{fields,snapshots,radar}.ts`, `src/app/api/v1/{fields,chart}/**` | Field CRUD, snapshot rebuild, radar API | implemented-unverified |
 | `src/components/{chart,fields,workspace}/*`, `src/app/page.tsx` | Radar chart, sidebar, field form, workspace | implemented-unverified |
 | `tests/integration/{fields-api,radar}.test.ts`, `tests/unit/{scoring,fields-tree,chart-geometry,time,architecture-lint}.test.ts` | Phase 3 tests | written; pure ones run with a minimal runner, the rest not run |
+| `src/lib/services/{activities,history,notes,entries,idempotency}.ts`, `src/lib/http/idempotency.ts`, `src/lib/fields/expectation.ts` | Manual logging, trend and entries read models, notes, idempotency, expectation rules | implemented-unverified (pure parts run) |
+| `src/app/api/v1/{activities,notes,fields/[id]/{entries,trend,notes}}/**` | Phase 4 API | implemented-unverified |
+| `src/components/{fields/FieldDetailPanel,fields/ManualLogForm,fields/NotesSection,chart/TrendChart,workspace/*}`, `src/app/{page,loading,error}.tsx` | Detail panel, subcharts, server-driven workspace | implemented-unverified |
 | `.10x/` | Role decision logs and handoff state | complete |
 
 ## 7. AI provider integration
@@ -198,7 +201,8 @@ Vocabulary: not implemented, in progress, complete, affected by bug, implemented
 | Phase 2 database schema, migration, registration, login, logout, password reset, protected pages, profile page and API | verified by the owner on Windows: lint, typecheck and 44 of 45 tests passed; the failing test was a test bug (fixed, rerun pending); reset-token storage finding (R-05) still open |
 | Scoring core | implemented. All 32 unit tests (fixtures F1-F12, properties, rollup) passed here under a minimal stand-in runner, not real vitest; mutation checks of the cap and the difficulty floor were caught |
 | Fields and main chart (Phase 3: field CRUD, hierarchy rules, radar with loading/error/empty/no-data states) | implemented-unverified: owner's `npm run verify` has not run on it; no browser or 375/768/1440 px check has been done |
-| Manual logging, detail panel, trend charts, notes (Phase 4), providers, chat, scoring pipeline, usage | not implemented |
+| Phase 4: detail panel, subchart navigation with breadcrumb, weighted-contribution breakdown, trend chart (day/week/month), manual logging, entries list, settings history, notes | implemented-unverified: written against the real schema; pure logic (aggregation, expectation, chart geometry) executed here, everything else not run. Entries list shows the latest 20 only |
+| Providers, chat, AI scoring pipeline, confirmation workflow, usage | not implemented |
 
 ## 20. Known bugs and decisions
 

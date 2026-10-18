@@ -46,3 +46,9 @@ Regression rule: each stage report names the previously passing suites that were
 - No code exists yet, so coverage is planned, not measured.
 - No decision yet on a coverage tool threshold enforcement (set in Phase 1).
 - Live-provider tests depend on the owner supplying a key (OpenRouter free models are acceptable).
+
+## 5. Phase 4 additions
+
+- Pure (run in the sandbox with a stand-in runner and by `npm run test`): trend aggregation, expectation derivation, trend geometry, calendar helpers.
+- Integration (need the database): `activities-api`, `history-api`, radar parent breakdown. They exercise idempotency, supersede, excuse rules, expectation from session plans, trend gaps, notes isolation.
+- Gap: no browser test of the detail panel yet (Playwright is introduced with the first e2e flow; see TECHNICAL_DECISIONS L-05).

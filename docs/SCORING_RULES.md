@@ -217,3 +217,23 @@ The positive Gym score is not erased, no other field is touched.
 Display-only additions made while building the radar (they never change a score): the confidence shown on a parent
 is the stronger of its own confidence and the importance-weighted mean of its live children; a parent is `stale`
 only when every contributing source is stale; `observationCount` sums the contributing sources.
+
+## 12. Manual logging rules (implemented in `src/lib/services/activities.ts`)
+
+Manual entries are created by the user, so scored entries are stored as `confirmed` at once. Expectation is derived
+by `src/lib/fields/expectation.ts` from the weekly schedule and session plans, never taken from the request.
+
+| Item sent | Expectation derived | Result |
+|-----------|--------------------|--------|
+| `complete` / `partial` | any | Scored entry (credit even when nothing was expected) |
+| `missed` | scheduled | Entry with score 0; reason is kept |
+| `missed` + illness, injury or emergency | scheduled | Entry `excused`, no score, not in the trend |
+| `missed` + fatigue or other | scheduled | Entry with score 0 (not excused) |
+| `missed` | none | Skipped (`no_expectation`): nothing was expected |
+| `missed` | planned rest | Skipped (`planned_rest`) |
+| `excused` without an excusing category | any | Rejected with `NOT_EXCUSABLE` |
+| `unknown` | any | Skipped (`unknown`) |
+
+If every item is skipped the request is rejected with the reasons. Re-reporting the same activity on the same day
+(same normalized description) supersedes the old entries instead of adding new ones. Future days are rejected.
+Entries and the affected fields' snapshots are written in one transaction.
