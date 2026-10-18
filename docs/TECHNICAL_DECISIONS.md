@@ -31,7 +31,7 @@
 | D-08 | Trend is a half-life weighted mean (7 days, 60-day window); rollups are computed on read; no propagated rows for parents | EWMA by observation, stored propagation | Handles gaps (no data ≠ zero), rebuildable on correction, prevents double counting. Owner added a 1.5-point daily drop cap (OQ-01, 2026-10-17), so snapshots are sequential | Accepted | — |
 | D-09 | Idempotency by unique constraints (`clientMessageId`, `fingerprint`) and `Idempotency-Key` records | Client-side debounce only | Retries must be safe at the database level (§10, §20) | Accepted | — |
 | D-10 | Provider keys: AES-256-GCM, per-row AAD (`userId|connectionId`), `keyVersion`, master key in env | KMS, browser-held keys | §4.5 requires env master key; browser-held keys violate server-only rule | Accepted | KMS available in deployment |
-| D-11 | Radar chart: custom SVG with Framer Motion (decision to be confirmed by a Phase 3 spike against Recharts' radar); Recharts for line/bar trend charts | Recharts everywhere | §3 allows custom SVG if animation requirements are not met; the old-to-new shape morph, per-axis highlight and reduced-motion handling are easier to control in SVG. Not yet measured | Proposed (spike gate) | Phase 3 spike |
+| D-11 | Radar chart: custom SVG (pure geometry in `lib/chart/geometry.ts`, unit tested); Recharts for line/bar trend charts in Phase 4; Framer Motion arrives in Phase 8 for the shape morph | Recharts everywhere | Gaps for missing data, per-axis keyboard access, hollow no-data markers and reduced motion are simpler to control in SVG. **No benchmark against Recharts was run**; the decision rests on those control requirements only | Accepted without spike | Phase 8 if animation proves hard |
 | D-12 | Confirmation required for every AI proposal in MVP (`confirmPolicy = ask_always`) | Auto-confirm at high confidence | Safer default; setting column keeps the option open | Accepted | After Phase 7 usage |
 | D-13 | Store `localDate` (user timezone) plus `occurredAt` (UTC) | UTC only | "Today" must match the user's day; snapshots keyed by local day | Accepted | — |
 | D-14 | Fields with history are archived, not deleted; hard delete needs explicit confirmation | Cascade delete | History must survive renames and removals (§9) | Accepted | — |
@@ -45,7 +45,9 @@
 |----|------------|--------|------|
 | L-01 | Difficulty ceilings can be raised by the user for every field | Axes can look higher | OQ-02 in SCORING_RULES.md |
 | L-02 | Free provider models may be rate-limited or withdrawn | Chat can fail | Typed errors, explicit fallback setting |
-| L-03 | Build sandbox cannot reach the npm registry | Phase 1 onward cannot be executed there | Verification commands are documented; the owner runs them (see README) |
+| L-03 | Build sandbox cannot reach the npm registry | Phase 1 onward cannot be executed there | Verification commands are documented; the owner runs them (see README). Pure modules are additionally run here with a minimal runner |
+| L-04 | No permanent-delete or session-plan editor in the UI | Users must use the API for hard delete and plan definitions | Phase 4 |
+| L-05 | No component-level tests for React components (no jsdom or Testing Library installed) | Chart states are verified through pure geometry tests and manual checks only | Add in Phase 8 |
 
 ## 4. Additional decisions
 
@@ -66,3 +68,8 @@
 | D-30 | Profile and settings rows are created lazily by `upsert` on first read, not by an auth hook | A failed hook would leave a user without rows; upsert is self-healing |
 | D-31 | `auth` and the Prisma client are lazy singletons; env is validated on first use | `next build` must not require secrets |
 | D-32 | Raw-SQL constraints are appended to the init migration with `scripts/append-constraints.mjs` | Prisma cannot model check constraints or partial unique indexes; this keeps one tracked migration |
+| D-33 | `authed()` passes route params through (`authed<{ id: string }>`), malformed ids return 404 before any query | Next 16 params are promises; a bad uuid must not reach the database |
+| D-34 | Field deletion has two modes: `archive` (default, keeps history, cascades to subfields) and `delete` (needs `confirmHistoryLoss=true` when any score history exists; children are deleted first because the parent key does not cascade) | D-14 |
+| D-35 | Moving a field is only possible through `POST /fields/reorder` (validates cycles, depth and name clashes for the whole batch); PATCH rejects `parentId` changes | One code path for tree changes |
+| D-36 | Default field colors come from the ten design tokens; `check-contrast` fails if `palette.ts` drifts from `tokens.css` | Single source of truth |
+| D-37 | The Phase 3 UI offers create, edit, archive and weekly schedule; permanent delete, session-plan editing and custom hex colors are API-only or deferred | Keeps the phase small; recorded as limitations L-04, L-05 |

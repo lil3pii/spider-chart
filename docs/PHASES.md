@@ -110,3 +110,9 @@ Delivers: REQ-SEC-01, REQ-PERF-01 and release hardening.
 
 Acceptance criteria: security review report; full unit, integration and e2e suites green; clean build
 from README instructions; backup and restore rehearsed; documentation matches implementation.
+
+## Status note (2026-10-17)
+
+The complete pure scoring core, including rollups (planned for Phase 4), was built in Phase 3 because it has no
+dependencies and is fully checkable against the oracle fixtures. Phase 4 still owns the detail panel, trend
+endpoint and charts, notes, manual logging, and subchart navigation.

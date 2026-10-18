@@ -66,7 +66,7 @@ service → envelope helper) is applied to route handlers.
 | GET, PATCH | `/api/v1/settings` | 2/8 | `updateSettingsRequestSchema` | `settingsSchema` | 200 | Theme, colors, font, reduced motion |
 | GET | `/api/v1/fields` | 3 | `listFieldsQuerySchema` | paginated `fieldSchema` | 200 | `includeArchived`, `parentId` filters |
 | POST | `/api/v1/fields` | 3 | `createFieldRequestSchema` | `fieldSchema` | 201 | Depth and count limits enforced |
-| GET | `/api/v1/fields/{id}` | 3 | — | `fieldSchema` | 200 | `?include=children,settingsHistory` |
+| GET | `/api/v1/fields/{id}` | 3 | — | `fieldSchema` | 200 | `?include=` (children, settingsHistory) is accepted by the contract but not implemented until Phase 4 |
 | PATCH | `/api/v1/fields/{id}` | 3 | `updateFieldRequestSchema` | `fieldSchema` | 200 | Difficulty/goal change writes a revision |
 | DELETE | `/api/v1/fields/{id}` | 3 | `deleteFieldQuerySchema` | — | 204 | `mode=archive` default; `mode=delete` only without history or with `confirmHistoryLoss=true` |
 | POST | `/api/v1/fields/reorder` | 3 | `reorderFieldsRequestSchema` | — | 204 | Sibling order and re-parenting |

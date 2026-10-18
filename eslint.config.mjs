@@ -3,8 +3,16 @@ import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 
 // Architecture rules from docs/ARCHITECTURE.md section 5.1 are enforced here.
-const banImports = (patterns, message) => ({
-  "no-restricted-imports": ["error", { patterns: patterns.map((group) => ({ group, message })) }],
+// Exact module names go to `paths`; entries containing "*" go to `patterns` (gitignore-style globs).
+// Both are needed: `paths` alone would silently ignore "@/lib/db/*" and disable the architecture rule.
+const banImports = (modules, message) => ({
+  "no-restricted-imports": [
+    "error",
+    {
+      paths: modules.filter((m) => !m.includes("*")).map((name) => ({ name, message })),
+      patterns: modules.filter((m) => m.includes("*")).map((group) => ({ group: [group], message })),
+    },
+  ],
 });
 
 export default defineConfig([

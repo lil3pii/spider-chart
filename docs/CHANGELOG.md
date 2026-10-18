@@ -32,3 +32,18 @@
 - Pages: login, register, forgot/reset password, profile (form), protected home and settings; session-aware header with log out.
 - Tests: origin, error mapping, password hashing (unit); DB constraints, auth spike, profile API and isolation (integration).
 - Dependencies added (justification): `better-auth` (D-05); `@node-rs/argon2` (Argon2id, prebuilt binaries incl. Windows); `@prisma/client`, `@prisma/adapter-pg`, `prisma` (D-03); `dotenv` (load `.env.local` for Prisma and tests); `tsx` (seed runner). Removed direct `pg` and `@types/pg` (the Prisma adapter brings `pg`).
+
+## Phase 2 follow-up (2026-10-17)
+
+- Owner run: lint, typecheck and 44 of 45 tests passed. The one failure (`expected 1 to be +0` after sign-out) was a test defect, not a session leak: sign-up auto-signs-in, so the user had two sessions and sign-out correctly removed one. The test now identifies the exact session token, asserts the row is physically deleted and the other session remains.
+- ESLint: `banImports` now sends exact names to `paths` and globs to `patterns` (the owner's `paths`-only fix would have silently disabled the glob rules). `tests/unit/architecture-lint.test.ts` proves the rules fire.
+- Removed an unused variable in `contracts.test.ts`; renamed `vitest.config.ts` to `.mts` to silence the CommonJS/ESM warning.
+
+## Phase 3 — Fields and main chart (2026-10-17) [implemented-unverified except pure logic]
+
+- Scoring core in `src/lib/scoring` (entry, trend with 1.5 cap, rollup, tree), 32 tests against the oracle fixtures, property test, mutation-checked.
+- Field hierarchy: API (create, list, get, update, archive, permanent delete with confirmation, reorder), depth and count limits, case-insensitive sibling names, settings revisions, cross-user isolation.
+- Snapshot rebuild and radar read model (top level and per-parent, as-of date, stale and expired handling, contributions).
+- UI: Workspace with radar chart (custom SVG), field sidebar, field form with weekly schedule, honest loading/error/empty/no-data states.
+- Palette tied to design tokens and checked by `tokens:check`.
+- Dependencies added: none.

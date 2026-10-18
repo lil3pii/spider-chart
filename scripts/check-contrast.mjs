@@ -54,6 +54,16 @@ for (const [mode, vars] of [["light", light], ["dark", dark]]) {
     if (r < min) { console.error(`FAIL ${mode}: ${label} (${fg} on ${bg}) ${r.toFixed(2)} < ${min}`); failures++; }
   }
 }
-console.log(`contrast pairs checked: ${pairs.length * 2}`);
+// The default field palette in src/lib/fields/palette.ts must match the --field-N tokens exactly.
+const toHex = (hsl) => "#" + hslToRgb(hsl).map((c) => Math.round(c * 255).toString(16).padStart(2, "0")).join("");
+const paletteSource = readFileSync(join(root, "src/lib/fields/palette.ts"), "utf8");
+const paletteHex = [...paletteSource.matchAll(/"(#[0-9a-f]{6})"/g)].map((m) => m[1]);
+if (paletteHex.length !== 10) { console.error(`palette.ts: expected 10 colors, found ${paletteHex.length}`); failures++; }
+for (let i = 1; i <= 10; i++) {
+  const wanted = light[`field-${i}`] ? toHex(light[`field-${i}`]) : null;
+  if (paletteHex[i - 1] !== wanted) { console.error(`palette.ts color ${i} is ${paletteHex[i - 1]} but --field-${i} gives ${wanted}`); failures++; }
+}
+
+console.log(`contrast pairs checked: ${pairs.length * 2}, palette colors matched: ${paletteHex.length}`);
 if (failures) { console.error(`tokens:check FAILED (${failures})`); process.exit(1); }
 console.log("tokens:check OK");

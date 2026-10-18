@@ -44,12 +44,21 @@ describe.skipIf(!hasDatabase)("D-05 spike: Better Auth + Argon2id", () => {
     expect(sessionCookie).toMatch(/SameSite=Lax/i);
     findings.sessionCookieFlags = { httpOnly: /HttpOnly/i.test(sessionCookie), sameSiteLax: /SameSite=Lax/i.test(sessionCookie), secure: /Secure/i.test(sessionCookie) };
 
+    // Sign-up already created one session (autoSignIn), so this user has two before sign-out. Sign-out must remove
+    // exactly the session that was used, physically, and leave the other one untouched.
     const headers = new Headers({ cookie: cookieHeaderFrom(signIn) });
-    expect((await getAuth().api.getSession({ headers }))?.user.id).toBe(userId);
+    const active = await getAuth().api.getSession({ headers });
+    expect(active?.user.id).toBe(userId);
+    const token = active?.session.token ?? "";
+    expect(await getDb().session.count({ where: { userId } })).toBe(2);
+
     await getAuth().api.signOut({ headers });
+
     expect(await getAuth().api.getSession({ headers })).toBeNull();
-    expect(await getDb().session.count({ where: { userId } })).toBe(0);
+    expect(await getDb().session.findUnique({ where: { token } })).toBeNull();
+    expect(await getDb().session.count({ where: { userId } })).toBe(1);
     findings.signOutRevokesSession = true;
+    findings.signOutHardDeletesRow = true;
   });
 
   it("issues a 30-minute single-use reset token and reports how it is stored", async () => {

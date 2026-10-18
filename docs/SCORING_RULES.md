@@ -202,3 +202,18 @@ The positive Gym score is not erased, no other field is touched.
 - **OQ-02 Difficulty can be inflated by the user** (setting every field to 10 raises ceilings). Mitigation in v1: difficulty changes are logged and marked on charts. A difficulty "budget" is deferred.
 - **OQ-03 Numeric goals** (hours slept, minutes studied) are mapped by the model to a partial bucket in v1. A `measured` value computed by the backend is a candidate for `scoring-v2`.
 - **OQ-04 Streaks and consistency bonuses** are not modelled in v1.
+
+## 11. Implementation map
+
+| Rule | Code | Verified by |
+|------|------|-------------|
+| Daily score, difficulty ceiling, effort buckets, day merge | `src/lib/scoring/entry.ts` | `tests/unit/scoring.test.ts` against fixtures F2, F3, F6, F7, F9 |
+| Trend with half-life, window, drop cap, staleness | `src/lib/scoring/trend.ts` | fixtures F1, F10, F11, F12, property test over 300 random histories |
+| Rollup, contributions, tree, no double counting | `src/lib/scoring/rollup.ts` | fixtures F1, F8, contribution-sum test, cycle test |
+| Snapshot rebuild from confirmed entries | `src/lib/services/snapshots.ts` | `tests/integration/radar.test.ts` |
+| Radar read model | `src/lib/services/radar.ts` | `tests/integration/radar.test.ts` |
+| Constants | `src/lib/scoring/constants.ts` | version and cap asserted equal to the fixtures file |
+
+Display-only additions made while building the radar (they never change a score): the confidence shown on a parent
+is the stronger of its own confidence and the importance-weighted mean of its live children; a parent is `stale`
+only when every contributing source is stale; `observationCount` sums the contributing sources.

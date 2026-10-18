@@ -36,3 +36,14 @@ components arrive (buttons and inputs in Phase 2).
 
 Home grid: one column below 768 px, two columns at 768 px and above, three columns (sidebar, chart, chat) at
 1280 px and above. Verified visually only after the app runs (see README status).
+
+## Phase 3 components
+
+| Component | Purpose | States covered |
+|-----------|---------|----------------|
+| `RadarChart` | Interactive radar (custom SVG) with a data table as text alternative | hover, focus, selected, no-data marker (hollow, dashed), low confidence (hollow fill), polygon / line / points / none by data count |
+| `FieldSidebar` | Indented field tree with add, add sub, edit, archive | default, selected, empty |
+| `FieldForm` | Create and edit fields: color swatches, difficulty slider with live ceiling, weights, goal, weekly schedule | default, pending, error |
+| `Workspace` | Loads fields and radar, owns selection and form state | loading, error with retry, empty, fewer than three axes, no scores yet, ready |
+
+Meaning is never carried by color alone: no-data uses a hollow dashed marker plus the words "No data" in the table.

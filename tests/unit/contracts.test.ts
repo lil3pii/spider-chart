@@ -55,13 +55,12 @@ describe("AI turn contract", () => {
   });
 
   it("rejects a numeric score smuggled into a proposal", () => {
-    const proposal = {
+    const clean = {
       fieldId: id(), activityKey: "gym-session", completion: "complete",
-      evidence: ["I went to the gym"], reasoning: "User said so", confidence: 0.9, score: 10,
+      evidence: ["I went to the gym"], reasoning: "User said so", confidence: 0.9,
     };
-    expect(proposedScoreSchema.safeParse(proposal).success).toBe(false);
-    const { score: _ignored, ...clean } = proposal;
     expect(proposedScoreSchema.safeParse(clean).success).toBe(true);
+    expect(proposedScoreSchema.safeParse({ ...clean, score: 10 }).success).toBe(false);
   });
 
   it("collects every referenced field id once", () => {

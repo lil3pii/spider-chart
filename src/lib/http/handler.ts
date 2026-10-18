@@ -1,18 +1,19 @@
 import type { z } from "zod";
+import { idSchema } from "@/contracts/common";
 import { getSessionUserFromRequest } from "@/lib/auth/session";
 import { getEnv } from "@/lib/env";
 import { HttpError, validationError } from "./errors";
 import { isAllowedOrigin } from "./origin";
 import { fail, resolveTraceId } from "./respond";
 
-export type AuthedContext = { userId: string; traceId: string; request: Request };
+export type AuthedContext<P = Record<string, never>> = { userId: string; traceId: string; request: Request; params: P };
 
 /**
  * Wraps a route handler: trace id, origin check, authentication, uniform error mapping.
  * Unknown errors become `internal-error` with a generic message; details stay in server logs under the trace id.
  */
-export function authed(handler: (context: AuthedContext) => Promise<Response>) {
-  return async (request: Request): Promise<Response> => {
+export function authed<P = Record<string, never>>(handler: (context: AuthedContext<P>) => Promise<Response>) {
+  return async (request: Request, routeContext?: { params: Promise<P> }): Promise<Response> => {
     const traceId = resolveTraceId(request);
     try {
       const originOk = isAllowedOrigin({
@@ -26,7 +27,8 @@ export function authed(handler: (context: AuthedContext) => Promise<Response>) {
       const user = await getSessionUserFromRequest(request);
       if (!user) return fail("unauthorized", traceId, "Authentication required");
 
-      return await handler({ userId: user.id, traceId, request });
+      const params = routeContext ? await routeContext.params : ({} as P);
+      return await handler({ userId: user.id, traceId, request, params });
     } catch (error) {
       if (error instanceof HttpError) return fail(error.type, traceId, error.message, error.fieldErrors);
       console.error(`Unhandled error traceId=${traceId} name=${error instanceof Error ? error.name : "unknown"}`);
@@ -46,4 +48,18 @@ export async function parseJsonBody<S extends z.ZodType>(request: Request, schem
   const parsed = schema.safeParse(raw);
   if (!parsed.success) throw validationError(parsed.error);
   return parsed.data;
+}
+
+/** Validates the query string with a Zod schema; throws HttpError(validation-error) on any problem. */
+export function parseQuery<S extends z.ZodType>(request: Request, schema: S): z.infer<S> {
+  const raw = Object.fromEntries(new URL(request.url).searchParams);
+  const parsed = schema.safeParse(raw);
+  if (!parsed.success) throw validationError(parsed.error);
+  return parsed.data;
+}
+
+/** A malformed id can never match a row, so it is a plain 404 (no existence leak, no database error). */
+export function parseIdParam(raw: string): string {
+  if (!idSchema.safeParse(raw).success) throw new HttpError("not-found", "Resource not found");
+  return raw;
 }
