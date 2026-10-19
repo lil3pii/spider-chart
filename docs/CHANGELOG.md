@@ -61,3 +61,17 @@
 - UI: server-driven workspace, breadcrumb and subchart navigation, detail panel, custom SVG trend chart, manual log form, notes, loading and error routes.
 - Tests: 16 pure tests (run here), integration tests for activities, history and notes, idempotency unit test.
 - Dependencies added: none.
+
+## Typecheck fixes (2026-10-19)
+
+- Owner's `tsc` reported 7 errors: `stored` circular inference in `trend.ts` (annotated), wrong Prisma model name `Note` (is `FieldNote`), route-handler context type in the test helper (`never` context plus one cast), header typing in `idempotency.test.ts`. Two of these had hidden other `any`-typed code (`FieldNote` rows), which was re-reviewed.
+
+## Phase 5 — Provider layer and API-key management (2026-10-19) [implemented-unverified except pure logic]
+
+- OpenRouter adapter verified against the official API reference; typed error mapping that never forwards provider text.
+- AES-256-GCM key encryption with row-bound AAD, key versions and rotation, fail-closed boot check, key masks only in responses.
+- Connections API (create, list, rename, replace key, test, delete), model registry with TTL cache and verification-preserving refresh, default model with switch notice and context breadth.
+- Settings page: add key, test, rename, replace, delete, model picker, context breadth, switch notice.
+- In-memory rate limiter with `Retry-After`; `bundle:scan` gate; opt-in live test.
+- Schema change: `ProviderConnection.contextBreadth` (needs a new migration, see DATABASE.md section 8).
+- Dependencies added: none.

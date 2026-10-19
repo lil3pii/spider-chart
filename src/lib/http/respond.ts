@@ -19,10 +19,10 @@ export function ok<T>(data: T, options: { traceId: string; status?: 200 | 201; m
   });
 }
 
-export function fail(type: ErrorType, traceId: string, detail: string, errors?: ApiError["errors"]) {
+export function fail(type: ErrorType, traceId: string, detail: string, errors?: ApiError["errors"], retryAfterSeconds?: number) {
   return NextResponse.json(failureEnvelope(type, detail, traceId, errors), {
     status: ERROR_STATUS[type],
-    headers: { "x-request-id": traceId },
+    headers: { "x-request-id": traceId, ...(retryAfterSeconds !== undefined ? { "retry-after": String(retryAfterSeconds) } : {}) },
   });
 }
 

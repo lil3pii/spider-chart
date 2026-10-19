@@ -6,12 +6,15 @@ import type { ErrorType } from "./envelope";
 export class HttpError extends Error {
   readonly type: ErrorType;
   readonly fieldErrors: ApiError["errors"] | undefined;
+  /** Sent as the Retry-After header (rate-limited errors). */
+  readonly retryAfterSeconds: number | undefined;
 
-  constructor(type: ErrorType, detail: string, fieldErrors?: ApiError["errors"]) {
+  constructor(type: ErrorType, detail: string, fieldErrors?: ApiError["errors"], retryAfterSeconds?: number) {
     super(detail);
     this.name = "HttpError";
     this.type = type;
     this.fieldErrors = fieldErrors;
+    this.retryAfterSeconds = retryAfterSeconds;
   }
 }
 

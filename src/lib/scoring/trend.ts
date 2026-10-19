@@ -55,8 +55,9 @@ export function buildTrendSnapshots(observations: readonly Observation[]): Trend
       weighted += weight * past.score;
       count += 1;
     }
-    const raw = weighted / weightSum; // the current day (age 0) is always inside the window
-    const stored = previous === null ? raw : Math.max(raw, previous - MAX_DAILY_DROP);
+    const raw: number = weighted / weightSum; // the current day (age 0) is always inside the window
+    // Annotated: `previous` is assigned from `stored` below, which otherwise makes the inference circular.
+    const stored: number = previous === null ? raw : Math.max(raw, previous - MAX_DAILY_DROP);
     snapshots.push({
       localDate: current.localDate,
       trend: stored,

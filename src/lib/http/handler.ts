@@ -4,6 +4,7 @@ import { getSessionUserFromRequest } from "@/lib/auth/session";
 import { getEnv } from "@/lib/env";
 import { HttpError, validationError } from "./errors";
 import { isAllowedOrigin } from "./origin";
+import { rateLimiter } from "./rate-limit";
 import { fail, resolveTraceId } from "./respond";
 
 export type AuthedContext<P = Record<string, never>> = { userId: string; traceId: string; request: Request; params: P };
@@ -30,7 +31,7 @@ export function authed<P = Record<string, never>>(handler: (context: AuthedConte
       const params = routeContext ? await routeContext.params : ({} as P);
       return await handler({ userId: user.id, traceId, request, params });
     } catch (error) {
-      if (error instanceof HttpError) return fail(error.type, traceId, error.message, error.fieldErrors);
+      if (error instanceof HttpError) return fail(error.type, traceId, error.message, error.fieldErrors, error.retryAfterSeconds);
       console.error(`Unhandled error traceId=${traceId} name=${error instanceof Error ? error.name : "unknown"}`);
       return fail("internal-error", traceId, "Unexpected error");
     }
@@ -62,4 +63,10 @@ export function parseQuery<S extends z.ZodType>(request: Request, schema: S): z.
 export function parseIdParam(raw: string): string {
   if (!idSchema.safeParse(raw).success) throw new HttpError("not-found", "Resource not found");
   return raw;
+}
+
+/** Throws a `rate-limited` HttpError (with Retry-After) when `key` exceeded `limit` requests per window. */
+export function enforceRateLimit(key: string, limit: number, windowMs: number): void {
+  const result = rateLimiter.check(key, limit, windowMs);
+  if (!result.allowed) throw new HttpError("rate-limited", "Too many requests, try again later", undefined, result.retryAfterSeconds);
 }

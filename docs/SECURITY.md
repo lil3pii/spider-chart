@@ -118,3 +118,24 @@ random 256-bit session token, SHA-256 hash stored, sliding 30-day expiry.
 | R-04 | Better Auth is a younger library | Isolated behind `lib/auth`; spike before commitment |
 | R-05 | Reset tokens may be stored in plaintext in the `Verification` table by the library | `tests/integration/auth-spike.test.ts` reports the finding; if plaintext, tokens are short-lived (30 min), single-use, and database access is already a compromise of far more; decide in Phase 10 whether to wrap or replace |
 | R-06 | Auth rate limiting uses the library's default in-memory store: resets on restart and is per instance | Acceptable for one instance; move to a shared store before scaling out |
+
+## 9. Implementation status (Phase 5, 2026-10-19)
+
+| Control | Implementation | Verified by |
+|---------|----------------|-------------|
+| T2 key encrypted at rest | `src/lib/crypto/keys.ts`, AES-256-GCM, AAD `userId|connectionId`, format `v1.<version>.<iv>.<ct>.<tag>` | `tests/unit/crypto.test.ts` (round trip, tamper on each part, wrong AAD, wrong key, rotation, mutation-checked); `providers-api.test.ts` asserts the stored value has no plaintext |
+| Boot fails closed | `src/instrumentation.ts` calls `assertEncryptionConfigured()` at server start | Manual: start without `APP_ENCRYPTION_KEY` and the server must not come up |
+| T3 key never returned | `connectionSchema` is strict and has no key fields; responses carry only `keyMask` | `providers-api.test.ts` searches every response for a canary |
+| T3 key never logged | Fixed adapter and crypto error messages; handler logs only error name and trace id | `providers-api.test.ts` captures console output through a failing provider call |
+| T3 key not in client code | Keys exist only in server modules | `npm run bundle:scan` (after build) greps `.next/static` for key patterns and server-only identifiers |
+| Key deletion | `deleteMany` removes the row and ciphertext | `providers-api.test.ts` |
+| Per-user isolation | Every lookup is `(id, userId)` | `providers-api.test.ts` (all six routes return 404 for another user) |
+| T6 SSRF | Fixed base URL in the adapter; no URL field exists | Code review; custom URLs remain deferred |
+| Abuse of key testing and model refresh | In-memory limiter, 6 per minute per user, `Retry-After` | `providers-api.test.ts`, `rate-limit.test.ts` |
+
+Operational notes:
+- **Master key**: `APP_ENCRYPTION_KEY` (base64, 32 bytes) and `APP_ENCRYPTION_KEY_VERSION`. Back it up outside the repository; losing it makes every stored provider key unreadable (the user must re-enter keys).
+- **Rotation**: set the new key and the next version number as current, move the old key into `APP_ENCRYPTION_KEY_PREVIOUS` with its version. Old values still decrypt; any key saved or replaced afterwards uses the new key. Remove the previous key only after all connections have been re-saved (a re-encryption script is a Phase 10 task).
+- **Connection tests are not recorded in usage** (the usage table has no operation for them).
+
+New residual risks: **R-07** the rate limiter is per process and resets on restart (limitation L-07); **R-08** the master key and the database may live on the same host, so a full host compromise exposes both (KMS is the upgrade path, R-01).

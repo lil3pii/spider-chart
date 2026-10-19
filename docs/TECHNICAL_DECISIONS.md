@@ -48,6 +48,7 @@
 | L-03 | Build sandbox cannot reach the npm registry | Phase 1 onward cannot be executed there | Verification commands are documented; the owner runs them (see README). Pure modules are additionally run here with a minimal runner |
 | L-04 | No permanent-delete or session-plan editor in the UI | Users must use the API for hard delete and plan definitions | Phase 4 |
 | L-06 | Concurrent identical first requests with the same Idempotency-Key can both execute | Duplicate processing is harmless for manual logging (merge by fingerprint); not safe for future non-mergeable operations | Add a claim row before executing when such an operation appears |
+| L-07 | The rate limiter is in memory: per process, reset on restart, not shared between instances | Limits can be exceeded across instances or after a restart | Shared store before scaling out (R-07) |
 | L-05 | No component-level tests for React components (no jsdom or Testing Library installed) | Chart states are verified through pure geometry tests and manual checks only | Add in Phase 8 |
 
 ## 4. Additional decisions
@@ -79,3 +80,11 @@
 | D-40 | Manual entries are stored `confirmed`; skipped items are returned with a reason instead of being dropped silently; a request where everything is skipped is rejected | The user is the author of manual entries; silent drops would hide why a miss did not count |
 | D-41 | Idempotency: `Idempotency-Key` plus request hash, 24 h, stored full envelope; two simultaneous first requests may both run, which is safe because activities merge by fingerprint | Avoids a lock table; documented as limitation L-06 |
 | D-42 | `GET /fields/{id}` supports `?include=children,settingsHistory` through the whitelist helper | Detail panel needs settings history with before/after values |
+| D-43 | `AdapterError` and the closed error-code list live in a dependency-free module (`lib/ai/errors.ts`); the contract module re-exports the class and a test keeps the code list equal to the Zod enum | Adapters and their tests run without zod; one source for the error type |
+| D-44 | Master key is read from the environment into a keyring (current key, optional previous key for rotation); `instrumentation.ts` validates it at server start | Fail closed (REQ-KEY-03) without coupling every request to the key |
+| D-45 | Provider key ciphertext is bound to its row through AAD `userId|connectionId`; the connection id is generated before insert | A ciphertext copied to another row or user cannot be decrypted (T1/T2) |
+| D-46 | `contextBreadth` is stored on the connection row and written when it becomes default | Master Prompt section 12 asks for a per-switch choice; this needs no extra table |
+| D-47 | The model catalog is replaced per provider in one transaction and keeps verification verdicts; a failed refresh serves the old catalog | Verification is expensive to re-earn; an old list beats no list |
+| D-48 | Setting a default requires the model to exist in the catalog, a non-rejected key, and the switch acknowledgement when another connection is default | REQ-MOD-02 and Master Prompt section 12 |
+| D-49 | Only OpenRouter has an adapter in this step; other providers appear in the contract enum but are rejected with `PROVIDER_NOT_SUPPORTED` | REQ-PRV-01 stays partially met until a second adapter exists |
+| D-50 | `Response` envelope for the stored idempotent replay is stored whole | See D-41; the provider routes use the normal helpers |

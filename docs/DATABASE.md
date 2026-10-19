@@ -99,3 +99,7 @@ Initial migration (Phase 2) rollback: drop schema objects in reverse dependency 
 - Delete semantics use `NoAction` (checked at end of statement) on `Field` parent, `ScoreEntry` to `Field`, and `ScoreEntry` to `ActivityEvent`. `Restrict` would block deleting an account because the cascading deletes of fields and entries happen in one statement. Application code still deletes in a safe order for single-field deletes.
 - Tables without a `User` relation by design: `AiTurn`, `FieldSettingsRevision`, `DailySnapshot` (reachable and scoped through `userId` columns and their parents), `AuditEvent` (must outlive the user).
 - Tested by `tests/integration/db-constraints.test.ts` against a real database.
+
+## 8. Phase 5 change
+
+`ProviderConnection.contextBreadth` (enum `ContextBreadth`: `current_conversation`, `memory_summary`, `broader_relevant`, default `current_conversation`) stores what the user allowed to be sent to that provider; it is written when the connection becomes the default. This needs a new migration on top of the init migration: run `npm run db:migrate` and enter a name such as `provider_context_breadth`. It is additive with a default, so it is safe on existing rows; rollback is `ALTER TABLE "ProviderConnection" DROP COLUMN "contextBreadth"; DROP TYPE "ContextBreadth";`.

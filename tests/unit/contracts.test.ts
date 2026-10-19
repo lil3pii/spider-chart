@@ -90,7 +90,7 @@ describe("api helpers", () => {
   it("never allows key material in a connection response", () => {
     const connection = {
       id: id(), provider: "openrouter", label: "Main", keyMask: "••••abcd", status: "valid", lastError: null,
-      lastValidatedAt: null, isDefault: true, createdAt: "2026-10-17T00:00:00Z", updatedAt: "2026-10-17T00:00:00Z",
+      lastValidatedAt: null, isDefault: true, defaultModelId: null, contextBreadth: "current_conversation", createdAt: "2026-10-17T00:00:00Z", updatedAt: "2026-10-17T00:00:00Z",
     };
     expect(connectionSchema.safeParse(connection).success).toBe(true);
     expect(connectionSchema.safeParse({ ...connection, apiKey: "sk-secret" }).success).toBe(false);

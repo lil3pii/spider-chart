@@ -92,6 +92,12 @@ Target structure (full tree in [ARCHITECTURE.md §5.2](docs/ARCHITECTURE.md)). C
 | `src/lib/services/{activities,history,notes,entries,idempotency}.ts`, `src/lib/http/idempotency.ts`, `src/lib/fields/expectation.ts` | Manual logging, trend and entries read models, notes, idempotency, expectation rules | implemented-unverified (pure parts run) |
 | `src/app/api/v1/{activities,notes,fields/[id]/{entries,trend,notes}}/**` | Phase 4 API | implemented-unverified |
 | `src/components/{fields/FieldDetailPanel,fields/ManualLogForm,fields/NotesSection,chart/TrendChart,workspace/*}`, `src/app/{page,loading,error}.tsx` | Detail panel, subcharts, server-driven workspace | implemented-unverified |
+| `src/lib/crypto/keys.ts`, `src/instrumentation.ts` | Key encryption (AES-256-GCM, rotation), boot check | implemented; unit tested here (9 tests) |
+| `src/lib/ai/{errors.ts,adapters/openrouter.ts,adapters/registry.ts}` | Typed provider errors, OpenRouter adapter, adapter registry | implemented; unit tested here (24 tests) |
+| `src/lib/services/{connections,models,provider-errors}.ts`, `src/lib/http/rate-limit.ts`, `src/app/api/v1/providers/**` | Connections, model registry, rate limits, provider API | implemented-unverified |
+| `src/components/providers/*`, `src/app/settings/page.tsx` | Key management UI | implemented-unverified |
+| `scripts/scan-bundle.mjs` | Client bundle secret scan (runs after build) | implemented-unverified (needs a build) |
+| `tests/integration/{providers-api,openrouter-live}.test.ts` | Provider integration tests; opt-in live test | written, not run |
 | `.10x/` | Role decision logs and handoff state | complete |
 
 ## 7. AI provider integration
@@ -156,6 +162,7 @@ verified by recorded command output; otherwise it is reported as `implemented-un
 | `npm run db:up` | needs Docker | Start development PostgreSQL |
 | `npm run db:migrate:init`, then `npm run db:constraints`, then `npm run db:migrate` | first-time database setup (see below) | Create the init migration, append raw constraints, apply |
 | `npm run db:seed` | optional | Create one login user from `SEED_USER_EMAIL` / `SEED_USER_PASSWORD` |
+| `npm run bundle:scan` | after `npm run build` | Scan the client bundle for secrets and server-only identifiers |
 | `npm run dev`, `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build`, `npm run verify` | after `npm install` | Application workflow; `verify` runs every gate |
 
 ### First-time database setup (Phase 2)
@@ -181,8 +188,10 @@ Names only; real values go in `.env.local` (git-ignored). Template: `.env.exampl
 | `DATABASE_URL` | PostgreSQL connection string |
 | `APP_BASE_URL` | Public base URL (origin checks, email links) |
 | `BETTER_AUTH_SECRET` | Auth library signing secret (decision D-05) |
-| `APP_ENCRYPTION_KEY` | Base64, exactly 32 bytes; master key for provider keys |
+| `APP_ENCRYPTION_KEY` | **Required.** Base64, exactly 32 bytes; master key for provider keys. The server refuses to start without it. Generate: `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"` |
 | `APP_ENCRYPTION_KEY_VERSION` | Integer identifying the active master key |
+| `APP_ENCRYPTION_KEY_PREVIOUS`, `APP_ENCRYPTION_KEY_PREVIOUS_VERSION` | Optional: the previous key and version, for rotation |
+| `OPENROUTER_API_KEY`, `OPENROUTER_TEST_MODEL` | Optional: enable the live adapter test |
 | `EMAIL_TRANSPORT` | `outbox` (development) or a configured production transport |
 | `AI_REQUEST_TIMEOUT_MS` | Provider call timeout, default 30000 |
 | `MODEL_CACHE_TTL_SECONDS` | Model list cache, default 21600 |
@@ -202,7 +211,8 @@ Vocabulary: not implemented, in progress, complete, affected by bug, implemented
 | Scoring core | implemented. All 32 unit tests (fixtures F1-F12, properties, rollup) passed here under a minimal stand-in runner, not real vitest; mutation checks of the cap and the difficulty floor were caught |
 | Fields and main chart (Phase 3: field CRUD, hierarchy rules, radar with loading/error/empty/no-data states) | implemented-unverified: owner's `npm run verify` has not run on it; no browser or 375/768/1440 px check has been done |
 | Phase 4: detail panel, subchart navigation with breadcrumb, weighted-contribution breakdown, trend chart (day/week/month), manual logging, entries list, settings history, notes | implemented-unverified: written against the real schema; pure logic (aggregation, expectation, chart geometry) executed here, everything else not run. Entries list shows the latest 20 only |
-| Providers, chat, AI scoring pipeline, confirmation workflow, usage | not implemented |
+| Phase 5: OpenRouter adapter, key encryption and rotation, connection management (add, test, rename, replace, delete), model registry, default model with switch notice | implemented-unverified: crypto and adapter logic executed here (33 tests); API, UI and integration tests not run; no real OpenRouter request has been made; the second official adapter is missing (REQ-PRV-01 partial) |
+| Chat, AI scoring pipeline, confirmation workflow, usage | not implemented |
 
 ## 20. Known bugs and decisions
 

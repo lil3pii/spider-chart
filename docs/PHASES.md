@@ -116,3 +116,7 @@ from README instructions; backup and restore rehearsed; documentation matches im
 The complete pure scoring core, including rollups (planned for Phase 4), was built in Phase 3 because it has no
 dependencies and is fully checkable against the oracle fixtures. Phase 4 still owns the detail panel, trend
 endpoint and charts, notes, manual logging, and subchart navigation.
+
+## Status note: Phase 5 (2026-10-19)
+
+Delivered: OpenRouter adapter, key encryption and rotation, connection management API and UI, model registry, default-model and switch rules, bundle scan, live opt-in test. Open against the Phase 5 criteria: a real request through OpenRouter has not been run (needs the owner's key), and the second official adapter is still missing.

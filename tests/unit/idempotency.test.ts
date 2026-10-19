@@ -16,7 +16,8 @@ describe("idempotency helpers", () => {
   it("accepts a UUID key and rejects everything else", () => {
     const ok = new Request("http://x", { headers: { "idempotency-key": crypto.randomUUID() } });
     expect(requireIdempotencyKey(ok).length).toBe(36);
-    for (const headers of [{}, { "idempotency-key": "not-a-uuid" }]) {
+    const bad: Record<string, string>[] = [{}, { "idempotency-key": "not-a-uuid" }];
+    for (const headers of bad) {
       expect(() => requireIdempotencyKey(new Request("http://x", { headers }))).toThrow(HttpError);
     }
   });

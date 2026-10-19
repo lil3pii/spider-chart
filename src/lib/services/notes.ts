@@ -1,6 +1,6 @@
 import type { Paginated } from "@/contracts/common";
 import type { Note, noteSchema } from "@/contracts/account";
-import type { Note as NoteRow } from "@/generated/prisma/client";
+import type { FieldNote as NoteRow } from "@/generated/prisma/client";
 import { getDb } from "@/lib/db/client";
 import { HttpError } from "@/lib/http/errors";
 import { dateOnly, toLocalDateString } from "@/lib/time";

@@ -52,3 +52,10 @@ Regression rule: each stage report names the previously passing suites that were
 - Pure (run in the sandbox with a stand-in runner and by `npm run test`): trend aggregation, expectation derivation, trend geometry, calendar helpers.
 - Integration (need the database): `activities-api`, `history-api`, radar parent breakdown. They exercise idempotency, supersede, excuse rules, expectation from session plans, trend gaps, notes isolation.
 - Gap: no browser test of the detail panel yet (Playwright is introduced with the first e2e flow; see TECHNICAL_DECISIONS L-05).
+
+## 6. Phase 5 additions
+
+- Pure, run in the sandbox with a stand-in runner: `crypto.test.ts` (9), `rate-limit.test.ts` (3), `openrouter-adapter.test.ts` (24, fake `fetch`, includes error mapping, timeout, abort and a canary that must never appear in errors). Mutation checks: removing the AAD binding and changing the 401 mapping both made tests fail.
+- Needs the database: `providers-api.test.ts` (encryption at rest, no key in responses or logs, isolation across all routes, replace/rename/delete, test outcomes, rate limits, unreadable stored key, model cache TTL, stale-if-error, verification kept across refresh, default and switch rules).
+- Opt-in live: `openrouter-live.test.ts` with `OPENROUTER_API_KEY` (and optionally `OPENROUTER_TEST_MODEL`); skipped otherwise.
+- Build gate: `npm run bundle:scan` after `npm run build`.

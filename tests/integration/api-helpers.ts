@@ -1,12 +1,20 @@
 // Calls route handlers directly with a session cookie. Test-only shapes are intentionally loose about `data`.
-type Handler = (request: Request, context?: { params: Promise<{ id: string }> }) => Promise<Response>;
-type Module = Partial<Record<"GET" | "POST" | "PATCH" | "DELETE", Handler>>;
+// `never` accepts handlers whose route context type differs (no params, or { id }); the call site casts once.
+type Handler = (request: Request, context: never) => Promise<Response>;
+type Module = Partial<Record<"GET" | "POST" | "PUT" | "PATCH" | "DELETE", Handler>>;
 
 export type Json = Record<string, unknown>;
 export type ApiResponse = { status: number; headers: Headers; body: { status: boolean; data: Json & { items: Json[]; total: number }; error: { type: string; errors?: { field: string; code: string }[] } | null } | null };
 
 async function resolve(pathname: string): Promise<{ route: Module; id?: string }> {
   const parts = pathname.replace("/api/v1/", "").split("/");
+  if (parts[0] === "providers") {
+    if (parts[1] === "models") return { route: await import("@/app/api/v1/providers/models/route") };
+    if (parts[1] === "default") return { route: await import("@/app/api/v1/providers/default/route") };
+    if (parts.length === 2) return { route: await import("@/app/api/v1/providers/connections/route") };
+    if (parts[3] === "test") return { route: await import("@/app/api/v1/providers/connections/[id]/test/route"), id: parts[2] as string };
+    return { route: await import("@/app/api/v1/providers/connections/[id]/route"), id: parts[2] as string };
+  }
   if (parts[0] === "activities") return { route: await import("@/app/api/v1/activities/route") };
   if (parts[0] === "chart") return { route: await import("@/app/api/v1/chart/radar/route") };
   if (parts[0] === "notes") return { route: await import("@/app/api/v1/notes/[id]/route"), id: parts[1] as string };
@@ -19,7 +27,7 @@ async function resolve(pathname: string): Promise<{ route: Module; id?: string }
   return { route: await import("@/app/api/v1/fields/[id]/route"), id };
 }
 
-export async function call(method: "GET" | "POST" | "PATCH" | "DELETE", path: string, cookie: string, body?: unknown, headers: Record<string, string> = {}): Promise<ApiResponse> {
+export async function call(method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE", path: string, cookie: string, body?: unknown, headers: Record<string, string> = {}): Promise<ApiResponse> {
   const url = new URL(`http://localhost:3000/api/v1${path}`);
   const request = new Request(url, {
     method,
@@ -29,7 +37,8 @@ export async function call(method: "GET" | "POST" | "PATCH" | "DELETE", path: st
   const { route, id } = await resolve(url.pathname);
   const handler = route[method];
   if (!handler) throw new Error(`no ${method} handler for ${path}`);
-  const response = await handler(request, id ? { params: Promise.resolve({ id }) } : undefined);
+  const invoke = handler as unknown as (request: Request, context?: { params: Promise<{ id: string }> }) => Promise<Response>;
+  const response = await invoke(request, id ? { params: Promise.resolve({ id }) } : undefined);
   const text = await response.text();
   return { status: response.status, headers: response.headers, body: text ? (JSON.parse(text) as ApiResponse["body"]) : null };
 }

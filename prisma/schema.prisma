@@ -58,6 +58,12 @@ enum ConnectionStatus {
   error
 }
 
+enum ContextBreadth {
+  current_conversation
+  memory_summary
+  broader_relevant
+}
+
 enum ProviderErrorCode {
   invalid_key
   rate_limited
@@ -288,6 +294,8 @@ model ProviderConnection {
   lastValidatedAt DateTime?          @db.Timestamptz(6)
   isDefault       Boolean            @default(false)
   defaultModelId  String?            @db.VarChar(200)
+  /// What the user allowed to be sent to this provider; set when it becomes the default.
+  contextBreadth  ContextBreadth     @default(current_conversation)
   createdAt       DateTime           @default(now()) @db.Timestamptz(6)
   updatedAt       DateTime           @updatedAt @db.Timestamptz(6)
 

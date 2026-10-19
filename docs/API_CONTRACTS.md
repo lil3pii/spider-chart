@@ -76,7 +76,7 @@ service → envelope helper) is applied to route handlers.
 | GET, POST | `/api/v1/fields/{id}/notes` | 4 | `createNoteRequestSchema` | `noteListSchema` / `noteSchema` | 200/201 | GET is paginated (`paginationQuerySchema`), newest date first |
 | PATCH, DELETE | `/api/v1/notes/{id}` | 4 | `updateNoteRequestSchema` | `noteSchema` | 200/204 | |
 | POST | `/api/v1/activities` | 4 | `manualActivityRequestSchema` | `activityResultSchema` (entries, affected fields, skipped items with reasons) | 201 (replay: stored status, header `idempotent-replayed: true`) | Manual logging; entries are created as `confirmed` because the user is the author; `Idempotency-Key` required; same scoring core as AI path |
-| GET, POST | `/api/v1/providers/connections` | 5 | `createConnectionRequestSchema` | `connectionSchema` | 200/201 | Key accepted on create only; response is masked |
+| GET, POST | `/api/v1/providers/connections` | 5 | `listConnectionsQuerySchema` / `createConnectionRequestSchema` | `connectionListSchema` / `connectionSchema` | 200/201 | Key accepted on create only; responses carry only `keyMask`; at most 10 connections per user |
 | PATCH, DELETE | `/api/v1/providers/connections/{id}` | 5 | `updateConnectionRequestSchema` | `connectionSchema` | 200/204 | Replace key via PATCH with new `apiKey` |
 | POST | `/api/v1/providers/connections/{id}/test` | 5 | — | `connectionTestResultSchema` | 200 | Rate-limited |
 | GET | `/api/v1/providers/models` | 5 | `listModelsQuerySchema` | paginated `modelSchema` | 200 | Cached; `refresh=true` rate-limited |

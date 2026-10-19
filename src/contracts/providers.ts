@@ -4,6 +4,7 @@ import { z } from "zod";
 import {
   idSchema,
   isoDateTimeSchema,
+  paginatedSchema,
   paginationQuerySchema,
   queryBooleanSchema,
 } from "./common";
@@ -50,9 +51,16 @@ export const connectionSchema = z.strictObject({
   lastError: providerErrorCodeSchema.nullable(),
   lastValidatedAt: isoDateTimeSchema.nullable(),
   isDefault: z.boolean(),
+  /** Model used for chat when this is the default connection. */
+  defaultModelId: z.string().nullable(),
+  /** How much context the user allowed to be sent to this provider (Master Prompt section 12). */
+  contextBreadth: contextBreadthSchema,
   createdAt: isoDateTimeSchema,
   updatedAt: isoDateTimeSchema,
 });
+
+export const connectionListSchema = paginatedSchema(connectionSchema);
+export const listConnectionsQuerySchema = paginationQuerySchema;
 
 export const connectionTestResultSchema = z.strictObject({
   ok: z.boolean(),
@@ -97,6 +105,8 @@ export const normalizedUsageSchema = z.strictObject({
   /** null when the provider did not report usage; cost is then labelled an estimate. */
   inputTokens: z.number().int().nonnegative().nullable(),
   outputTokens: z.number().int().nonnegative().nullable(),
+  /** Cost in USD when the provider reports it (basis "actual"); null otherwise. */
+  costUsd: z.number().nonnegative().nullable(),
 });
 
 export const adapterChatResultSchema = z.strictObject({
@@ -126,18 +136,7 @@ export type AdapterChatRequest = {
   signal?: AbortSignal;
 };
 
-/** The only error type adapters throw; raw provider messages are never forwarded. */
-export class AdapterError extends Error {
-  readonly code: ProviderErrorCode;
-  readonly retryable: boolean;
-
-  constructor(code: ProviderErrorCode, message: string, retryable: boolean) {
-    super(message);
-    this.name = "AdapterError";
-    this.code = code;
-    this.retryable = retryable;
-  }
-}
+export { AdapterError } from "../lib/ai/errors";
 
 export interface AIProviderAdapter {
   readonly id: ProviderId;
