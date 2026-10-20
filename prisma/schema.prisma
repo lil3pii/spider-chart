@@ -1,7 +1,8 @@
 // Spider Chart data model. Design source: docs/DATABASE.md. Keep both in sync.
 // Prisma 7: generator "prisma-client" with explicit output; the connection URL lives in prisma.config.ts.
 // Table/column names are Prisma defaults (PascalCase tables, camelCase columns), so raw SQL must quote them.
-// Constraints Prisma cannot express are in prisma/sql/constraints.sql and are appended to the init migration.
+// Constraints Prisma cannot express (CHECK, partial unique indexes) live in the migration history:
+// prisma/migrations/*_db_constraints/migration.sql. Migrations are committed with the code and delivered with it.
 
 generator client {
   provider = "prisma-client"

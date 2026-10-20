@@ -74,7 +74,6 @@ export function createOpenRouterAdapter(options: { fetch?: FetchLike; now?: () =
       await call({ method: "GET", path: "/key", apiKey, timeoutMs: VALIDATE_TIMEOUT_MS, signal });
     },
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- required by the interface; the public list needs no key
     async listModels(_apiKey, signal): Promise<NormalizedModel[]> {
       // The model list is public: the key is deliberately not sent, to expose it as little as possible.
       const body = asRecord(await call({ method: "GET", path: "/models", timeoutMs: LIST_TIMEOUT_MS, signal }));

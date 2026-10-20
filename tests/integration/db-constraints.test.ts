@@ -1,8 +1,29 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { cleanupTestUsers, hasDatabase, uniqueEmail } from "./helpers";
 
 describe.skipIf(!hasDatabase)("database constraints (docs/DATABASE.md, prisma/sql/constraints.sql)", () => {
   afterAll(cleanupTestUsers);
+
+  it("has every rule of the migration history installed", async () => {
+    const { getDb } = await import("@/lib/db/client");
+    const dir = join(process.cwd(), "prisma", "migrations");
+    const folder = readdirSync(dir).find((f) => f.endsWith("_db_constraints")) as string;
+    const sql = readFileSync(join(dir, folder, "migration.sql"), "utf8");
+    const constraints = [...sql.matchAll(/ADD CONSTRAINT "(\w+)"/g)].map((m) => m[1] as string);
+    const indexes = [...sql.matchAll(/CREATE UNIQUE INDEX "(\w+)"/g)].map((m) => m[1] as string);
+    expect(constraints.length).toBeGreaterThan(10);
+    const hint = "The database does not match the repository's migrations. Fix: npm run db:reset";
+    for (const name of constraints) {
+      const rows = await getDb().$queryRaw<{ n: number }[]>`SELECT count(*)::int AS n FROM pg_constraint WHERE conname = ${name}`;
+      expect(rows[0]?.n, `constraint ${name} is not installed. ${hint}`).toBe(1);
+    }
+    for (const name of indexes) {
+      const rows = await getDb().$queryRaw<{ n: number }[]>`SELECT count(*)::int AS n FROM pg_indexes WHERE indexname = ${name}`;
+      expect(rows[0]?.n, `index ${name} is not installed. ${hint}`).toBe(1);
+    }
+  });
 
   async function setup() {
     const { getDb } = await import("@/lib/db/client");

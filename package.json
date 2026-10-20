@@ -21,12 +21,13 @@
     "verify": "npm run docs:check && npm run tokens:check && npm run secrets:scan && npm run lint && npm run typecheck && npm run test && npm run build && npm run bundle:scan",
     "postinstall": "prisma generate",
     "db:generate": "prisma generate",
-    "db:migrate:init": "prisma migrate dev --name init --create-only",
-    "db:constraints": "node scripts/append-constraints.mjs",
     "db:migrate": "prisma migrate dev",
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio",
-    "bundle:scan": "node scripts/scan-bundle.mjs"
+    "bundle:scan": "node scripts/scan-bundle.mjs",
+    "db:reset": "prisma migrate reset --force",
+    "db:deploy": "prisma migrate deploy",
+    "db:status": "prisma migrate status"
   },
   "dependencies": {
     "@node-rs/argon2": "^2.0.2",

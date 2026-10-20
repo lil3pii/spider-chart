@@ -1,6 +1,7 @@
--- spider-chart constraints: rules Prisma cannot express. Appended to the init migration by
--- `npm run db:constraints` (scripts/append-constraints.mjs). Table and column names are quoted Prisma defaults.
+-- Database rules that Prisma cannot express in schema.prisma: CHECK constraints and partial unique indexes.
+-- They are part of the migration history on purpose, so every reset, CI run and deployment gets them.
 -- Reasoning for each rule: docs/DATABASE.md sections 1 and 6.
+
 
 -- Field: bounded values, no self-parent, hard depth ceiling (the configurable limit is enforced by the service).
 ALTER TABLE "Field" ADD CONSTRAINT "Field_difficulty_range" CHECK ("difficulty" BETWEEN 1 AND 10);

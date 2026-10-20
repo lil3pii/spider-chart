@@ -72,6 +72,8 @@ partitioning. Re-evaluate at 100× growth.
 
 ## 5. Migration safety plan
 
+**Migrations are committed with the code and delivered with it** (`prisma/migrations/`, including `migration_lock.toml`). They were previously generated only on the owner's machine and were lost whenever the project folder was replaced; the regenerated schema migration had none of the database rules below. The history is now: `*_baseline` (all tables, derived from `schema.prisma`), `*_db_constraints` (CHECK constraints and partial unique indexes Prisma cannot express). Rules for changing the schema: edit `schema.prisma`, run `npm run db:migrate` to generate the migration, review the SQL, add any raw rules to a new migration, and commit the folder. `tests/unit/migrations.test.ts` fails when `schema.prisma` and the migrations drift apart, and the first test of `db-constraints.test.ts` fails with an instruction when a database lacks the rules.
+
 Rules for every migration (DBA checklist):
 1. Additive first: add nullable column → backfill → add constraint in a later migration.
 2. No destructive change and data change in the same migration.
@@ -103,3 +105,7 @@ Initial migration (Phase 2) rollback: drop schema objects in reverse dependency 
 ## 8. Phase 5 change
 
 `ProviderConnection.contextBreadth` (enum `ContextBreadth`: `current_conversation`, `memory_summary`, `broader_relevant`, default `current_conversation`) stores what the user allowed to be sent to that provider; it is written when the connection becomes the default. This needs a new migration on top of the init migration: run `npm run db:migrate` and enter a name such as `provider_context_breadth`. It is additive with a default, so it is safe on existing rows; rollback is `ALTER TABLE "ProviderConnection" DROP COLUMN "contextBreadth"; DROP TYPE "ContextBreadth";`.
+
+## 9. Correction to section 7 (2026-10-20)
+
+The `prisma/sql/constraints.sql` file and the `db:constraints` / `db:migrate:init` scripts described in section 7 were removed. The rules now live in the committed migration `*_db_constraints`; `contextBreadth` is part of the baseline, so the separate `provider_context_breadth` migration of section 8 no longer exists. Existing development databases must be rebuilt once with `npm run db:reset` (data loss, development only).

@@ -75,3 +75,10 @@
 - In-memory rate limiter with `Retry-After`; `bundle:scan` gate; opt-in live test.
 - Schema change: `ProviderConnection.contextBreadth` (needs a new migration, see DATABASE.md section 8).
 - Dependencies added: none.
+
+## Migrations fix (2026-10-20)
+
+- Owner's `verify`: lint and typecheck green, 214 tests passed, 6 failed in `db-constraints.test.ts`. Cause: the database had no CHECK constraints or partial unique indexes. After `migrate reset`, Prisma had only the schema-derived migration, because `prisma/migrations` was never part of the delivered project and had been lost when the folder was replaced.
+- Fix: `prisma/migrations` is now in the repository (`*_baseline`, `*_db_constraints`, `migration_lock.toml`). Removed `prisma/sql/`, `scripts/append-constraints.mjs`, and the `db:constraints` / `db:migrate:init` scripts. Added `db:reset`, `db:deploy`, `db:status`.
+- New guards: `tests/unit/migrations.test.ts` (drift between schema and migrations, mutation-checked with three injected faults) and a database test that lists any missing rule with the command to fix it.
+- Removed the unused `eslint-disable` directive in `openrouter.ts`.
