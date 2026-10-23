@@ -18,6 +18,7 @@ export async function AppHeader() {
           {user ? (
             <>
               <Link href="/" className={linkClass}>{t("nav.workspace")}</Link>
+              <Link href="/memory" className={linkClass}>{t("nav.memory")}</Link>
               <Link href="/profile" className={linkClass}>{t("nav.profile")}</Link>
               <Link href="/settings" className={linkClass}>{t("nav.settings")}</Link>
               <SignOutButton />

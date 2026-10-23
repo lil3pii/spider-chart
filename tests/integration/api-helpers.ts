@@ -15,6 +15,18 @@ async function resolve(pathname: string): Promise<{ route: Module; id?: string }
     if (parts[3] === "test") return { route: await import("@/app/api/v1/providers/connections/[id]/test/route"), id: parts[2] as string };
     return { route: await import("@/app/api/v1/providers/connections/[id]/route"), id: parts[2] as string };
   }
+  if (parts[0] === "profile") return { route: await import("@/app/api/v1/profile/route") };
+  if (parts[0] === "settings") return { route: await import("@/app/api/v1/settings/route") };
+  if (parts[0] === "chat") return { route: await import("@/app/api/v1/chat/messages/route") };
+  if (parts[0] === "conversations") {
+    if (parts.length === 1) return { route: await import("@/app/api/v1/conversations/route") };
+    if (parts[2] === "messages") return { route: await import("@/app/api/v1/conversations/[id]/messages/route"), id: parts[1] as string };
+    return { route: await import("@/app/api/v1/conversations/[id]/route"), id: parts[1] as string };
+  }
+  if (parts[0] === "memory") {
+    if (parts.length === 1) return { route: await import("@/app/api/v1/memory/route") };
+    return { route: await import("@/app/api/v1/memory/[id]/route"), id: parts[1] as string };
+  }
   if (parts[0] === "activities") return { route: await import("@/app/api/v1/activities/route") };
   if (parts[0] === "chart") return { route: await import("@/app/api/v1/chart/radar/route") };
   if (parts[0] === "notes") return { route: await import("@/app/api/v1/notes/[id]/route"), id: parts[1] as string };

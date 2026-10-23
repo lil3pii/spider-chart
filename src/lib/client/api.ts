@@ -1,9 +1,9 @@
 // Browser-side helper for the enveloped API (docs/API_CONTRACTS.md). Never throws.
 export type ApiResult<T> =
   | { ok: true; data: T }
-  | { ok: false; detail: string; fieldErrors: { field: string; message: string }[] };
+  | { ok: false; detail: string; fieldErrors: { field: string; message: string; code?: string }[] };
 
-type Envelope = { status: boolean; data?: unknown; error?: { detail?: string; errors?: { field: string; message: string }[] } | null };
+type Envelope = { status: boolean; data?: unknown; error?: { detail?: string; errors?: { field: string; message: string; code?: string }[] } | null };
 
 export async function callApi<T>(url: string, init?: RequestInit): Promise<ApiResult<T>> {
   try {

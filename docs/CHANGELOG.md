@@ -82,3 +82,12 @@
 - Fix: `prisma/migrations` is now in the repository (`*_baseline`, `*_db_constraints`, `migration_lock.toml`). Removed `prisma/sql/`, `scripts/append-constraints.mjs`, and the `db:constraints` / `db:migrate:init` scripts. Added `db:reset`, `db:deploy`, `db:status`.
 - New guards: `tests/unit/migrations.test.ts` (drift between schema and migrations, mutation-checked with three injected faults) and a database test that lists any missing rule with the command to fix it.
 - Removed the unused `eslint-disable` directive in `openrouter.ts`.
+
+## Phase 6 — AI chat and memory (2026-10-20) [implemented-unverified except pure logic]
+
+- Shared `planAssessment` extracted from manual logging (behavior unchanged, covered by existing integration tests).
+- AI pipeline: system prompt, bounded context by breadth, orchestrator (one call, at most one repair, every call reported), proposal builder (ownership, dates, derived expectation, backend preview scores), idempotent `sendMessage` with retry, usage records per call.
+- API: chat messages, conversations (list, create, delete, messages), memory (list, create, update, delete). Contract additions: `localDate` on proposals, message list with turn, memory update and list schemas.
+- UI: chat panel in the workspace (proposals clearly marked unconfirmed, questions, notes, provider and error states), memory page, nav link.
+- Tests: 25 pure tests run here (mutation-checked); orchestrator, chat and memory tests written for your machine.
+- Dependencies added: none. No schema change.

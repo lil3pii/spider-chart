@@ -98,6 +98,11 @@ Target structure (full tree in [ARCHITECTURE.md §5.2](docs/ARCHITECTURE.md)). C
 | `src/components/providers/*`, `src/app/settings/page.tsx` | Key management UI | implemented-unverified |
 | `scripts/scan-bundle.mjs` | Client bundle secret scan (runs after build) | implemented-unverified (needs a build) |
 | `tests/integration/{providers-api,openrouter-live}.test.ts` | Provider integration tests; opt-in live test | written, not run |
+| `src/lib/scoring/plan.ts` | Assessment rules shared by manual logging and the AI path | implemented; unit tested here (7 tests) |
+| `src/lib/ai/{prompt,context,json,orchestrator,proposals}.ts` | Prompt, bounded context, JSON extraction, one-repair orchestrator, proposal builder | implemented; prompt, context, JSON and proposals tested here (18 tests), orchestrator written for your machine |
+| `src/lib/services/{chat,memory}.ts`, `src/app/api/v1/{chat,conversations,memory}/**` | Chat pipeline, conversations, memory API | implemented-unverified |
+| `src/components/{chat,memory}/*`, `src/app/memory/page.tsx` | Chat panel and memory page | implemented-unverified |
+| `tests/unit/{orchestrator,ai-pure,plan}.test.ts`, `tests/integration/{chat-api,memory-api}.test.ts` | Phase 6 tests | pure ones run here; the rest written, not run |
 | `.10x/` | Role decision logs and handoff state | complete |
 
 ## 7. AI provider integration
@@ -213,7 +218,8 @@ Vocabulary: not implemented, in progress, complete, affected by bug, implemented
 | Fields and main chart (Phase 3: field CRUD, hierarchy rules, radar with loading/error/empty/no-data states) | implemented-unverified: owner's `npm run verify` has not run on it; no browser or 375/768/1440 px check has been done |
 | Phase 4: detail panel, subchart navigation with breadcrumb, weighted-contribution breakdown, trend chart (day/week/month), manual logging, entries list, settings history, notes | implemented-unverified: written against the real schema; pure logic (aggregation, expectation, chart geometry) executed here, everything else not run. Entries list shows the latest 20 only |
 | Phase 5: OpenRouter adapter, key encryption and rotation, connection management (add, test, rename, replace, delete), model registry, default model with switch notice | implemented-unverified: crypto and adapter logic executed here (33 tests); API, UI and integration tests not run; no real OpenRouter request has been made; the second official adapter is missing (REQ-PRV-01 partial) |
-| Chat, AI scoring pipeline, confirmation workflow, usage | not implemented |
+| Phase 6: AI chat (proposals with backend preview scores, one repair, idempotent send and retry), bounded context by breadth, memory with pending suggestions, conversations API, usage record per call | implemented-unverified: 25 pure tests executed here (mutation-checked); services, routes, UI and integration tests not run; **no real round trip with a real model has been made** |
+| Confirming AI proposals (Phase 7), usage dashboard, theme and motion | not implemented |
 
 ## 20. Known bugs and decisions
 

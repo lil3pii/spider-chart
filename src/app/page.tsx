@@ -10,6 +10,7 @@ import { listEntries } from "@/lib/services/entries";
 import { getFieldDetail, listFields } from "@/lib/services/fields";
 import { getTrend } from "@/lib/services/history";
 import { listNotes } from "@/lib/services/notes";
+import { getChatState } from "@/lib/services/chat";
 import { getProfile } from "@/lib/services/profile";
 import { getRadar } from "@/lib/services/radar";
 
@@ -41,6 +42,8 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
   const today = localDateInZone(new Date(), profile.timezone);
   const radar = await getRadar(user.id, { parentId: parentId ?? undefined, date: today });
 
+  const chat = await getChatState(user.id);
+
   let detail: DetailData | null = null;
   if (selectedId) {
     const range = { from: addDays(today, -(RANGE_DAYS[granularity] - 1)), to: today };
@@ -59,7 +62,7 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
     <>
       <h1 className="text-2xl font-semibold">{t("home.title")}</h1>
       <p className="mb-4 text-fg-muted">{t("home.welcome", { email: user.email })}</p>
-      <Workspace fields={fields} radar={radar} parentId={parentId} selectedId={selectedId} granularity={granularity} today={today} detail={detail} />
+      <Workspace fields={fields} radar={radar} parentId={parentId} selectedId={selectedId} granularity={granularity} today={today} detail={detail} chat={chat} />
     </>
   );
 }

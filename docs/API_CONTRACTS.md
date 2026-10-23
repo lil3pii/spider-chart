@@ -81,11 +81,12 @@ service → envelope helper) is applied to route handlers.
 | POST | `/api/v1/providers/connections/{id}/test` | 5 | — | `connectionTestResultSchema` | 200 | Rate-limited |
 | GET | `/api/v1/providers/models` | 5 | `listModelsQuerySchema` | paginated `modelSchema` | 200 | Cached; `refresh=true` rate-limited |
 | PUT | `/api/v1/providers/default` | 5 | `setDefaultModelRequestSchema` | `connectionSchema` | 200 | Includes switch-context choice |
-| GET, POST | `/api/v1/conversations` | 6 | `createConversationRequestSchema` | `conversationSchema` | 200/201 | |
-| GET | `/api/v1/conversations/{id}/messages` | 6 | `paginationQuerySchema` | paginated `messageSchema` | 200 | |
+| GET, POST | `/api/v1/conversations` | 6 | `paginationQuerySchema` / `createConversationRequestSchema` | `conversationListSchema` / `conversationSchema` | 200/201 | Newest activity first |
+| GET | `/api/v1/conversations/{id}/messages` | 6 | `paginationQuerySchema` | `messageListSchema` | 200 | Newest first; user messages carry their analysis (`turn`), assistant messages carry null |
 | DELETE | `/api/v1/conversations/{id}` | 6 | — | — | 204 | Never deletes activities or scores |
-| POST | `/api/v1/chat/messages` | 6 | `sendMessageRequestSchema` | `sendMessageResponseSchema` | 201 | `clientMessageId` idempotent; replays return the stored result with 200 |
-| GET, POST, PATCH, DELETE | `/api/v1/memory` | 6 | `memoryItemInputSchema` | `memoryItemSchema` | 200/201/204 | Pending AI suggestions vs confirmed |
+| POST | `/api/v1/chat/messages` | 6 | `sendMessageRequestSchema` | `sendMessageResponseSchema` | 201 | `clientMessageId` idempotent: an analysed message replays with 200; a message whose analysis failed is re-analysed on retry. 409 `NO_PROVIDER` / `KEY_INVALID` when AI is not usable. 20 per minute per user |
+| GET, POST | `/api/v1/memory` | 6 | `listMemoryQuerySchema` / `memoryItemInputSchema` | `memoryListSchema` / `memoryItemSchema` | 200/201 | User-written items are confirmed; filters `status`, `category`; at most 200 items |
+| PATCH, DELETE | `/api/v1/memory/{id}` | 6 | `updateMemoryRequestSchema` | `memoryItemSchema` | 200/204 | The only status change is `pending` to `confirmed` (source becomes `user_confirmed`) |
 | POST | `/api/v1/ai-turns/{id}/confirm` | 7 | `confirmTurnRequestSchema` | `confirmTurnResponseSchema` | 200 | `Idempotency-Key`; single transaction |
 | PATCH | `/api/v1/scores/{id}` | 7 | `correctScoreRequestSchema` | `scoreEntrySchema` | 200 | Supersedes, never mutates |
 | POST | `/api/v1/scores/{id}/reject` and `/flag` | 7 | `scoreActionRequestSchema` | `scoreEntrySchema` | 200 | |

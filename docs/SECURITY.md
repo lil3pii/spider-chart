@@ -139,3 +139,16 @@ Operational notes:
 - **Connection tests are not recorded in usage** (the usage table has no operation for them).
 
 New residual risks: **R-07** the rate limiter is per process and resets on restart (limitation L-07); **R-08** the master key and the database may live on the same host, so a full host compromise exposes both (KMS is the upgrade path, R-01).
+
+## 10. Implementation status (Phase 6, 2026-10-20)
+
+| Threat | Control in the chat pipeline | Verified by |
+|--------|------------------------------|-------------|
+| T4 prompt injection | The system prompt carries no user data; user text is only the final user message; context is JSON-encoded data labelled untrusted; the output is a closed strict schema; nothing the model says is executed | `ai-pure.test.ts` (hostile text stays inside its JSON string), `chat-api.test.ts` (injection text never reaches the system prompt; fields, scores and keys untouched) |
+| T5 invented or foreign ids, out-of-range values | Every id is checked against the user's own fields; unknown ones are dropped with a generic warning that never echoes the id; dates are bounded | `ai-pure.test.ts`, `chat-api.test.ts` (foreign field id and name never appear in the response) |
+| Model-supplied numbers | Strict schema rejects any extra key such as `score`; preview scores come only from `lib/scoring` | `orchestrator.test.ts`, `chat-api.test.ts` |
+| T11 resource exhaustion | Message at most 4000 characters, context at most 14000 characters, at most one repair call, 20 messages per minute per user, provider timeout 30 s | `chat-api.test.ts`, `ai-pure.test.ts` |
+| T14 duplicate writes | Unique `(userId, clientMessageId)`; retries re-analyse, never duplicate | `chat-api.test.ts` |
+| Provider receives personal data | Only what the user's context breadth allows; only confirmed memory | `chat-api.test.ts` (narrowest setting sends no profile or memory) |
+
+New residual risks: **R-09** whatever the chosen breadth includes (field names, goals, confirmed memory, recent entries) is sent to the third-party provider; the user sees the notice when switching (Master Prompt section 12). **R-10** a model could still write misleading free text in `reply`, `reasoning` or `warnings`; these are displayed as plain text, never as HTML, and never trusted for scoring.

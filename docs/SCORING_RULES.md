@@ -237,3 +237,11 @@ by `src/lib/fields/expectation.ts` from the weekly schedule and session plans, n
 If every item is skipped the request is rejected with the reasons. Re-reporting the same activity on the same day
 (same normalized description) supersedes the old entries instead of adding new ones. Future days are rejected.
 Entries and the affected fields' snapshots are written in one transaction.
+
+## 13. The AI path uses the same rules (implemented in `src/lib/ai/proposals.ts`)
+
+The model's output is an assessment per field. For each one the backend derives the day (today unless the user clearly named an earlier day within the last 31 days; future or older days are ignored), derives the expectation from the schedules, and applies `planAssessment`, the same function manual logging uses (section 12). Differences by design:
+- `unknown` proposals are dropped silently (the reply or `missingInformation` already asks).
+- `excused` with a reason that cannot excuse (fatigue, other, none) is treated as a plain miss, with a note, instead of an error.
+- A miss that would be skipped (nothing expected, rest day) produces a note explaining why, not a proposal.
+- Every proposal is `requiresConfirmation: true` (policy `ask_always`); the model cannot lower it. Preview scores are for display; nothing is recorded until confirmation (Phase 7).

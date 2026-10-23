@@ -59,3 +59,10 @@ Regression rule: each stage report names the previously passing suites that were
 - Needs the database: `providers-api.test.ts` (encryption at rest, no key in responses or logs, isolation across all routes, replace/rename/delete, test outcomes, rate limits, unreadable stored key, model cache TTL, stale-if-error, verification kept across refresh, default and switch rules).
 - Opt-in live: `openrouter-live.test.ts` with `OPENROUTER_API_KEY` (and optionally `OPENROUTER_TEST_MODEL`); skipped otherwise.
 - Build gate: `npm run bundle:scan` after `npm run build`.
+
+## 7. Phase 6 additions
+
+- Pure, run in the sandbox with a stand-in runner: `ai-pure.test.ts` (18: JSON extraction, prompt, context breadth and budget, proposal building), `plan.test.ts` (7). Mutation checks: forcing `requiresConfirmation` from the model and removing the context budget loop both made tests fail.
+- Needs zod (written for your machine): `orchestrator.test.ts` (one repair at most, strict schema rejects smuggled numbers, call records), `provider-contract.test.ts`.
+- Needs the database and a fake provider that records every request: `chat-api.test.ts` (25 cases: no provider, backend-computed previews, key and prompt separation, injection, idempotent replay and retry, repair and fallback, ownership of ids, derived expectation, dates, memory suggestions, breadth, size budget, history, rate limit, isolation, conversation deletion, provider switch keeps data, rejected key) and `memory-api.test.ts` (5).
+- Not covered: a real round trip with a real model (needs your key), and component tests of `ChatPanel` and `MemoryManager`.

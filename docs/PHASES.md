@@ -120,3 +120,7 @@ endpoint and charts, notes, manual logging, and subchart navigation.
 ## Status note: Phase 5 (2026-10-19)
 
 Delivered: OpenRouter adapter, key encryption and rotation, connection management API and UI, model registry, default-model and switch rules, bundle scan, live opt-in test. Open against the Phase 5 criteria: a real request through OpenRouter has not been run (needs the owner's key), and the second official adapter is still missing.
+
+## Status note: Phase 6 (2026-10-20)
+
+Delivered: chat orchestration with the `AiTurnResultV1` contract and one repair, bounded context by breadth, idempotent message pipeline with retry, proposals with backend preview scores, memory (API, UI, pending suggestions), conversations API, chat panel, usage records per call. Not delivered in this phase by design: confirming proposals (Phase 7). Open against the criteria: a real round trip through a provider has not been run.

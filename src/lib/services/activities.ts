@@ -3,12 +3,11 @@
 import { createHash } from "node:crypto";
 import { scheduleSchema } from "@/contracts/fields";
 import type { ActivityResult, ManualActivityRequest, ScoreEntry } from "@/contracts/scoring";
-import { EXCUSING_CATEGORIES } from "@/contracts/scoring";
 import type { Prisma } from "@/generated/prisma/client";
 import { getDb } from "@/lib/db/client";
 import { deriveExpectation, type ExpectationField } from "@/lib/fields/expectation";
 import { HttpError } from "@/lib/http/errors";
-import { RULES_VERSION, entryScore } from "@/lib/scoring";
+import { RULES_VERSION, planAssessment } from "@/lib/scoring";
 import { dateOnly, localDateInZone } from "@/lib/time";
 import { toEntryDto } from "./entries";
 import { rebuildFieldSnapshotsIn } from "./snapshots";
@@ -26,8 +25,6 @@ type Plan = {
   score: number | null;
   reasoning: string;
 };
-
-const isExcusing = (category: string | undefined | null) => (EXCUSING_CATEGORIES as readonly string[]).includes(category ?? "");
 
 /** Same activity described the same day (ignoring case and spacing) is the same event. */
 export function activityFingerprint(userId: string, localDate: string, description: string): string {
@@ -62,22 +59,17 @@ export async function logManualActivity(userId: string, input: ManualActivityReq
     const expectation = deriveExpectation(field.id, expectationFields, input.localDate);
     const base = { fieldId: field.id, difficulty: field.difficulty, expectation, excuseCategory: item.excuseCategory ?? null, reasoning: item.note?.trim() || "Entered manually by the user." };
 
-    if (item.completion === "unknown") return void skipped.push({ fieldId: field.id, reason: "unknown" });
-
-    if (item.completion === "complete" || item.completion === "partial") {
-      const partialRatio = item.completion === "partial" ? (item.partialRatio ?? null) : null;
-      const score = entryScore({ difficulty: field.difficulty, completion: item.completion, ...(partialRatio !== null ? { partialRatio } : {}) });
-      return void plans.push({ ...base, completion: item.completion, partialRatio, status: "confirmed", score });
+    // The shared rules decide what this assessment becomes (the same function the AI pipeline uses).
+    const outcome = planAssessment({
+      difficulty: field.difficulty,
+      expectation,
+      assessment: { completion: item.completion, partialRatio: item.partialRatio, excuseCategory: item.excuseCategory },
+    });
+    if (outcome.kind === "skip") return void skipped.push({ fieldId: field.id, reason: outcome.reason });
+    if (outcome.kind === "invalid") {
+      throw new HttpError("validation-error", "An excused miss needs illness, injury or emergency", [{ field: `items.${index}.excuseCategory`, message: "Only illness, injury or emergency can excuse a miss", code: outcome.code }]);
     }
-
-    if (item.completion === "excused" && !isExcusing(item.excuseCategory)) {
-      throw new HttpError("validation-error", "An excused miss needs illness, injury or emergency", [{ field: `items.${index}.excuseCategory`, message: "Only illness, injury or emergency can excuse a miss", code: "NOT_EXCUSABLE" }]);
-    }
-    // missed or excused: only counts when something was actually expected.
-    if (expectation === "planned_rest") return void skipped.push({ fieldId: field.id, reason: "planned_rest" });
-    if (expectation === "none") return void skipped.push({ fieldId: field.id, reason: "no_expectation" });
-    if (isExcusing(item.excuseCategory)) return void plans.push({ ...base, completion: "excused", partialRatio: null, status: "excused", score: null });
-    plans.push({ ...base, completion: "missed", partialRatio: null, status: "confirmed", score: entryScore({ difficulty: field.difficulty, completion: "missed" }) });
+    plans.push({ ...base, completion: outcome.completion, partialRatio: outcome.partialRatio, status: outcome.status, score: outcome.score });
   });
 
   if (plans.length === 0) {

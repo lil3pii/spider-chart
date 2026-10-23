@@ -109,3 +109,11 @@ Initial migration (Phase 2) rollback: drop schema objects in reverse dependency 
 ## 9. Correction to section 7 (2026-10-20)
 
 The `prisma/sql/constraints.sql` file and the `db:constraints` / `db:migrate:init` scripts described in section 7 were removed. The rules now live in the committed migration `*_db_constraints`; `contextBreadth` is part of the baseline, so the separate `provider_context_breadth` migration of section 8 no longer exists. Existing development databases must be rebuilt once with `npm run db:reset` (data loss, development only).
+
+## 10. Phase 6 usage of existing tables
+
+- `AiTurn.result` holds `{ v: 1, proposals, missingInformation, warnings, replyMessageId, turn, promptVersion, contextChars, contextTruncated }` (validated on read). `validationStatus` is `valid`, `repaired` or `invalid`; `repairCount` is 0 or 1.
+- A user `Message` ends as `analyzed` (valid or repaired) or `analysis_failed` (provider error, or output still invalid after the repair). Retrying the same `clientMessageId` re-analyses it and replaces the previous `AiTurn` and assistant reply in one transaction.
+- `ApiUsageRecord` gets one row per provider call (`conversation`, plus `repair` when needed), including failed calls; `costBasis` is `actual` only when the provider reported a cost.
+- `MemoryItem` rows suggested by the model are `ai_suggested` / `pending`. Only `confirmed` items are ever put into a prompt.
+- No schema change in Phase 6.

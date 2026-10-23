@@ -9,7 +9,7 @@ import { FieldForm } from "@/components/fields/FieldForm";
 import { FieldSidebar } from "@/components/fields/FieldSidebar";
 import { Button } from "@/components/ui/Button";
 import { FormMessage } from "@/components/ui/FormMessage";
-import { PlaceholderPanel } from "@/components/ui/PlaceholderPanel";
+import { ChatPanel, type ChatState } from "@/components/chat/ChatPanel";
 import type { DetailData } from "@/components/workspace/types";
 import { callApi } from "@/lib/client/api";
 import { t } from "@/lib/i18n/t";
@@ -26,6 +26,7 @@ type Props = {
   granularity: Granularity;
   today: string;
   detail: DetailData | null;
+  chat: ChatState;
 };
 
 function ancestorsOf(fields: Field[], id: string | null): Field[] {
@@ -43,7 +44,7 @@ function ancestorsOf(fields: Field[], id: string | null): Field[] {
  * Chart level, selection and granularity live in the URL, and data is loaded by the server component, so this
  * component holds only transient UI state (the open form). After a change it asks the server to re-render.
  */
-export function Workspace({ fields, radar, parentId, selectedId, granularity, today, detail }: Props) {
+export function Workspace({ fields, radar, parentId, selectedId, granularity, today, detail, chat }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [form, setForm] = useState<FormState>(null);
@@ -158,7 +159,9 @@ export function Workspace({ fields, radar, parentId, selectedId, granularity, to
         />
       </div>
 
-      <PlaceholderPanel className="xl:order-3" title={t("home.chat.title")} body={t("home.chat.body")} phase={6} />
+      <div className="xl:order-3">
+        <ChatPanel chat={chat} />
+      </div>
     </div>
   );
 }

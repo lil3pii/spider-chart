@@ -4,6 +4,9 @@ import {
   confidenceSchema,
   idSchema,
   isoDateTimeSchema,
+  localDateSchema,
+  paginatedSchema,
+  paginationQuerySchema,
   scoreSchema,
 } from "./common";
 import { memoryCategorySchema, aiWarningSchema, missingInformationSchema } from "./ai-turn";
@@ -52,6 +55,8 @@ export const proposalPreviewSchema = z.strictObject({
   fieldId: idSchema,
   fieldName: z.string(),
   activityKey: z.string(),
+  /** The day the activity belongs to (today unless the user referred to another day). */
+  localDate: localDateSchema,
   completion: completionSchema,
   partialRatio: partialRatioSchema.nullable(),
   expectation: expectationSchema,
@@ -114,3 +119,27 @@ export type SendMessageRequest = z.infer<typeof sendMessageRequestSchema>;
 export type SendMessageResponse = z.infer<typeof sendMessageResponseSchema>;
 export type ProposalPreview = z.infer<typeof proposalPreviewSchema>;
 export type MemoryItem = z.infer<typeof memoryItemSchema>;
+
+export const conversationListSchema = paginatedSchema(conversationSchema);
+
+/** A message; user messages also carry the analysis of that message (assistant messages carry null). */
+export const messageWithTurnSchema = messageSchema.extend({ turn: turnSummarySchema.nullable() });
+export const messageListSchema = paginatedSchema(messageWithTurnSchema);
+
+export const updateMemoryRequestSchema = z
+  .strictObject({
+    content: z.string().trim().min(1).max(500).optional(),
+    /** The only status change a user can make: accept a pending suggestion. */
+    status: z.literal("confirmed").optional(),
+  })
+  .refine((value) => Object.keys(value).length > 0, { error: "At least one property is required" });
+
+export const listMemoryQuerySchema = paginationQuerySchema.extend({
+  status: memoryStatusSchema.optional(),
+  category: memoryCategorySchema.optional(),
+});
+
+export const memoryListSchema = paginatedSchema(memoryItemSchema);
+
+export type MessageWithTurn = z.infer<typeof messageWithTurnSchema>;
+export type TurnSummary = z.infer<typeof turnSummarySchema>;

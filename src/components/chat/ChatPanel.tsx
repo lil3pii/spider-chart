@@ -1,0 +1,151 @@
+"use client";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useRef, useState, useTransition, type FormEvent } from "react";
+import type { MessageWithTurn, SendMessageResponse, TurnSummary } from "@/contracts/chat";
+import { Button } from "@/components/ui/Button";
+import { TextArea } from "@/components/ui/Field";
+import { FormMessage } from "@/components/ui/FormMessage";
+import { callApi, jsonInit } from "@/lib/client/api";
+import { t } from "@/lib/i18n/t";
+
+export type ChatState = {
+  ready: boolean;
+  providerLabel: string | null;
+  modelId: string | null;
+  conversationId: string | null;
+  messages: MessageWithTurn[];
+};
+
+const KNOWN_ERRORS = ["NO_PROVIDER", "KEY_INVALID", "invalid_key", "rate_limited", "timeout", "network_error", "model_unavailable", "provider_error", "bad_request"] as const;
+type KnownError = (typeof KNOWN_ERRORS)[number];
+
+function errorText(code: string | undefined, detail: string): string {
+  const key = [code, detail].find((c): c is KnownError => (KNOWN_ERRORS as readonly string[]).includes(c ?? ""));
+  return key ? t(`chat.error.${key}` as const) : t("chat.error.generic");
+}
+
+function assessmentText(p: TurnSummary["proposals"][number]): string {
+  const base = t(`completion.${p.completion}` as const);
+  return p.partialRatio === null ? base : `${base} ${t("completion.partialRatio", { value: p.partialRatio * 100 })}`;
+}
+
+function TurnDetails({ turn }: { turn: TurnSummary }) {
+  if (turn.validationStatus === "invalid") return <p className="mt-2 text-sm text-fg-muted">{t("chat.turn.invalid")}</p>;
+  return (
+    <div className="mt-2 space-y-2 rounded-md border border-line p-3 text-sm">
+      {turn.validationStatus === "repaired" ? <p className="text-fg-muted">{t("chat.turn.repaired")}</p> : null}
+      {turn.proposals.length > 0 ? (
+        <div className="space-y-2">
+          <p className="font-medium">{t("chat.turn.proposals")}</p>
+          <ul className="space-y-2">
+            {turn.proposals.map((p) => (
+              <li key={p.proposalId} className="rounded-md bg-surface-muted p-2">
+                <p className="font-medium">
+                  <span>{p.fieldName}</span>
+                  <span aria-hidden="true" className="mx-2">·</span>
+                  <span>{assessmentText(p)}</span>
+                </p>
+                <p>
+                  {p.previewScore !== null ? t("chat.turn.preview", { score: p.previewScore.toFixed(1) }) : t("chat.turn.noScore")}
+                  <span aria-hidden="true" className="mx-2">·</span>
+                  <span className="font-medium">{t("chat.turn.unconfirmed")}</span>
+                </p>
+                <p className="text-fg-muted">
+                  <span>{t("chat.turn.day", { date: p.localDate })}</span>
+                  <span aria-hidden="true" className="mx-2">·</span>
+                  <span>{t("chat.turn.expected", { value: t(`expectation.${p.expectation}` as const) })}</span>
+                </p>
+                <p>{p.reasoning}</p>
+                {p.evidence.map((quote) => <p key={quote} className="text-fg-muted">{t("chat.turn.evidence", { quote })}</p>)}
+              </li>
+            ))}
+          </ul>
+          <p className="text-fg-muted">{t("chat.turn.notConfirmed")}</p>
+        </div>
+      ) : null}
+      {turn.missingInformation.length > 0 ? (
+        <div>
+          <p className="font-medium">{t("chat.turn.questions")}</p>
+          <ul className="list-disc ps-5">{turn.missingInformation.map((q) => <li key={q.question}>{q.question}</li>)}</ul>
+        </div>
+      ) : null}
+      {turn.warnings.length > 0 ? (
+        <div>
+          <p className="font-medium">{t("chat.turn.warnings")}</p>
+          <ul className="list-disc ps-5 text-fg-muted">{turn.warnings.map((w) => <li key={w.message}>{w.message}</li>)}</ul>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+export function ChatPanel({ chat }: { chat: ChatState }) {
+  const router = useRouter();
+  const [, startTransition] = useTransition();
+  const [text, setText] = useState("");
+  const [state, setState] = useState<"idle" | "sending" | "error">("idle");
+  const [error, setError] = useState("");
+  // One id per logical message: a retry of the same text reuses it, so the server never records the message twice.
+  const idRef = useRef<string | null>(null);
+  const refresh = () => startTransition(() => router.refresh());
+
+  async function send(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!chat.ready || text.trim() === "") return;
+    idRef.current ??= crypto.randomUUID();
+    setState("sending");
+    const result = await callApi<SendMessageResponse>("/api/v1/chat/messages", jsonInit("POST", { clientMessageId: idRef.current, conversationId: chat.conversationId, content: text.trim() }));
+    if (!result.ok) {
+      setError(errorText(result.fieldErrors[0]?.code, result.detail));
+      setState("error");
+      return;
+    }
+    idRef.current = null;
+    setText("");
+    setState("idle");
+    refresh();
+  }
+
+  async function newConversation() {
+    const result = await callApi<unknown>("/api/v1/conversations", jsonInit("POST", {}));
+    if (result.ok) refresh();
+  }
+
+  return (
+    <section className="rounded-lg border border-line bg-surface p-4" aria-labelledby="chat-heading">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="chat-heading" className="text-lg font-semibold">{t("chat.title")}</h2>
+        {chat.conversationId ? <Button variant="secondary" onClick={newConversation}>{t("chat.new")}</Button> : null}
+      </div>
+      <p className="mt-1 text-fg-muted">{t("chat.intro")}</p>
+
+      {!chat.ready ? (
+        <div className="mt-3 space-y-2 rounded-md bg-surface-muted p-3">
+          <p>{t("chat.noProvider")}</p>
+          <Link href="/settings" className="inline-flex min-h-11 items-center text-primary underline">{t("chat.noProvider.link")}</Link>
+        </div>
+      ) : (
+        <p className="mt-1 text-sm text-fg-muted">{t("chat.using", { label: chat.providerLabel ?? "", model: chat.modelId ?? "" })}</p>
+      )}
+
+      <div role="log" aria-live="polite" className="mt-3 max-h-[28rem] space-y-3 overflow-y-auto">
+        {chat.messages.length === 0 ? <p className="text-fg-muted">{t("chat.empty")}</p> : null}
+        {chat.messages.map((m) => (
+          <div key={m.id} className={`rounded-md p-3 ${m.role === "user" ? "bg-surface-muted" : "border border-line"}`}>
+            <p className="text-sm font-medium text-fg-muted">{m.role === "user" ? t("chat.you") : t("chat.assistant")}</p>
+            <p className="whitespace-pre-wrap" dir="auto">{m.content}</p>
+            {m.turn ? <TurnDetails turn={m.turn} /> : null}
+          </div>
+        ))}
+      </div>
+
+      <form onSubmit={send} className="mt-3 space-y-2">
+        <TextArea id="chat-input" label={t("chat.input")} value={text} onChange={(e) => { idRef.current = null; setText(e.target.value); }} maxLength={4000} disabled={!chat.ready} dir="auto" />
+        {state === "error" ? <FormMessage kind="error">{error}</FormMessage> : null}
+        {state === "sending" ? <p role="status" className="text-fg-muted">{t("chat.sending")}</p> : null}
+        <Button type="submit" disabled={!chat.ready || state === "sending" || text.trim() === ""}>{t("chat.send")}</Button>
+      </form>
+    </section>
+  );
+}

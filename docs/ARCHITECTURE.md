@@ -176,3 +176,9 @@ the next 10×, not 100×.
 | Encryption envelope with `keyVersion` | Allows rotation later without a migration of meaning |
 | Auth library choice | Medium; hidden behind `lib/auth` |
 | Chart library | Easy; isolated in `components/chart` |
+
+## 9. Phase 6 notes (chat pipeline as built)
+
+Steps 1 to 7 of section 5.3 are implemented in `src/lib/services/chat.ts`, with one refinement of step 6: validated proposals are **not** written as `ScoreEntry` or `ActivityEvent` rows. They live in `AiTurn.result` (with their backend-computed preview scores) until the confirmation step of Phase 7 creates the real rows. This keeps unconfirmed data structurally separate from scores and avoids colliding with the "one live entry per activity and field" rule. Memory suggestions are written at once as `pending` items.
+
+Modules: `lib/ai/prompt.ts` (system prompt), `lib/ai/context.ts` (bounded context by breadth), `lib/ai/orchestrator.ts` (one call plus at most one repair), `lib/ai/proposals.ts` (ownership, dates, expectation, preview scores), `lib/scoring/plan.ts` (the assessment rules shared with manual logging).

@@ -1,7 +1,7 @@
 # Handoff
 
-Before `npm run verify`: (1) add APP_ENCRYPTION_KEY to .env.local, (2) run `npm run db:migrate` and name it provider_context_breadth (adds ProviderConnection.contextBreadth and regenerates the Prisma client). Without the migration, typecheck and the integration tests fail on the new column.
-Send back: first failing step's full output, `.local/spike-auth-report.json`.
-Likely failures: Prisma/TS typing in connections.ts and models.ts, react-hooks lint in ModelPicker, jsx-no-literals, route-handler param typing under `next build`, `bundle:scan` false positives.
-Optional: OPENROUTER_API_KEY (+ OPENROUTER_TEST_MODEL) enables the live adapter test.
-Next: Phase 6 (AI chat and memory) needs a green verify and one working connection with a chosen model.
+IMPORTANT first step (database): delete your local `prisma\migrations` folder before extracting this zip, which now ships the migrations. Then run `npm run db:reset` and `npm run db:status`. Then `npx prisma migrate dev` must say the schema is already in sync; if it wants to create a migration, send that SQL.
+Then `npm run verify`. Send back the first failing step in full and `.local/spike-auth-report.json`.
+Likely failures: baseline SQL drift (see above), Prisma `distinct` ordering in getChatState/trends, typing of Prisma inputs in chat.ts, react-hooks lint in ChatPanel/MemoryManager, jsx-no-literals.
+Optional live checks: OPENROUTER_API_KEY (+ OPENROUTER_TEST_MODEL) for the adapter test; then use the chat panel for one real round trip.
+Next: Phase 7 (confirm, reject, flag, correct proposals; snapshots from confirmed entries; fault injection) after verify is green.
