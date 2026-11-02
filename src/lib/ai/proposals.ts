@@ -54,6 +54,7 @@ export function buildProposals(input: { turn: AiTurnResultV1; fields: readonly P
       warnings.push({ code: "other", message: `${field.name}: only illness, injury or an emergency excuses a miss, so it is counted as a miss.` });
       outcome = planAssessment({ difficulty: field.difficulty, expectation, assessment: { ...assessment, completion: "missed" } });
     }
+    if (outcome.kind === "invalid") continue; // unreachable: a plain "missed" can never be invalid; narrows the type for the code below
     if (outcome.kind === "skip") {
       if (outcome.reason === "no_expectation") warnings.push({ code: "other", message: `${field.name}: nothing was expected that day, so a miss is not counted.` });
       if (outcome.reason === "planned_rest") warnings.push({ code: "other", message: `${field.name}: it was a planned rest day, so a miss is not counted.` });

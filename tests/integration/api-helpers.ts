@@ -4,7 +4,7 @@ type Handler = (request: Request, context: never) => Promise<Response>;
 type Module = Partial<Record<"GET" | "POST" | "PUT" | "PATCH" | "DELETE", Handler>>;
 
 export type Json = Record<string, unknown>;
-export type ApiResponse = { status: number; headers: Headers; body: { status: boolean; data: Json & { items: Json[]; total: number }; error: { type: string; errors?: { field: string; code: string }[] } | null } | null };
+export type ApiResponse = { status: number; headers: Headers; body: { status: boolean; data: Json & { items: Json[]; total: number }; error: { type: string; detail?: string; errors?: { field: string; code: string }[] } | null } | null };
 
 async function resolve(pathname: string): Promise<{ route: Module; id?: string }> {
   const parts = pathname.replace("/api/v1/", "").split("/");
