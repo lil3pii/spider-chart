@@ -3,13 +3,13 @@
 import { createHash } from "node:crypto";
 import { scheduleSchema } from "@/contracts/fields";
 import type { ActivityResult, ManualActivityRequest, ScoreEntry } from "@/contracts/scoring";
-import type { Prisma } from "@/generated/prisma/client";
 import { getDb } from "@/lib/db/client";
 import { deriveExpectation, type ExpectationField } from "@/lib/fields/expectation";
 import { HttpError } from "@/lib/http/errors";
-import { RULES_VERSION, planAssessment } from "@/lib/scoring";
+import { planAssessment } from "@/lib/scoring";
 import { dateOnly, localDateInZone } from "@/lib/time";
 import { toEntryDto } from "./entries";
+import { writeEntries } from "./entry-writer";
 import { rebuildFieldSnapshotsIn } from "./snapshots";
 
 type Skipped = ActivityResult["skipped"][number];
@@ -20,7 +20,7 @@ type Plan = {
   completion: "complete" | "partial" | "missed" | "excused";
   partialRatio: number | null;
   expectation: "scheduled" | "planned_rest" | "none";
-  excuseCategory: ManualActivityRequest["items"][number]["excuseCategory"] | null;
+  excuseCategory: NonNullable<ManualActivityRequest["items"][number]["excuseCategory"]> | null;
   status: "confirmed" | "excused";
   score: number | null;
   reasoning: string;
@@ -86,21 +86,12 @@ export async function logManualActivity(userId: string, input: ManualActivityReq
       create: { userId, localDate: day, occurredAt: new Date(), description: input.description, fingerprint, status: "confirmed", source: "manual" },
     });
 
-    const created = [];
-    for (const plan of plans) {
-      const live = await tx.scoreEntry.findFirst({ where: { activityEventId: event.id, fieldId: plan.fieldId, status: { notIn: ["rejected", "superseded"] } } });
-      if (live) await tx.scoreEntry.update({ where: { id: live.id }, data: { status: "superseded" } });
-      created.push(
-        await tx.scoreEntry.create({
-          data: {
-            userId, fieldId: plan.fieldId, activityEventId: event.id, localDate: day, completion: plan.completion,
-            partialRatio: plan.partialRatio, expectation: plan.expectation, excuseCategory: plan.excuseCategory,
-            difficultyApplied: plan.difficulty, computedScore: plan.score, rulesVersion: RULES_VERSION, status: plan.status,
-            reasoning: plan.reasoning, evidence: [input.description] as Prisma.InputJsonValue, confidence: 1, supersedesId: live?.id ?? null,
-          },
-        }),
-      );
-    }
+    const created = await writeEntries(tx, {
+      userId,
+      eventId: event.id,
+      localDate: day,
+      plans: plans.map((p) => ({ ...p, evidence: [input.description], confidence: 1 })),
+    });
 
     for (const fieldId of new Set(plans.map((p) => p.fieldId))) await rebuildFieldSnapshotsIn(tx, userId, fieldId);
     await tx.auditEvent.create({ data: { actorId: userId, action: "activity.logged", entityType: "ActivityEvent", entityId: event.id, metadata: { entries: created.length, skipped: skipped.length } } });

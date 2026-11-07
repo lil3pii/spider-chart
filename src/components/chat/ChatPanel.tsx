@@ -30,7 +30,10 @@ function assessmentText(p: TurnSummary["proposals"][number]): string {
   return p.partialRatio === null ? base : `${base} ${t("completion.partialRatio", { value: p.partialRatio * 100 })}`;
 }
 
-function TurnDetails({ turn }: { turn: TurnSummary }) {
+type Decide = (turnId: string, accepted: string[], rejected: string[]) => void;
+
+function TurnDetails({ turn, onDecide, busy }: { turn: TurnSummary; onDecide: Decide; busy: boolean }) {
+  const pending = turn.proposals.filter((p) => p.decision === "pending");
   if (turn.validationStatus === "invalid") return <p className="mt-2 text-sm text-fg-muted">{t("chat.turn.invalid")}</p>;
   return (
     <div className="mt-2 space-y-2 rounded-md border border-line p-3 text-sm">
@@ -58,10 +61,24 @@ function TurnDetails({ turn }: { turn: TurnSummary }) {
                 </p>
                 <p>{p.reasoning}</p>
                 {p.evidence.map((quote) => <p key={quote} className="text-fg-muted">{t("chat.turn.evidence", { quote })}</p>)}
+                {p.decision === "pending" ? (
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <Button disabled={busy} onClick={() => onDecide(turn.id, [p.proposalId], [])}>{t("chat.confirm.accept")}</Button>
+                    <Button variant="secondary" disabled={busy} onClick={() => onDecide(turn.id, [], [p.proposalId])}>{t("chat.confirm.reject")}</Button>
+                  </div>
+                ) : (
+                  <p className="mt-1 font-medium">{p.decision === "accepted" ? t("chat.decision.accepted") : t("chat.decision.rejected")}</p>
+                )}
               </li>
             ))}
           </ul>
-          <p className="text-fg-muted">{t("chat.turn.notConfirmed")}</p>
+          {pending.length > 1 ? (
+            <div className="flex flex-wrap gap-2">
+              <Button disabled={busy} onClick={() => onDecide(turn.id, pending.map((p) => p.proposalId), [])}>{t("chat.confirm.acceptAll")}</Button>
+              <Button variant="secondary" disabled={busy} onClick={() => onDecide(turn.id, [], pending.map((p) => p.proposalId))}>{t("chat.confirm.rejectAll")}</Button>
+            </div>
+          ) : null}
+          {pending.length > 0 ? <p className="text-fg-muted">{t("chat.turn.notConfirmed")}</p> : null}
         </div>
       ) : null}
       {turn.missingInformation.length > 0 ? (
@@ -89,6 +106,30 @@ export function ChatPanel({ chat }: { chat: ChatState }) {
   // One id per logical message: a retry of the same text reuses it, so the server never records the message twice.
   const idRef = useRef<string | null>(null);
   const refresh = () => startTransition(() => router.refresh());
+  const [deciding, setDeciding] = useState(false);
+  const [decisionNote, setDecisionNote] = useState<{ kind: "error" | "success"; lines: string[] } | null>(null);
+  const names = new Map(chat.messages.flatMap((m) => (m.turn ? m.turn.proposals.map((p) => [p.proposalId, p.fieldName] as const) : [])));
+
+  // Each click is its own decision, so it gets its own Idempotency-Key; the server also refuses to decide a proposal twice.
+  async function decide(turnId: string, accepted: string[], rejected: string[]) {
+    setDeciding(true);
+    setDecisionNote(null);
+    const result = await callApi<{ skipped: { proposalId: string; reason: "field_unavailable" | "no_expectation" | "planned_rest" | "not_excusable" | "unknown" }[] }>(
+      `/api/v1/ai-turns/${turnId}/confirm`,
+      { ...jsonInit("POST", { acceptedProposalIds: accepted, rejectedProposalIds: rejected }), headers: { "content-type": "application/json", "idempotency-key": crypto.randomUUID() } },
+    );
+    setDeciding(false);
+    if (!result.ok) {
+      const already = result.fieldErrors.some((e) => e.code === "ALREADY_DECIDED");
+      setDecisionNote({ kind: "error", lines: [already ? t("chat.confirm.conflict") : t("chat.confirm.error")] });
+      if (already) refresh();
+      return;
+    }
+    if (result.data.skipped.length > 0) {
+      setDecisionNote({ kind: "success", lines: result.data.skipped.map((s) => t(`chat.confirm.skipped.${s.reason}` as const, { name: names.get(s.proposalId) ?? "" })) });
+    }
+    refresh();
+  }
 
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -135,10 +176,17 @@ export function ChatPanel({ chat }: { chat: ChatState }) {
           <div key={m.id} className={`rounded-md p-3 ${m.role === "user" ? "bg-surface-muted" : "border border-line"}`}>
             <p className="text-sm font-medium text-fg-muted">{m.role === "user" ? t("chat.you") : t("chat.assistant")}</p>
             <p className="whitespace-pre-wrap" dir="auto">{m.content}</p>
-            {m.turn ? <TurnDetails turn={m.turn} /> : null}
+            {m.turn ? <TurnDetails turn={m.turn} onDecide={decide} busy={deciding} /> : null}
           </div>
         ))}
       </div>
+
+      {decisionNote ? (
+        <div className="mt-2 space-y-1" role={decisionNote.kind === "error" ? "alert" : "status"}>
+          {decisionNote.kind === "success" ? <p className="font-medium">{t("chat.confirm.skippedTitle")}</p> : null}
+          {decisionNote.lines.map((line) => <p key={line} className={decisionNote.kind === "error" ? "font-medium text-danger" : "text-fg-muted"}>{line}</p>)}
+        </div>
+      ) : null}
 
       <form onSubmit={send} className="mt-3 space-y-2">
         <TextArea id="chat-input" label={t("chat.input")} value={text} onChange={(e) => { idRef.current = null; setText(e.target.value); }} maxLength={4000} disabled={!chat.ready} dir="auto" />

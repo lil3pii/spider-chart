@@ -1,10 +1,9 @@
 // The chat pipeline (docs/ARCHITECTURE.md section 5.3, steps 1-7). The model's output reaches the database only through
 // schema validation, an ownership check of every id, and backend scoring code. Confirmation is Phase 7: until then
 // proposals live in AiTurn.result and never create ScoreEntry rows.
-import { z } from "zod";
-import { AI_TURN_SCHEMA_VERSION, aiWarningSchema, missingInformationSchema } from "@/contracts/ai-turn";
-import { idSchema, type Paginated } from "@/contracts/common";
-import { proposalPreviewSchema, type conversationSchema, type MessageWithTurn, type SendMessageRequest, type SendMessageResponse, type TurnSummary } from "@/contracts/chat";
+import { AI_TURN_SCHEMA_VERSION } from "@/contracts/ai-turn";
+import type { Paginated } from "@/contracts/common";
+import type { conversationSchema, MessageWithTurn, SendMessageRequest, SendMessageResponse, TurnSummary } from "@/contracts/chat";
 import { scheduleSchema } from "@/contracts/fields";
 import type { Message as MessageRow, ProviderConnection, AiTurn as AiTurnRow, Prisma } from "@/generated/prisma/client";
 import { getAdapter, isProviderSupported } from "@/lib/ai/adapters/registry";
@@ -21,24 +20,11 @@ import { addDays } from "@/lib/scoring";
 import { localDateInZone } from "@/lib/time";
 import { getDecryptedKey } from "./connections";
 import { adapterErrorToHttp } from "./provider-errors";
+import { storedTurnSchema, type StoredTurn } from "./stored-turn";
 
 export const FALLBACK_REPLY = "I could not understand that well enough to record anything. Please try rephrasing it.";
 const HISTORY_MESSAGES = 12;
 const HISTORY_CHARS = 6000;
-
-/** What is stored in AiTurn.result: the validated turn plus everything the UI needs to show it again. */
-const storedTurnSchema = z.object({
-  v: z.literal(1),
-  proposals: z.array(proposalPreviewSchema),
-  missingInformation: z.array(missingInformationSchema),
-  warnings: z.array(aiWarningSchema),
-  replyMessageId: idSchema.nullable(),
-  turn: z.unknown(),
-  promptVersion: z.string(),
-  contextChars: z.number(),
-  contextTruncated: z.boolean(),
-});
-type StoredTurn = z.infer<typeof storedTurnSchema>;
 
 function toMessageDto(row: MessageRow) {
   return { id: row.id, conversationId: row.conversationId, role: row.role, content: row.content, status: row.status, createdAt: row.createdAt.toISOString() };

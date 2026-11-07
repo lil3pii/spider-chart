@@ -4,6 +4,7 @@ import type { RadarAxis, ScoreEntry } from "@/contracts/scoring";
 import type { Granularity } from "@/lib/scoring";
 import { difficultyCeiling } from "@/lib/scoring";
 import { TrendChart } from "@/components/chart/TrendChart";
+import { EntryActions } from "@/components/fields/EntryActions";
 import { ManualLogForm } from "@/components/fields/ManualLogForm";
 import { NotesSection } from "@/components/fields/NotesSection";
 import type { DetailData } from "@/components/workspace/types";
@@ -144,10 +145,10 @@ export function FieldDetailPanel({ detail, fields, axis, today, onGranularity, o
         <h3 id="entries-heading" className="text-base font-semibold">{t("entries.title")}</h3>
         {detail.entries.length === 0 ? <p className="text-fg-muted">{t("entries.empty")}</p> : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[34rem] text-sm">
+            <table className="w-full min-w-[44rem] text-sm">
               <thead>
                 <tr className="text-fg-muted">
-                  {(["date", "assessment", "score", "expected", "status", "reason"] as const).map((col) => (
+                  {(["date", "assessment", "score", "expected", "status", "reason", "actions"] as const).map((col) => (
                     <th key={col} scope="col" className="py-1 pe-2 text-start font-medium">{t(`entries.col.${col}` as const)}</th>
                   ))}
                 </tr>
@@ -160,7 +161,8 @@ export function FieldDetailPanel({ detail, fields, axis, today, onGranularity, o
                     <td className="py-1 pe-2">{entryScoreText(entry)}</td>
                     <td className="py-1 pe-2">{t(`expectation.${entry.expectation}` as const)}</td>
                     <td className="py-1 pe-2">{t(`status.${entry.status}` as const)}</td>
-                    <td className="py-1 text-fg-muted">{entry.reasoning}</td>
+                    <td className="py-1 pe-2 text-fg-muted">{entry.reasoning}</td>
+                    <td className="py-1"><EntryActions entry={entry} onChanged={onChanged} /></td>
                   </tr>
                 ))}
               </tbody>

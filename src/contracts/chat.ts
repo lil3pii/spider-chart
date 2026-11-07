@@ -12,6 +12,7 @@ import {
 import { memoryCategorySchema, aiWarningSchema, missingInformationSchema } from "./ai-turn";
 import {
   completionSchema,
+  excuseCategorySchema,
   expectationSchema,
   partialRatioSchema,
   scoreEntrySchema,
@@ -59,11 +60,15 @@ export const proposalPreviewSchema = z.strictObject({
   localDate: localDateSchema,
   completion: completionSchema,
   partialRatio: partialRatioSchema.nullable(),
+  /** Kept so the assessment can be re-planned with the field's current settings when the user confirms. */
+  excuseCategory: excuseCategorySchema.nullable(),
   expectation: expectationSchema,
   previewScore: scoreSchema.nullable(),
   reasoning: z.string(),
   evidence: z.array(z.string()),
   confidence: confidenceSchema,
+  /** pending until the user confirms or rejects it; a decided proposal can never be decided again. */
+  decision: z.enum(["pending", "accepted", "rejected"]).default("pending"),
 });
 
 export const turnSummarySchema = z.strictObject({
@@ -83,15 +88,21 @@ export const sendMessageResponseSchema = z.strictObject({
   replayed: z.boolean(),
 });
 
-export const confirmTurnRequestSchema = z.strictObject({
-  acceptedProposalIds: z.array(idSchema).max(50),
-  rejectedProposalIds: z.array(idSchema).max(50),
-  acceptedMemoryCandidateIndexes: z.array(z.number().int().min(0).max(9)).max(10),
-});
+export const confirmTurnRequestSchema = z
+  .strictObject({
+    acceptedProposalIds: z.array(idSchema).max(50),
+    rejectedProposalIds: z.array(idSchema).max(50),
+  })
+  .refine((v) => v.acceptedProposalIds.length + v.rejectedProposalIds.length > 0, { error: "Decide at least one proposal", path: ["acceptedProposalIds"] })
+  .refine((v) => !v.acceptedProposalIds.some((id) => v.rejectedProposalIds.includes(id)), { error: "A proposal cannot be both accepted and rejected", path: ["rejectedProposalIds"] });
+
+export const confirmSkipReasonSchema = z.enum(["field_unavailable", "no_expectation", "planned_rest", "not_excusable", "unknown"]);
 
 export const confirmTurnResponseSchema = z.strictObject({
   entries: z.array(scoreEntrySchema),
   affectedFieldIds: z.array(idSchema),
+  /** Accepted proposals that could not be recorded now (for example the schedule changed since the proposal). */
+  skipped: z.array(z.strictObject({ proposalId: idSchema, reason: confirmSkipReasonSchema })),
 });
 
 // ---- Memory ------------------------------------------------------------------------------------

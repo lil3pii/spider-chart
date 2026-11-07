@@ -220,3 +220,19 @@ export type RadarAxis = z.infer<typeof radarAxisSchema>;
 export type RadarResponse = z.infer<typeof radarResponseSchema>;
 export type TrendResponse = z.infer<typeof trendResponseSchema>;
 export type ManualActivityRequest = z.infer<typeof manualActivityRequestSchema>;
+export type CorrectScoreRequest = z.infer<typeof correctScoreRequestSchema>;
+
+// ---- Trace: why a score is what it is (REQ-DB-02) ---------------------------------------------------
+export const scoreTraceSchema = z.strictObject({
+  entry: scoreEntrySchema,
+  /** The score recomputed from the stored row alone (assessment, difficulty used, rules version). */
+  recomputedScore: scoreSchema.nullable(),
+  scoreMatches: z.boolean(),
+  activity: z.strictObject({ id: idSchema, description: z.string(), source: z.enum(["ai", "manual"]), localDate: localDateSchema }),
+  /** The chat message the activity came from; null for manual entries or a deleted conversation. */
+  message: z.strictObject({ id: idSchema, content: z.string(), createdAt: isoDateTimeSchema }).nullable(),
+  /** Earlier versions of this entry, newest first. */
+  supersedes: z.array(idSchema),
+});
+
+export type ScoreTrace = z.infer<typeof scoreTraceSchema>;

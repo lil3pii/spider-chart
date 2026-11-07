@@ -64,8 +64,8 @@ export function buildProposals(input: { turn: AiTurnResultV1; fields: readonly P
     keptScores.push(p);
     proposals.push({
       proposalId: newId(), fieldId: field.id, fieldName: field.name, activityKey: p.activityKey, localDate,
-      completion: outcome.completion, partialRatio: outcome.partialRatio as ProposalPreview["partialRatio"], expectation,
-      previewScore: outcome.score, reasoning: p.reasoning, evidence: p.evidence, confidence: p.confidence,
+      completion: outcome.completion, partialRatio: outcome.partialRatio as ProposalPreview["partialRatio"], excuseCategory: p.excuseCategory ?? null, expectation,
+      previewScore: outcome.score, reasoning: p.reasoning, evidence: p.evidence, confidence: p.confidence, decision: "pending",
     });
   }
 
