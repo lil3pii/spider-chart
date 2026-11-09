@@ -124,3 +124,7 @@ Delivered: OpenRouter adapter, key encryption and rotation, connection managemen
 ## Status note: Phase 6 (2026-10-20)
 
 Delivered: chat orchestration with the `AiTurnResultV1` contract and one repair, bounded context by breadth, idempotent message pipeline with retry, proposals with backend preview scores, memory (API, UI, pending suggestions), conversations API, chat panel, usage records per call. Not delivered in this phase by design: confirming proposals (Phase 7). Open against the criteria: a real round trip through a provider has not been run.
+
+## Status note: Phase 7 (2026-10-23)
+
+Delivered: confirmation of AI proposals (atomic, locked, idempotent), real `ActivityEvent` and `ScoreEntry` rows from them, correction, rejection, flagging and tracing of scores, shared entry writer, accept/reject UI in the chat and review actions in the entries table. Not run yet: the integration tests that prove atomicity and reconstruction need your database. Open from Phase 6: one real round trip with a real model.

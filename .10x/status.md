@@ -1,5 +1,5 @@
 # Project status
 
-Phases 0-5: owner's last full run (2026-10-20): docs, tokens, secrets, lint (1 warning, fixed), typecheck all green; 214 tests passed, 6 failed because the database had no constraints (migrations were not shipped; fixed by committing prisma/migrations).
-Phase 6: implemented. Pure logic executed here (137 pure tests in total, mutation-checked); chat, memory, orchestrator and integration tests unrun. No real model round trip yet. REQ-PRV-01 still partial (one adapter).
-Open: auth spike report (R-05), second adapter, browser layout checks, migrations baseline never executed against PostgreSQL by me (D-52).
+Phases 0-5: verified by the owner. Phase 6: owner's last run (2026-10-23): migrations reset fine, lint and secrets green, typecheck 4 errors (fixed here), test and build not reached.
+Phase 7: implemented (atomic confirmation, score review, trace). 137 pure tests re-run here; 19 new integration tests (fault injection, concurrency, reconstruction) written, not run. No real model round trip yet. REQ-PRV-01 partial (one adapter).
+Environment note: the build sandbox was reset once; work is committed to git inside the delivered zip after every step.

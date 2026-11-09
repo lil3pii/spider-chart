@@ -87,9 +87,10 @@ service → envelope helper) is applied to route handlers.
 | POST | `/api/v1/chat/messages` | 6 | `sendMessageRequestSchema` | `sendMessageResponseSchema` | 201 | `clientMessageId` idempotent: an analysed message replays with 200; a message whose analysis failed is re-analysed on retry. 409 `NO_PROVIDER` / `KEY_INVALID` when AI is not usable. 20 per minute per user |
 | GET, POST | `/api/v1/memory` | 6 | `listMemoryQuerySchema` / `memoryItemInputSchema` | `memoryListSchema` / `memoryItemSchema` | 200/201 | User-written items are confirmed; filters `status`, `category`; at most 200 items |
 | PATCH, DELETE | `/api/v1/memory/{id}` | 6 | `updateMemoryRequestSchema` | `memoryItemSchema` | 200/204 | The only status change is `pending` to `confirmed` (source becomes `user_confirmed`) |
-| POST | `/api/v1/ai-turns/{id}/confirm` | 7 | `confirmTurnRequestSchema` | `confirmTurnResponseSchema` | 200 | `Idempotency-Key`; single transaction |
-| PATCH | `/api/v1/scores/{id}` | 7 | `correctScoreRequestSchema` | `scoreEntrySchema` | 200 | Supersedes, never mutates |
-| POST | `/api/v1/scores/{id}/reject` and `/flag` | 7 | `scoreActionRequestSchema` | `scoreEntrySchema` | 200 | |
+| POST | `/api/v1/ai-turns/{id}/confirm` | 7 | `confirmTurnRequestSchema` | `confirmTurnResponseSchema` | 200 | `Idempotency-Key` required. One transaction with a row lock. A proposal that is not pending returns 409 `ALREADY_DECIDED`; accepted proposals that can no longer be recorded come back in `skipped` |
+| PATCH | `/api/v1/scores/{id}` | 7 | `correctScoreRequestSchema` | `scoreEntrySchema` | 200 | Supersedes the old entry, never mutates it; the same rules apply (`NO_EXPECTATION`, `PLANNED_REST`, `NOT_EXCUSABLE`); a reason is required |
+| POST | `/api/v1/scores/{id}/reject` and `/flag` | 7 | `scoreActionRequestSchema` | `scoreEntrySchema` | 200 | Rejected and flagged entries stay in the history but stop counting; only a confirmed score can be flagged |
+| GET | `/api/v1/scores/{id}/trace` | 7 | — | `scoreTraceSchema` | 200 | Message, activity and earlier versions of a score, plus its recomputation from the stored row |
 | GET | `/api/v1/usage/summary`, `/api/v1/usage/records` | 9 | `usageQuerySchema` | `usageSummarySchema` / paginated `usageRecordSchema` | 200 | Provider, model, range filters |
 
 ## 4. Rate limits (initial values, tuned in Phase 10)

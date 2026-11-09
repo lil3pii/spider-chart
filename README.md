@@ -103,6 +103,9 @@ Target structure (full tree in [ARCHITECTURE.md §5.2](docs/ARCHITECTURE.md)). C
 | `src/lib/services/{chat,memory}.ts`, `src/app/api/v1/{chat,conversations,memory}/**` | Chat pipeline, conversations, memory API | implemented-unverified |
 | `src/components/{chat,memory}/*`, `src/app/memory/page.tsx` | Chat panel and memory page | implemented-unverified |
 | `tests/unit/{orchestrator,ai-pure,plan}.test.ts`, `tests/integration/{chat-api,memory-api}.test.ts` | Phase 6 tests | pure ones run here; the rest written, not run |
+| `src/lib/services/{confirm,scores,entry-writer,stored-turn}.ts`, `src/app/api/v1/{ai-turns,scores}/**` | Atomic confirmation, score review (correct, reject, flag, trace), shared entry writer | implemented-unverified |
+| `src/components/fields/EntryActions.tsx`, chat accept/reject in `ChatPanel.tsx` | Review UI | implemented-unverified |
+| `tests/integration/{confirm-api,scores-api,ai-fixtures}` | Phase 7 tests incl. fault injection and concurrency | written, not run |
 | `.10x/` | Role decision logs and handoff state | complete |
 
 ## 7. AI provider integration
@@ -219,7 +222,8 @@ Vocabulary: not implemented, in progress, complete, affected by bug, implemented
 | Phase 4: detail panel, subchart navigation with breadcrumb, weighted-contribution breakdown, trend chart (day/week/month), manual logging, entries list, settings history, notes | implemented-unverified: written against the real schema; pure logic (aggregation, expectation, chart geometry) executed here, everything else not run. Entries list shows the latest 20 only |
 | Phase 5: OpenRouter adapter, key encryption and rotation, connection management (add, test, rename, replace, delete), model registry, default model with switch notice | implemented-unverified: crypto and adapter logic executed here (33 tests); API, UI and integration tests not run; no real OpenRouter request has been made; the second official adapter is missing (REQ-PRV-01 partial) |
 | Phase 6: AI chat (proposals with backend preview scores, one repair, idempotent send and retry), bounded context by breadth, memory with pending suggestions, conversations API, usage record per call | implemented-unverified: 25 pure tests executed here (mutation-checked); services, routes, UI and integration tests not run; **no real round trip with a real model has been made** |
-| Confirming AI proposals (Phase 7), usage dashboard, theme and motion | not implemented |
+| Phase 7: confirm or reject AI proposals (atomic, idempotent), real activities and scores from them, correct, reject, flag and trace scores, trends rebuilt consistently | implemented-unverified: 137 pure tests re-run here; services, routes, UI and the 19 new integration tests (fault injection, concurrency, reconstruction) have not been run |
+| Usage dashboard, theme and motion, security hardening | not implemented |
 
 ## 20. Known bugs and decisions
 

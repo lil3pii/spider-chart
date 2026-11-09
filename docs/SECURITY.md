@@ -152,3 +152,13 @@ New residual risks: **R-07** the rate limiter is per process and resets on resta
 | Provider receives personal data | Only what the user's context breadth allows; only confirmed memory | `chat-api.test.ts` (narrowest setting sends no profile or memory) |
 
 New residual risks: **R-09** whatever the chosen breadth includes (field names, goals, confirmed memory, recent entries) is sent to the third-party provider; the user sees the notice when switching (Master Prompt section 12). **R-10** a model could still write misleading free text in `reply`, `reasoning` or `warnings`; these are displayed as plain text, never as HTML, and never trusted for scoring.
+
+## 11. Implementation status (Phase 7, 2026-10-23)
+
+| Concern | Control | Verified by |
+|---------|---------|-------------|
+| Partial writes (REQ-ERR-01) | Confirmation and every review action run in one transaction; the analysis row is locked first | `confirm-api.test.ts` fault injection: a failure after the entries were written leaves no event, entry, snapshot or audit row, and the same decision succeeds on retry |
+| Double confirmation (T14) | Row lock plus the decision state; `Idempotency-Key` replay | `confirm-api.test.ts` (simultaneous confirmations: exactly one 200 and one 409; replay returns the stored response) |
+| Model-controlled scores (T4, T5) | Scores are computed again from the stored assessment at confirmation | `confirm-api.test.ts` (difficulty changed after the proposal changes the recorded score) |
+| Tenant isolation | Every confirmation and review lookup is `(id, userId)` | `confirm-api.test.ts`, `scores-api.test.ts` (404 on every route for another user) |
+| Accountability | Audit events for every decision and review | `confirm-api.test.ts`, `scores-api.test.ts` |

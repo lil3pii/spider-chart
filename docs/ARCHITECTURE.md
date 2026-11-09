@@ -182,3 +182,10 @@ the next 10×, not 100×.
 Steps 1 to 7 of section 5.3 are implemented in `src/lib/services/chat.ts`, with one refinement of step 6: validated proposals are **not** written as `ScoreEntry` or `ActivityEvent` rows. They live in `AiTurn.result` (with their backend-computed preview scores) until the confirmation step of Phase 7 creates the real rows. This keeps unconfirmed data structurally separate from scores and avoids colliding with the "one live entry per activity and field" rule. Memory suggestions are written at once as `pending` items.
 
 Modules: `lib/ai/prompt.ts` (system prompt), `lib/ai/context.ts` (bounded context by breadth), `lib/ai/orchestrator.ts` (one call plus at most one repair), `lib/ai/proposals.ts` (ownership, dates, expectation, preview scores), `lib/scoring/plan.ts` (the assessment rules shared with manual logging).
+
+## 10. Phase 7 notes (confirmation as built)
+
+`confirmTurn` (`src/lib/services/confirm.ts`) is the only step that turns AI proposals into scores. It runs in one transaction that first locks the `AiTurn` row, so two confirmations can never interleave:
+1. lock the analysis; 2. verify every decided proposal exists and is still pending; 3. re-plan each accepted proposal with the field's **current** difficulty and schedule; 4. create or merge one `ActivityEvent` per activity and day (fingerprint `ai:<activityKey>`); 5. write the `ScoreEntry` rows through the shared `writeEntries` (superseding earlier live entries); 6. rebuild the affected fields' snapshots; 7. mark proposals accepted or rejected and write an audit event. Parent rollups are derived on read, so no ancestor rows are written.
+
+All score writers (manual logging, confirmation, correction) go through `src/lib/services/entry-writer.ts`.

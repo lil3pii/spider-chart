@@ -245,3 +245,10 @@ The model's output is an assessment per field. For each one the backend derives 
 - `excused` with a reason that cannot excuse (fatigue, other, none) is treated as a plain miss, with a note, instead of an error.
 - A miss that would be skipped (nothing expected, rest day) produces a note explaining why, not a proposal.
 - Every proposal is `requiresConfirmation: true` (policy `ask_always`); the model cannot lower it. Preview scores are for display; nothing is recorded until confirmation (Phase 7).
+
+## 14. Confirmation, review and reconstruction (Phase 7)
+
+- **Confirmation re-plans.** A proposal's preview score is for display. On acceptance the backend plans the assessment again with the field's current difficulty and the schedule as it is now (section 12 rules). If the result is a skip (nothing expected any more, rest day) or the field was archived, nothing is recorded and the proposal is reported as skipped.
+- **Review.** A correction supersedes the entry and is planned with the same rules and the field's current difficulty (stored on the new entry as `difficultyApplied`); a correction to `unknown` is refused (reject the score instead). Reject and flag change only the status. Flagged and rejected entries do not feed snapshots (R11).
+- **Trend consistency.** After any change the field's snapshots are rebuilt from the confirmed entries from the first observation (the 1.5 cap is path dependent), in the same transaction. Tested against a clean `buildTrendSnapshots` recomputation.
+- **Reconstruction (REQ-DB-02).** Every stored score equals `scoreFromAssessment(difficultyApplied, completion, partialRatio)`; `GET /scores/{id}/trace` returns the recomputation, the activity, the originating chat message and the chain of earlier versions. A later change of difficulty never rewrites a recorded score.

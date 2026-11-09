@@ -51,7 +51,7 @@
 | L-08 | No automatic long-term memory summarization; older messages simply fall out of the history window | The assistant forgets older conversation unless the user saves memory items | Later phase |
 | L-09 | The chat panel shows the latest conversation only (no conversation list UI) | Older conversations are reachable through the API only | Later phase |
 | L-10 | The invalid-output fallback reply is English whatever the profile language | A Persian user sees one English sentence in that rare case | Localize with the UI later |
-| L-11 | `notesSuggestions` from the model are stored in the turn but not shown or saved | Suggested notes are not offered to the user yet | Phase 7 confirmation step |
+| L-11 | `notesSuggestions` from the model are stored in the turn but not shown or saved | Suggested notes are not offered to the user yet | A later phase (not part of Phase 7) |
 | L-07 | The rate limiter is in memory: per process, reset on restart, not shared between instances | Limits can be exceeded across instances or after a restart | Shared store before scaling out (R-07) |
 | L-05 | No component-level tests for React components (no jsdom or Testing Library installed) | Chart states are verified through pure geometry tests and manual checks only | Add in Phase 8 |
 
@@ -102,3 +102,9 @@
 | D-58 | Retrying a `clientMessageId` whose analysis did not complete re-analyses it; an analysed one is replayed | Makes provider failures recoverable without duplicates |
 | D-59 | A usage record is written per provider call including failed ones and the repair call | REQ-AIC-03 (extra requests are visible) and REQ-USE-01 |
 | D-60 | The invalid-output fallback reply is a fixed English sentence | Nothing trustworthy to translate; see L-10 |
+| D-61 | A proposal that cannot be recorded at confirmation is stored as `rejected` and returned in `skipped` | A decided state must be final; the user is told why (REQ-ERR-01) |
+| D-62 | Confirmation re-plans with current field settings instead of trusting the preview | The preview can be stale after a difficulty or schedule change |
+| D-63 | AI activities merge by fingerprint `ai:<activityKey>` and day, so a re-report supersedes instead of duplicating | Same idea as manual logging; limitation: a model reusing one generic key for two distinct sessions in a day would merge them |
+| D-64 | Flagged scores stop counting until corrected or rejected; there is no separate "unflag" | Keeps the status model small (R10, R11) |
+| D-65 | The request contract no longer carries memory-candidate decisions | Memory suggestions are decided on the memory page (D-55) |
+| D-66 | Fault injection uses `vi.mock` of the snapshot module with a one-shot flag rather than `vi.spyOn` on a module namespace | `spyOn` on ESM exports is not reliable across Vitest versions |

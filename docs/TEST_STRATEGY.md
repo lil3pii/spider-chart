@@ -66,3 +66,9 @@ Regression rule: each stage report names the previously passing suites that were
 - Needs zod (written for your machine): `orchestrator.test.ts` (one repair at most, strict schema rejects smuggled numbers, call records), `provider-contract.test.ts`.
 - Needs the database and a fake provider that records every request: `chat-api.test.ts` (25 cases: no provider, backend-computed previews, key and prompt separation, injection, idempotent replay and retry, repair and fallback, ownership of ids, derived expectation, dates, memory suggestions, breadth, size budget, history, rate limit, isolation, conversation deletion, provider switch keeps data, rejected key) and `memory-api.test.ts` (5).
 - Not covered: a real round trip with a real model (needs your key), and component tests of `ChatPanel` and `MemoryManager`.
+
+## 8. Phase 7 additions
+
+- Pure parts reused: `plan.test.ts`, `ai-pure.test.ts` (proposals now carry `excuseCategory` and `decision`).
+- Needs the database: `confirm-api.test.ts` (10 cases: recording with app-computed scores, reject and double decision, validation and isolation, idempotent replay, simultaneous confirmations, current-difficulty re-planning, skipped proposals, fault injection, merge of a re-reported activity, invalid analysis, conversation deletion) and `scores-api.test.ts` (9 cases: correction, rules on correction, non-live entries, reject, flag, trend equals a clean recomputation, isolation, trace, reconstruction of every row).
+- Gap: the accept/reject buttons and the review actions have no component or browser test yet.

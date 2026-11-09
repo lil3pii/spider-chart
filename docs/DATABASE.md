@@ -117,3 +117,10 @@ The `prisma/sql/constraints.sql` file and the `db:constraints` / `db:migrate:ini
 - `ApiUsageRecord` gets one row per provider call (`conversation`, plus `repair` when needed), including failed calls; `costBasis` is `actual` only when the provider reported a cost.
 - `MemoryItem` rows suggested by the model are `ai_suggested` / `pending`. Only `confirmed` items are ever put into a prompt.
 - No schema change in Phase 6.
+
+## 11. Phase 7 usage
+
+- Confirmed AI proposals create `ActivityEvent` (`source = ai`, `messageId` set, fingerprint `sha256(user | day | "ai:" + activityKey)`) and `ScoreEntry` rows; no schema change.
+- `AiTurn.result.proposals[].decision` moves from `pending` to `accepted` or `rejected` exactly once. A proposal that could not be recorded at confirmation (field archived, nothing expected any more) is stored as `rejected` and reported in the response.
+- `ScoreEntry` status use: `confirmed` and `excused` count (excused has no score and stays out of the trend); `flagged`, `rejected`, `superseded` do not. A correction creates a new entry with `supersedesId` set and marks the old one `superseded`; a rejected or flagged entry is never edited.
+- `AuditEvent` actions written: `turn.confirmed`, `score.corrected`, `score.rejected`, `score.flagged`.

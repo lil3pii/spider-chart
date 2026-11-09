@@ -91,3 +91,18 @@
 - UI: chat panel in the workspace (proposals clearly marked unconfirmed, questions, notes, provider and error states), memory page, nav link.
 - Tests: 25 pure tests run here (mutation-checked); orchestrator, chat and memory tests written for your machine.
 - Dependencies added: none. No schema change.
+
+## Phase 6 typecheck fixes (2026-10-23)
+
+- Owner's `tsc` reported 4 errors: `outcome` was no longer narrowed to an entry after it was re-planned in `proposals.ts` (the invalid case is now closed explicitly), and the test helper's error type lacked `detail`.
+- `scan-secrets` now treats git-ignored local env files (such as `.env.local`) as fine and does not scan them; it fails if they are not ignored. Verified in three cases.
+- Environment note: the build sandbox was reset between sessions and everything not delivered in the last zip was lost. Phase 7 and these fixes were rebuilt from that zip and committed immediately.
+
+## Phase 7 — Scoring engine and activity logging (2026-10-23) [implemented-unverified except pure logic]
+
+- Confirmation of AI proposals in one locked transaction, re-planned with current settings, with skip reporting and idempotent replay.
+- Score review: correct (supersede), reject, flag, trace; trends rebuilt in the same transaction.
+- `entry-writer` shared by manual logging, confirmation and correction (manual logging behavior unchanged); `stored-turn` module; contract changes (`decision`, `excuseCategory` on proposals, confirmation request and response, `scoreTraceSchema`).
+- UI: accept and reject per proposal and for all, skip notes; flag, correct and reject on each recorded score.
+- Tests: `confirm-api` and `scores-api` written for your machine (including fault injection and concurrency); 137 pure tests re-run here.
+- Dependencies added: none. No schema change.
