@@ -55,10 +55,14 @@ const headings = [
 ];
 for (const h of headings) if (!new RegExp(`^## .*${h}`, "mi").test(readme)) fail(`README missing section: ${h}`);
 
+// 3. Links between the documents resolve ----------------------------------------------------------
+// Generated and runtime directories are excluded from every walk below (same policy as scan-secrets).
+const skipDir = (name) => name === "node_modules" || name === ".git" || name === ".next" || name === ".zwork" || name === ".local";
+
 const mdFiles = [];
 (function walk(dir) {
   for (const name of readdirSync(join(root, dir || "."))) {
-    if (name === "node_modules" || name === ".git") continue;
+    if (skipDir(name)) continue;
     const rel = join(dir, name).split("\\").join("/");
     if (statSync(join(root, rel)).isDirectory()) walk(rel); else mdFiles.push(rel);
   }
@@ -85,7 +89,7 @@ const textExt = /\.(md|ts|tsx|mjs|js|json|py|yml|yaml|css|txt|example)$/;
 const arabic = /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/;
 (function scan(dir) {
   for (const name of readdirSync(join(root, dir || "."))) {
-    if (name === "node_modules" || name === ".git") continue;
+    if (skipDir(name)) continue;
     const rel = join(dir, name).split("\\").join("/");
     if (statSync(join(root, rel)).isDirectory()) { scan(rel); continue; }
     if (textExt.test(name) && arabic.test(read(rel))) fail(`${rel}: contains Arabic-script text (English-only policy)`);

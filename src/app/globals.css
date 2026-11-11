@@ -42,11 +42,5 @@ body {
   outline-offset: 2px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-}
+/* Reduced motion lives in tokens.css now (Phase 8): it covers the OS preference and the
+   UserSettings.reducedMotion overrides ("system" | "on" | "off") in one place. */

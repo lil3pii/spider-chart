@@ -25,6 +25,7 @@
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio",
     "bundle:scan": "node scripts/scan-bundle.mjs",
+    "responsive:check": "node scripts/responsive-check.mjs",
     "db:reset": "prisma migrate reset --force",
     "db:deploy": "prisma migrate deploy",
     "db:status": "prisma migrate status"
@@ -47,6 +48,7 @@
     "dotenv": "^16.4.5",
     "eslint": "^9.0.0",
     "eslint-config-next": "^16.0.0",
+    "playwright": "^1.65.0",
     "prisma": "^7.0.0",
     "tailwindcss": "^4.1.0",
     "tsx": "^4.19.0",

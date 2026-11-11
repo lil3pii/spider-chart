@@ -7,6 +7,7 @@ import { isUniqueViolation } from "@/lib/db/errors";
 import { paletteColor } from "@/lib/fields/palette";
 import { applyMoves, descendantIds, type Move } from "@/lib/fields/tree";
 import { HttpError } from "@/lib/http/errors";
+import { isAccessibleOnSurfaces } from "@/lib/theme/appearance";
 import type { Paginated } from "@/contracts/common";
 import type { z } from "zod";
 import type { fieldSchema } from "@/contracts/fields";
@@ -106,6 +107,7 @@ async function assertNameFree(userId: string, parentId: string | null, name: str
 }
 
 export async function createField(userId: string, input: CreateFieldRequest): Promise<Field> {
+  assertColorReadable(input.color);
   const db = getDb();
   const parentId = input.parentId ?? null;
 
@@ -155,7 +157,17 @@ export async function createField(userId: string, input: CreateFieldRequest): Pr
 /** Settings that change how a field is scored; changes are recorded so past scores stay explainable. */
 const TRACKED = ["difficulty", "importanceWeight", "selfWeight", "goalText", "schedule"] as const;
 
+/** Custom field colors must stay readable on the light and the dark surface (WCAG 1.4.11, Phase 8). */
+function assertColorReadable(color: string | undefined): void {
+  if (color !== undefined && !isAccessibleOnSurfaces(color.toLowerCase())) {
+    throw new HttpError("validation-error", `Color ${color} is not readable on both theme surfaces`, [
+      { field: "color", message: "Pick a color with at least 3:1 contrast on the light and the dark surface", code: "COLOR_UNREADABLE" },
+    ]);
+  }
+}
+
 export async function updateField(userId: string, id: string, input: UpdateFieldRequest): Promise<Field> {
+  assertColorReadable(input.color);
   const current = await requireField(userId, id);
   if (current.archivedAt) throw new HttpError("conflict", "An archived field cannot be edited");
   if (input.parentId !== undefined && input.parentId !== current.parentId) {

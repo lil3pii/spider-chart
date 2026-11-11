@@ -11,7 +11,7 @@ import { getFieldDetail, listFields } from "@/lib/services/fields";
 import { getTrend } from "@/lib/services/history";
 import { listNotes } from "@/lib/services/notes";
 import { getChatState } from "@/lib/services/chat";
-import { getProfile } from "@/lib/services/profile";
+import { getProfile, getSettings } from "@/lib/services/profile";
 import { getRadar } from "@/lib/services/radar";
 
 export const dynamic = "force-dynamic";
@@ -39,6 +39,7 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
   const granularity = asGranularity(params.granularity);
 
   const profile = await getProfile(user.id, user.name);
+  const settings = await getSettings(user.id);
   const today = localDateInZone(new Date(), profile.timezone);
   const radar = await getRadar(user.id, { parentId: parentId ?? undefined, date: today });
 
@@ -62,7 +63,7 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
     <>
       <h1 className="text-2xl font-semibold">{t("home.title")}</h1>
       <p className="mb-4 text-fg-muted">{t("home.welcome", { email: user.email })}</p>
-      <Workspace fields={fields} radar={radar} parentId={parentId} selectedId={selectedId} granularity={granularity} today={today} detail={detail} chat={chat} />
+      <Workspace fields={fields} radar={radar} parentId={parentId} selectedId={selectedId} granularity={granularity} today={today} detail={detail} chat={chat} reducedMotion={settings.reducedMotion} />
     </>
   );
 }

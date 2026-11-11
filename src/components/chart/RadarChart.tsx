@@ -1,10 +1,11 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { RadarAxis } from "@/contracts/scoring";
+import { interpolateValues, MORPH_MS } from "@/lib/chart/animation";
 import { buildRadarGeometry } from "@/lib/chart/geometry";
 import { t } from "@/lib/i18n/t";
 
-type Props = { axes: RadarAxis[]; selectedId: string | null; onSelect: (fieldId: string) => void };
+type Props = { axes: RadarAxis[]; selectedId: string | null; onSelect: (fieldId: string) => void; reducedMotion?: "system" | "on" | "off" };
 
 const SIZE = 440;
 const CENTER = { x: SIZE / 2, y: SIZE / 2 };
@@ -15,9 +16,61 @@ function shortName(name: string): string {
   return name.length > 16 ? `${name.slice(0, 15)}\u2026` : name;
 }
 
-export function RadarChart({ axes, selectedId, onSelect }: Props) {
+/** The OS-level reduced-motion preference, live. */
+function useOsReducedMotion(): boolean {
+  const [reduced, setReduced] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setReduced(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+  return reduced;
+}
+
+/**
+ * Animates between the previous and the next real score values with requestAnimationFrame. The
+ * displayed values always start and end at actual database states. Interrupted morphs retarget from
+ * the currently displayed frame; reduced motion or an axis change jumps straight to the new state.
+ */
+function useAnimatedValues(target: (number | null)[], idsKey: string, valueKey: string, allowed: boolean): (number | null)[] {
+  const [display, setDisplay] = useState<(number | null)[]>(target);
+  const latest = useRef({ target, display });
+  latest.current = { target, display };
+  const animate = allowed && display.length === target.length;
+  useEffect(() => {
+    const to = latest.current.target;
+    const from = latest.current.display;
+    if (!animate || !from.some((value, index) => value !== to[index])) {
+      setDisplay(to);
+      return;
+    }
+    const startedAt = performance.now();
+    let frame = requestAnimationFrame(function tick(now) {
+      const progress = Math.min(1, (now - startedAt) / MORPH_MS);
+      setDisplay(interpolateValues(from, to, progress));
+      if (progress < 1) frame = requestAnimationFrame(tick);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [idsKey, valueKey, animate]);
+  return display;
+}
+
+export function RadarChart({ axes, selectedId, onSelect, reducedMotion = "system" }: Props) {
   const [hoverId, setHoverId] = useState<string | null>(null);
-  const geometry = buildRadarGeometry({ values: axes.map((a) => a.rollupScore), center: CENTER, radius: RADIUS, labelOffset: 18 });
+  const osReduced = useOsReducedMotion();
+  // "on" forces reduced motion, "off" explicitly allows it, "system" follows the OS preference.
+  const animateAllowed = reducedMotion === "on" ? false : reducedMotion === "off" ? true : !osReduced;
+  const idsKey = axes.map((axis) => axis.fieldId).join("|");
+  const valueKey = axes.map((axis) => (axis.rollupScore === null ? "n" : axis.rollupScore.toFixed(3))).join("|");
+  const display = useAnimatedValues(
+    axes.map((axis) => axis.rollupScore),
+    idsKey,
+    valueKey,
+    animateAllowed,
+  );
+  const geometry = buildRadarGeometry({ values: display, center: CENTER, radius: RADIUS, labelOffset: 18 });
   const active = hoverId ?? selectedId;
 
   return (

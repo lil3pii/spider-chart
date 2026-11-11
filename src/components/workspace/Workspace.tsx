@@ -8,6 +8,7 @@ import { FieldDetailPanel } from "@/components/fields/FieldDetailPanel";
 import { FieldForm } from "@/components/fields/FieldForm";
 import { FieldSidebar } from "@/components/fields/FieldSidebar";
 import { Button } from "@/components/ui/Button";
+import { Drawer } from "@/components/ui/Drawer";
 import { FormMessage } from "@/components/ui/FormMessage";
 import { ChatPanel, type ChatState } from "@/components/chat/ChatPanel";
 import type { DetailData } from "@/components/workspace/types";
@@ -16,6 +17,7 @@ import { t } from "@/lib/i18n/t";
 import type { Granularity } from "@/lib/scoring";
 
 type FormState = null | { mode: "create"; parentId: string | null } | { mode: "edit"; field: Field };
+type MobilePanel = "none" | "fields" | "chat";
 
 type Props = {
   fields: Field[];
@@ -27,6 +29,7 @@ type Props = {
   today: string;
   detail: DetailData | null;
   chat: ChatState;
+  reducedMotion: "system" | "on" | "off";
 };
 
 function ancestorsOf(fields: Field[], id: string | null): Field[] {
@@ -42,15 +45,20 @@ function ancestorsOf(fields: Field[], id: string | null): Field[] {
 
 /**
  * Chart level, selection and granularity live in the URL, and data is loaded by the server component, so this
- * component holds only transient UI state (the open form). After a change it asks the server to re-render.
+ * component holds only transient UI state (the open form, the mobile panel). After a change it asks the server
+ * to re-render. Below md the sidebar and chat live in a Drawer; from md up they render inline (Phase 8).
  */
-export function Workspace({ fields, radar, parentId, selectedId, granularity, today, detail, chat }: Props) {
+export function Workspace({ fields, radar, parentId, selectedId, granularity, today, detail, chat, reducedMotion }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [form, setForm] = useState<FormState>(null);
   const [archiveError, setArchiveError] = useState(false);
+  const [panel, setPanel] = useState<MobilePanel>("none");
 
   function go(next: { parent?: string | null; field?: string | null; granularity?: Granularity }) {
+    // Any navigation (chart level, selection) also closes the mobile panel: state changes during the
+    // event, not in an effect (react-hooks/set-state-in-effect, same constraint as decision D-38).
+    setPanel("none");
     const query = new URLSearchParams();
     const parent = next.parent === undefined ? parentId : next.parent;
     const field = next.field === undefined ? selectedId : next.field;
@@ -85,9 +93,22 @@ export function Workspace({ fields, radar, parentId, selectedId, granularity, to
 
   const crumbs = ancestorsOf(fields, parentId);
   const selectedAxis = detail ? radar.axes.find((a) => a.fieldId === detail.field.id) ?? null : null;
+  // The key makes a level change remount the chart block, which plays the level-in crossfade.
+  const levelKey = parentId ?? "root";
+
+  const sidebar = (
+    <FieldSidebar
+      fields={fields}
+      selectedId={selectedId}
+      onSelect={select}
+      onAdd={(parent) => setForm({ mode: "create", parentId: parent })}
+      onEdit={(field) => setForm({ mode: "edit", field })}
+      onArchive={archive}
+    />
+  );
 
   return (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-[1fr_20rem] xl:grid-cols-[22rem_1fr_24rem]" aria-busy={pending}>
+    <div className="grid grid-cols-1 gap-4 pb-16 md:pb-0 md:grid-cols-[1fr_20rem] xl:grid-cols-[22rem_1fr_24rem]" aria-busy={pending}>
       <div className="space-y-4 md:col-span-2 xl:order-2 xl:col-span-1">
         <section className="rounded-lg border border-line bg-surface p-4" aria-labelledby="chart-heading">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -122,11 +143,11 @@ export function Workspace({ fields, radar, parentId, selectedId, granularity, to
               <Button onClick={() => setForm({ mode: "create", parentId: null })}>{t("chart.empty.cta")}</Button>
             </div>
           ) : (
-            <>
+            <div key={levelKey} className="animate-level">
               {radar.axes.length < 3 ? <p className="mb-2 text-fg-muted">{t("chart.fewAxes")}</p> : null}
               {radar.axes.every((axis) => axis.rollupScore === null) ? <p className="mb-2 text-fg-muted">{t("chart.noScores")}</p> : null}
-              <RadarChart axes={radar.axes} selectedId={selectedId} onSelect={select} />
-            </>
+              <RadarChart axes={radar.axes} selectedId={selectedId} onSelect={select} reducedMotion={reducedMotion} />
+            </div>
           )}
         </section>
 
@@ -147,21 +168,32 @@ export function Workspace({ fields, radar, parentId, selectedId, granularity, to
         ) : null}
       </div>
 
-      <div className="space-y-2 xl:order-1">
+      <div className="hidden space-y-2 md:block xl:order-1">
         {archiveError ? <FormMessage kind="error">{t("fields.archive.error")}</FormMessage> : null}
-        <FieldSidebar
-          fields={fields}
-          selectedId={selectedId}
-          onSelect={select}
-          onAdd={(parent) => setForm({ mode: "create", parentId: parent })}
-          onEdit={(field) => setForm({ mode: "edit", field })}
-          onArchive={archive}
-        />
+        {sidebar}
       </div>
 
-      <div className="xl:order-3">
+      <div className="hidden md:block xl:order-3">
         <ChatPanel chat={chat} />
       </div>
+
+      {/* Mobile panel switcher (Phase 8): the sidebar and the chat live in a Drawer below md. */}
+      <div className="fixed inset-x-0 bottom-0 z-30 flex justify-center gap-2 border-t border-line bg-surface p-2 md:hidden">
+        <Button variant={panel === "fields" ? "primary" : "secondary"} onClick={() => setPanel(panel === "fields" ? "none" : "fields")}>
+          {t("drawer.openFields")}
+        </Button>
+        <Button variant={panel === "chat" ? "primary" : "secondary"} onClick={() => setPanel(panel === "chat" ? "none" : "chat")}>
+          {t("drawer.openChat")}
+        </Button>
+      </div>
+
+      <Drawer open={panel === "fields"} onClose={() => setPanel("none")} label={t("fields.title")}>
+        {archiveError ? <FormMessage kind="error">{t("fields.archive.error")}</FormMessage> : null}
+        {sidebar}
+      </Drawer>
+      <Drawer open={panel === "chat"} onClose={() => setPanel("none")} label={t("chat.title")}>
+        <ChatPanel chat={chat} />
+      </Drawer>
     </div>
   );
 }

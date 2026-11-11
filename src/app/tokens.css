@@ -57,3 +57,116 @@
     --focus-ring: 213 95% 72%;
   }
 }
+
+/* ---- Phase 8: explicit theme selection (UserSettings.theme) --------------------------------
+   The media query above keeps covering the default "system" choice; these blocks let the user
+   force light or dark regardless of the OS preference. Values are identical to the blocks above. */
+[data-theme="light"] {
+  --bg: 210 20% 97%;
+  --surface: 0 0% 100%;
+  --surface-muted: 210 20% 94%;
+  --border: 214 16% 80%;
+  --text: 215 25% 12%;
+  --text-muted: 215 14% 34%;
+  --primary: 213 80% 36%;
+  --on-primary: 0 0% 100%;
+  --success: 142 64% 22%;
+  --warning: 30 90% 24%;
+  --danger: 0 70% 38%;
+  --focus-ring: 213 90% 45%;
+}
+
+[data-theme="dark"] {
+  --bg: 215 28% 9%;
+  --surface: 215 24% 13%;
+  --surface-muted: 215 22% 17%;
+  --border: 215 16% 28%;
+  --text: 210 20% 94%;
+  --text-muted: 215 14% 72%;
+  --primary: 213 90% 68%;
+  --on-primary: 215 28% 9%;
+  --success: 142 55% 62%;
+  --warning: 38 90% 62%;
+  --danger: 0 85% 72%;
+  --focus-ring: 213 95% 72%;
+}
+
+/* ---- Phase 8: accent (UserSettings.secondaryColor) ------------------------------------------
+   Defaults to the primary color; the layout sets --accent inline when the user picks a second color. */
+:root {
+  --accent: var(--primary);
+}
+
+/* ---- Phase 8: font selection (UserSettings.fontFamily) --------------------------------------
+   Local, licensed system font stacks only: no network fetch, no bundled font files. */
+[data-font="sans"] body {
+  font-family: ui-sans-serif, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+[data-font="serif"] body {
+  font-family: ui-serif, Georgia, Cambria, "Times New Roman", serif;
+}
+
+[data-font="mono"] body {
+  font-family: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+}
+
+/* ---- Phase 8: reduced motion (UserSettings.reducedMotion) -----------------------------------
+   "system" follows the OS preference (media query); "on" forces it; "off" opts out explicitly. */
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-reduced-motion="off"]) *,
+  html:not([data-reduced-motion="off"]) *::before,
+  html:not([data-reduced-motion="off"]) *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+[data-reduced-motion="on"] *,
+[data-reduced-motion="on"] *::before,
+[data-reduced-motion="on"] *::after {
+  transition-duration: 0.01ms !important;
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  scroll-behavior: auto !important;
+}
+
+/* Drawer transitions (Phase 8) — transform/opacity only, disabled by the reduced-motion rules above. */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(-14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---- Phase 8: level transition (main chart ↔ subchart) --------------------------------------
+   transform/opacity only, short, and disabled by the reduced-motion rules above. */
+@keyframes level-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.animate-level {
+  animation: level-in 260ms ease-out;
+}

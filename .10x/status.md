@@ -11,7 +11,11 @@ condition alias, D-67); the scanner was not weakened and gained a secret-value r
 Open items:
 - One real OpenRouter round trip (needs the owner's key plus approval; procedure prepared). REQ-PRV-01
   stays partial: the second official adapter is missing (recommendation: OpenAI).
-- Browser layout checks at 375/768/1440 px and component-level tests still pending (Phase 8).
+
+Phase 8 (2026-11-11): implemented and browser-verified — radar morph from real data, subchart
+transition, collapsible sidebar, mobile drawer, appearance customization with server-side contrast
+validation, reduced motion. `scripts/responsive-check.mjs` passes 13/13 checks at 375/768/1440 px.
+Playwright added as a dev dependency (D-70). Next: Phase 9 usage dashboard.
 
 R-05 resolved (2026-11-11, D-68): reset identifiers stored hashed through the supported
 `verification.storeIdentifier` option; regression tests in `tests/integration/reset-token-hash.test.ts`.

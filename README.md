@@ -98,6 +98,9 @@ Target structure (full tree in [ARCHITECTURE.md §5.2](docs/ARCHITECTURE.md)). C
 | `src/lib/services/{connections,models,provider-errors}.ts`, `src/lib/http/rate-limit.ts`, `src/app/api/v1/providers/**` | Connections, model registry, rate limits, provider API | implemented-unverified |
 | `src/components/providers/*`, `src/app/settings/page.tsx` | Key management UI | implemented-unverified |
 | `scripts/scan-bundle.mjs` | Client bundle secret scan: key patterns, server-only identifiers and configured env values (runs after build) | implemented; passes, mutation-checked |
+| `src/lib/theme/appearance.ts`, `src/lib/chart/animation.ts` | Color/contrast math for customization, pure radar morph interpolation | implemented; unit tested (12 tests) |
+| `src/components/settings/AppearanceSettings.tsx`, `src/components/ui/Drawer.tsx` | Appearance form (theme, colors, font, motion) and the mobile drawer | implemented; browser-verified |
+| `scripts/responsive-check.mjs` | Playwright check of the 375/768/1440 layouts and the reduced-motion paths (uses the local Chrome channel) | implemented; 13 checks pass |
 | `tests/integration/{providers-api,openrouter-live}.test.ts` | Provider integration tests; opt-in live test | written, not run |
 | `src/lib/scoring/plan.ts` | Assessment rules shared by manual logging and the AI path | implemented; unit tested here (7 tests) |
 | `src/lib/ai/{prompt,context,json,orchestrator,proposals}.ts` | Prompt, bounded context, JSON extraction, one-repair orchestrator, proposal builder | implemented; prompt, context, JSON and proposals tested here (18 tests), orchestrator written for your machine |
@@ -173,6 +176,7 @@ verified by recorded command output; otherwise it is reported as `implemented-un
 | `npm run db:migrate` | after editing `schema.prisma` | Generate a new migration (review it, then commit the folder) |
 | `npm run db:seed` | optional | Create one login user from `SEED_USER_EMAIL` / `SEED_USER_PASSWORD` |
 | `npm run bundle:scan` | after `npm run build` | Scan the client bundle for secrets and server-only identifiers |
+| `node scripts/responsive-check.mjs` | with `npm run dev` running and a local Chrome | Verify the 375/768/1440 layouts and the reduced-motion paths (screenshots in `.local/responsive/`) |
 | `npm run dev`, `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build`, `npm run verify` | after `npm install` | Application workflow; `verify` runs every gate |
 
 ### Database setup (migrations are committed)
@@ -225,7 +229,7 @@ Vocabulary: not implemented, in progress, complete, affected by bug, implemented
 | Phase 5: OpenRouter adapter, key encryption and rotation, connection management (add, test, rename, replace, delete), model registry, default model with switch notice | implemented; providers-api integration tests passed (2026-11-11); bundle:scan passes with the client-only vendor-env stub (D-67); no real OpenRouter request yet; the second official adapter is still missing (REQ-PRV-01 partial) |
 | Phase 6: AI chat (proposals with backend preview scores, one repair, idempotent send and retry), bounded context by breadth, memory with pending suggestions, conversations API, usage record per call | implemented; chat-api and memory-api integration tests passed (2026-11-11); **no real round trip with a real model yet** |
 | Phase 7: confirm or reject AI proposals (atomic, idempotent), real activities and scores from them, correct, reject, flag and trace scores, trends rebuilt consistently | implemented; confirm-api and scores-api integration tests (fault injection, concurrency, reconstruction) passed (2026-11-11) |
-| Usage dashboard, theme and motion, security hardening | not implemented |
+| Phase 8: chart shape animation, subchart transitions, collapsible sidebar and mobile drawer, theme/font/color customization with persistence, reduced-motion support | implemented and browser-verified (2026-11-11): 13/13 Playwright checks pass at 375/768/1440 px (screenshots in `.local/responsive/`); customization persists after refresh; settings colors are validated server-side for contrast. Chart morph is covered by unit tests and runs on every real data change; frame-by-frame smoothness was not automatically asserted |
 
 ## 20. Known bugs and decisions
 

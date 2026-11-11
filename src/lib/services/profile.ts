@@ -2,6 +2,8 @@
 import type { Profile, Settings } from "@/contracts";
 import type { UpdateProfileRequest, UpdateSettingsRequest } from "@/contracts/account";
 import { getDb } from "@/lib/db/client";
+import { HttpError } from "@/lib/http/errors";
+import { isAccessibleOnSurfaces } from "@/lib/theme/appearance";
 
 type ProfileRow = NonNullable<Awaited<ReturnType<ReturnType<typeof getDb>["userProfile"]["findUnique"]>>>;
 type SettingsRow = NonNullable<Awaited<ReturnType<ReturnType<typeof getDb>["userSettings"]["findUnique"]>>>;
@@ -59,6 +61,15 @@ export async function getSettings(userId: string): Promise<Settings> {
 }
 
 export async function updateSettings(userId: string, input: UpdateSettingsRequest): Promise<Settings> {
+  // Custom colors are applied to both theme surfaces, so they must stay readable on each of them (Phase 8).
+  for (const key of ["primaryColor", "secondaryColor"] as const) {
+    const value = input[key];
+    if (value !== undefined && !isAccessibleOnSurfaces(value.toLowerCase())) {
+      throw new HttpError("validation-error", `Color ${value} is not readable on both theme surfaces`, [
+        { field: key, message: "Pick a color with at least 3:1 contrast on the light and the dark surface", code: "COLOR_UNREADABLE" },
+      ]);
+    }
+  }
   const row = await getDb().userSettings.upsert({ where: { userId }, update: input, create: { userId, ...input } });
   return toSettingsDto(row);
 }

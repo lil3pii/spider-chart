@@ -1,5 +1,31 @@
 # Changelog
 
+## Phase 8 — animations, customization and responsive layout (2026-11-11)
+
+- Radar chart: the shape morphs between the previous and the next real score values through a pure
+  requestAnimationFrame interpolation (`lib/chart/animation.ts`, unit tested); morphs only between
+  identical axes, jumps for no-data transitions, retargets from the displayed frame when interrupted.
+  Subchart navigation plays a transform/opacity crossfade. No animation dependency added (D-69).
+- Customization (Phase 8 columns already existed on `UserSettings`; no migration): the settings page
+  gained the Appearance form — theme (system/light/dark), primary and secondary colors (verified
+  palette + custom hex), font family (licensed local system stacks) and reduced motion (system/on/off).
+  The layout applies the settings server-side (`data-theme`, `data-font`, `data-reduced-motion` and
+  inline `--primary`/`--on-primary`/`--accent` triplets with a derived text color). Stored defaults
+  keep the CSS tokens authoritative.
+- Color validation: custom primary, secondary and field colors must reach 3:1 on BOTH theme surfaces
+  (`lib/theme/appearance.ts`, unit tested; enforced in the settings and field services, `COLOR_UNREADABLE`).
+- Sidebar: collapsible on desktop (animated `grid-template-rows`, `aria-expanded`); below 768 px the
+  sidebar and the chat moved into a Drawer (dialog semantics, Escape/backdrop close, focus handling)
+  with a bottom switcher.
+- Reduced motion: one rule set in tokens.css covers the OS preference and the settings overrides;
+  the pre-existing unconditional rule in globals.css was consolidated into it (fix: "Allow animations"
+  now really allows them under an OS-level reduce preference).
+- Verification: `scripts/responsive-check.mjs` (Playwright, local Chrome channel — D-70) passes
+  13/13 checks at 375/768/1440 px including drawer open/close and both reduced-motion paths;
+  screenshots in `.local/responsive/`. Unit tests: 12 new (appearance + animation). Integration:
+  `customization-api.test.ts` (color validation, settings round trip). Dev dependency: playwright.
+- Dependencies added: playwright (dev only; first use per decision D-21).
+
 ## R-05 fix — hashed reset tokens (2026-11-11)
 
 - Password-reset tokens are no longer stored in plaintext: `verification.storeIdentifier` with

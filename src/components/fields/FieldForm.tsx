@@ -8,6 +8,7 @@ import { callApi, jsonInit } from "@/lib/client/api";
 import { FIELD_PALETTE } from "@/lib/fields/palette";
 import { buildTree, flattenTree, descendantIds } from "@/lib/fields/tree";
 import { t } from "@/lib/i18n/t";
+import { isAccessibleOnSurfaces, validHex } from "@/lib/theme/appearance";
 import { difficultyCeiling } from "@/lib/scoring";
 
 type Props =
@@ -33,6 +34,8 @@ export function FieldForm(props: Props) {
   const initialParent = props.mode === "create" ? props.parentId : null;
   const [difficulty, setDifficulty] = useState(editing?.difficulty ?? 5);
   const [color, setColor] = useState(editing?.color ?? FIELD_PALETTE[props.fields.length % FIELD_PALETTE.length] ?? FIELD_PALETTE[0]);
+  const [customOpen, setCustomOpen] = useState(false);
+  const [customColor, setCustomColor] = useState("");
   const [state, setState] = useState<"idle" | "pending" | "error">("idle");
   const [message, setMessage] = useState("");
   const kinds = dayKinds(editing?.schedule ?? null);
@@ -117,6 +120,35 @@ export function FieldForm(props: Props) {
               <span className="sr-only">{hex}</span>
             </label>
           ))}
+          {customOpen && validHex(customColor) && isAccessibleOnSurfaces(customColor.toLowerCase()) ? (
+            <label className="relative">
+              <input type="radio" name="color" value={customColor} checked={color === customColor.toLowerCase()} onChange={() => setColor(customColor.toLowerCase())} className="peer sr-only" />
+              <span
+                className="block h-11 w-11 rounded-md border-2 border-transparent peer-checked:border-fg peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring"
+                style={{ background: customColor.toLowerCase() }}
+              />
+              <span className="sr-only">{customColor}</span>
+            </label>
+          ) : null}
+        </div>
+        {/* Phase 8: a custom hex is allowed when it stays readable on both theme surfaces (WCAG 1.4.11). */}
+        <div className="mt-2 max-w-xs">
+          <TextInput
+            id="color-custom"
+            label={t("appearance.customColor")}
+            hint={t("appearance.customColorHint")}
+            value={customOpen ? customColor : ""}
+            onChange={(event) => {
+              setCustomOpen(true);
+              setCustomColor(event.target.value);
+              const candidate = event.target.value.toLowerCase();
+              if (validHex(candidate) && isAccessibleOnSurfaces(candidate)) setColor(candidate);
+            }}
+            maxLength={7}
+          />
+          {customOpen && customColor !== "" && (!validHex(customColor) || !isAccessibleOnSurfaces(customColor.toLowerCase())) ? (
+            <p className="mt-1 text-sm text-danger" role="alert">{t("appearance.customColorInvalid")}</p>
+          ) : null}
         </div>
       </fieldset>
 
