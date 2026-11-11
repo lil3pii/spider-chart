@@ -1,5 +1,19 @@
 # Changelog
 
+## R-05 fix — hashed reset tokens (2026-11-11)
+
+- Password-reset tokens are no longer stored in plaintext: `verification.storeIdentifier` with
+  `{ default: "plain", overrides: { "reset-password:": "hashed" } }` (decision D-68) hashes the full
+  identifier with SHA-256 (base64url) through the library's supported storage layer. Lookups, deletion
+  and the atomic single-use consumer apply the same transform, so the reset flow is unchanged.
+- No database migration: the `identifier` column keeps its type; pre-existing plaintext rows stay valid
+  only until their 30-minute TTL through the library's plain fallback.
+- New regression tests (`tests/integration/reset-token-hash.test.ts`): no row contains the raw token,
+  the documented digest is stored, reset with the raw token works and consumes the row, replay and
+  unknown tokens are rejected, concurrent same-token resets have exactly one success.
+- `auth-spike.test.ts` now asserts `resetTokenStoredInPlaintext === false` and verifies the TTL on the
+  hashed row; `.local/spike-auth-report.json` reflects the fixed state.
+
 ## Recovery gate — pre-Phase 8 verification (2026-11-11)
 
 - bundle:scan failure resolved at the dependency boundary: better-auth's own client code imports

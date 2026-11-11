@@ -11,8 +11,10 @@ condition alias, D-67); the scanner was not weakened and gained a secret-value r
 Open items:
 - One real OpenRouter round trip (needs the owner's key plus approval; procedure prepared). REQ-PRV-01
   stays partial: the second official adapter is missing (recommendation: OpenAI).
-- R-05 confirmed by the auth spike: reset tokens stored in plaintext; wrap-or-replace decision scheduled
-  for Phase 10 (mitigation holds: 30-minute single-use tokens).
 - Browser layout checks at 375/768/1440 px and component-level tests still pending (Phase 8).
-- Safe checkpoint pending owner approval: recovery-gate code/doc changes plus package-lock.json,
-  next-env.d.ts and the MASTER_PROMPT.md decision.
+
+R-05 resolved (2026-11-11, D-68): reset identifiers stored hashed through the supported
+`verification.storeIdentifier` option; regression tests in `tests/integration/reset-token-hash.test.ts`.
+
+Safe checkpoint done (2026-11-11): commits d8e1aed (recovery gate), f09bd8b (lockfile + next-env.d.ts),
+7ab5c63 (MASTER_PROMPT.md). No remote, nothing pushed.

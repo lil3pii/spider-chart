@@ -1,6 +1,7 @@
 // SPIKE for decision D-05: does Better Auth work with our Argon2id hasher, revocable DB sessions, safe cookies,
 // and what does it do with reset tokens? Findings are written to .local/spike-auth-report.json for the project owner.
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { ARGON2_PREFIX } from "@/lib/auth/password";
@@ -88,8 +89,12 @@ describe.skipIf(!hasDatabase)("D-05 spike: Better Auth + Argon2id", () => {
     const rows = await getDb().verification.findMany();
     const row = rows.find((r) => r.identifier.includes(token) || r.value.includes(token));
     findings.resetTokenStoredInPlaintext = Boolean(row);
-    if (row) {
-      const minutes = (row.expiresAt.getTime() - Date.now()) / 60_000;
+    // R-05 fixed (D-68): the raw token must not appear in any row; the row is found by its documented digest.
+    expect(findings.resetTokenStoredInPlaintext).toBe(false);
+    const hashedRow = rows.find((r) => r.identifier === createHash("sha256").update(`reset-password:${token}`).digest("base64url"));
+    expect(hashedRow, "the reset row must exist under the documented hashed identifier").toBeDefined();
+    if (hashedRow) {
+      const minutes = (hashedRow.expiresAt.getTime() - Date.now()) / 60_000;
       findings.resetTokenTtlMinutes = Math.round(minutes);
       expect(minutes).toBeGreaterThan(28);
       expect(minutes).toBeLessThanOrEqual(30.5);

@@ -188,7 +188,7 @@ npm run verify               # runs every gate, including integration tests and 
 ```
 
 The auth spike wrote `.local/spike-auth-report.json` (2026-11-11): Argon2id accepted, sign-out revokes and
-hard-deletes the session, reset tokens confirmed plaintext (R-05; decision scheduled for Phase 10).
+hard-deletes the session, reset tokens stored hashed (R-05 fixed, D-68).
 
 ## 18. Environment variables
 
@@ -218,7 +218,7 @@ Vocabulary: not implemented, in progress, complete, affected by bug, implemented
 | Requirements, architecture, scoring rules, security, DB design, API contracts (docs) | complete (docs:check passes) |
 | Zod contracts | implemented-unverified (syntax-checked; not type-checked against zod, registry unreachable in build sandbox) |
 | Phase 1 skeleton (config, shell, placeholder routes, health endpoint, tokens, i18n, tests) | verified (2026-11-11): install, lint, typecheck, vitest, build and bundle:scan pass; browser layout checks at 375/768/1440 px still pending (Phase 8) |
-| Phase 2 database schema, migration, registration, login, logout, password reset, protected pages, profile page and API | verified (2026-11-11): auth, profile and db-constraints integration tests executed against a disposable database and passed; migrations applied with `migrate deploy` and confirmed up to date; R-05 confirmed (plaintext reset token) and scheduled for Phase 10 |
+| Phase 2 database schema, migration, registration, login, logout, password reset, protected pages, profile page and API | verified (2026-11-11): auth, profile and db-constraints integration tests executed against a disposable database and passed; migrations applied with `migrate deploy` and confirmed up to date; R-05 fixed the same day (D-68): reset identifiers stored hashed, regression tests added |
 | Scoring core | implemented. All 32 unit tests (fixtures F1-F12, properties, rollup) passed here under a minimal stand-in runner, not real vitest; mutation checks of the cap and the difficulty floor were caught |
 | Fields and main chart (Phase 3: field CRUD, hierarchy rules, radar with loading/error/empty/no-data states) | implemented; fields-api and radar integration tests passed (2026-11-11); browser and 375/768/1440 px checks still pending (Phase 8) |
 | Phase 4: detail panel, subchart navigation with breadcrumb, weighted-contribution breakdown, trend chart (day/week/month), manual logging, entries list, settings history, notes | implemented; activities, history and radar integration tests passed (2026-11-11). Entries list shows the latest 20 only |
@@ -232,8 +232,9 @@ Vocabulary: not implemented, in progress, complete, affected by bug, implemented
 One gate bug found and fixed (2026-11-11): better-auth's client code pulled the vendor env shim into
 client chunks, so `bundle:scan` failed on the `BETTER_AUTH_SECRET` identifier. Fixed at the dependency
 boundary with a client-only stub alias (D-67); the scanner was not weakened and now also fails on
-configured env values in client assets. R-05 was confirmed by the auth spike (reset tokens stored in
-plaintext; decision scheduled for Phase 10). Open questions for the owner (OQ-01 to OQ-04) are in
+configured env values in client assets. R-05 was also fixed the same day (D-68): the supported
+`verification.storeIdentifier` option stores reset identifiers as SHA-256 digests, so raw tokens never
+reach the database (regression tests in `tests/integration/reset-token-hash.test.ts`). Open questions for the owner (OQ-01 to OQ-04) are in
 [SCORING_RULES.md §10](docs/SCORING_RULES.md). Contradictions found in the Master Prompt and their
 resolutions: [TECHNICAL_DECISIONS.md](docs/TECHNICAL_DECISIONS.md). Environment limitation L-03: the build sandbox
 cannot reach the npm registry.

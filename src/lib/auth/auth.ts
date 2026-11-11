@@ -46,6 +46,17 @@ function createAuth() {
           });
       },
     },
+    verification: {
+      // R-05 fix (D-68): the reset token must never sit in plaintext. The library's supported storage
+      // layer (verification.storeIdentifier) hashes the full identifier with SHA-256 (base64url) and
+      // applies the same transform on find, delete and atomic consume, so lookups keep working. Only
+      // the "reset-password:" prefix is hashed; other verification identifiers stay plain. Outstanding
+      // plaintext rows remain valid until they expire (30-minute TTL) through the library's plain fallback.
+      storeIdentifier: {
+        default: "plain",
+        overrides: { "reset-password:": "hashed" },
+      },
+    },
     session: { expiresIn: SESSION_TTL_SECONDS, updateAge: 60 * 60 * 24 },
     advanced: {
       useSecureCookies: isProduction,
