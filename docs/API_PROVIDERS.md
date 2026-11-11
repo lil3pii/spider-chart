@@ -24,8 +24,8 @@ Services and components never branch on provider names; they use the adapter reg
 | Provider | MVP status | Phase | Notes |
 |----------|------------|-------|-------|
 | OpenRouter | First adapter | 5 | Model listing and free-model discovery come from its data; free status is shown only when the data proves it. Free models can be rate-limited or withdrawn: no promises, no silent fallback |
-| One official provider (OpenAI or Anthropic, chosen in Phase 5 by owner key availability) | Second adapter | 5 | Proves the abstraction with a different message format |
-| Remaining official providers (OpenAI, Anthropic, Google Gemini) | Incremental | after 5 | One adapter per release, each with contract tests and recorded fixtures |
+| OpenAI | Second adapter | 10 | Official adapter (`lib/ai/adapters/openai.ts`, D-72): `GET /models` validates a key and lists models; `POST /chat/completions` sends messages with `max_completion_tokens` and `response_format` when requested. The API exposes no pricing or free tier, so `isFree` stays unknown and costs are estimated from the price table (D-71). Live opt-in test: `tests/integration/openai-live.test.ts` |
+| Remaining official providers (Anthropic, Google Gemini) | Incremental | after 10 | One adapter per release, each with contract tests and recorded fixtures |
 | OpenAI-compatible custom base URL | Deferred | — | Needs SSRF controls (see SECURITY.md T6) |
 
 ## 3. Model registry rules (REQ-MOD-01, REQ-MOD-02)

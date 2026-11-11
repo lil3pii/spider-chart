@@ -1,8 +1,9 @@
 // The only place that knows which providers have an adapter. Services and components never branch on provider names.
 import type { AIProviderAdapter, ProviderId } from "@/contracts/providers";
 import { createOpenRouterAdapter } from "./openrouter";
+import { createOpenAIAdapter } from "./openai";
 
-const builtIn: Partial<Record<ProviderId, AIProviderAdapter>> = { openrouter: createOpenRouterAdapter() };
+const builtIn: Partial<Record<ProviderId, AIProviderAdapter>> = { openrouter: createOpenRouterAdapter(), openai: createOpenAIAdapter() };
 const overrides = new Map<ProviderId, AIProviderAdapter>();
 
 /** Providers a user can connect today. Others in the contract enum are planned (docs/API_PROVIDERS.md section 2). */

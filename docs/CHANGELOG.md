@@ -1,5 +1,20 @@
 # Changelog
 
+## Phase 10 — second provider adapter, release readiness (2026-11-11, in progress)
+
+- OpenAI adapter implemented (`lib/ai/adapters/openai.ts`, D-72): `GET /models` validates a key and
+  lists models (`context_window` honored when present, pricing/free status honestly unknown),
+  `POST /chat/completions` with `max_completion_tokens` and `response_format` when requested, closed
+  typed error mapping (401/404/429+Retry-After/4xx/5xx), timeouts and network failures retryable.
+  Registry now serves both providers; the settings provider select and model registry work unchanged.
+- Tests: 10 new unit tests (10/10 pass); opt-in live test `tests/integration/openai-live.test.ts`
+  mirrors the OpenRouter one (skipped without `OPENAI_API_KEY`); the full suite and `npm run verify`
+  stay green.
+- REQ-PRV-01 acceptance: "OpenRouter plus one official adapter pass contract tests" — met at the
+  contract level; a real OpenAI request still needs an owner-configured key (opt-in live test).
+- Visual audit for Phase 10A captured in `.local/audit/` (login, workspace, detail, settings, usage,
+  mobile, drawer) via `scripts/visual-audit.mjs`.
+
 ## Phase 9 — usage and cost dashboard (2026-11-11)
 
 - `GET /api/v1/usage/records` and `GET /api/v1/usage/summary` with provider, model and UTC range

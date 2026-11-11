@@ -115,8 +115,10 @@ Target structure (full tree in [ARCHITECTURE.md §5.2](docs/ARCHITECTURE.md)). C
 
 ## 7. AI provider integration
 
-Adapter per provider behind one `AIProviderAdapter` interface; OpenRouter first. Details:
-[docs/API_PROVIDERS.md](docs/API_PROVIDERS.md). Contract: `src/contracts/providers.ts`.
+Adapter per provider behind one `AIProviderAdapter` interface; OpenRouter and OpenAI are implemented
+(second official adapter, REQ-PRV-01 complete at the contract level — D-72). Anthropic and Gemini are
+documented as incremental. Details: [docs/API_PROVIDERS.md](docs/API_PROVIDERS.md). Contract:
+`src/contracts/providers.ts`.
 
 ## 8. API key storage
 
@@ -231,6 +233,8 @@ Vocabulary: not implemented, in progress, complete, affected by bug, implemented
 | Phase 6: AI chat (proposals with backend preview scores, one repair, idempotent send and retry), bounded context by breadth, memory with pending suggestions, conversations API, usage record per call | implemented; chat-api and memory-api integration tests passed (2026-11-11); **no real round trip with a real model yet** |
 | Phase 7: confirm or reject AI proposals (atomic, idempotent), real activities and scores from them, correct, reject, flag and trace scores, trends rebuilt consistently | implemented; confirm-api and scores-api integration tests (fault injection, concurrency, reconstruction) passed (2026-11-11) |
 | Phase 8: chart shape animation, subchart transitions, collapsible sidebar and mobile drawer, theme/font/color customization with persistence, reduced-motion support | implemented and browser-verified (2026-11-11): 13/13 Playwright checks pass at 375/768/1440 px (screenshots in `.local/responsive/`); customization persists after refresh; settings colors are validated server-side for contrast. Chart morph is covered by unit tests and runs on every real data change; frame-by-frame smoothness was not automatically asserted |
+| Phase 9: usage and cost dashboard (`/usage`, `/api/v1/usage/records`, `/api/v1/usage/summary`) | implemented (2026-11-11): records and summary with provider/model/range filters, per-user isolation, actual provider costs vs read-time estimates from the price table labeled separately, unknown when no pricing source exists; integration tested with fixtures; page browser-verified. Rows with real provider-reported costs appear as soon as real AI calls happen (none yet — the live round trip is still pending) |
+| Second official provider adapter (OpenAI, REQ-PRV-01) | implemented (2026-11-11, D-72): connection validation, model listing, chat with structured-output flag kept `unknown` until a real verified round trip, typed error mapping; opt-in live test added. Unit-tested (10 tests); a real OpenAI request still needs an owner-configured key |
 
 ## 20. Known bugs and decisions
 
