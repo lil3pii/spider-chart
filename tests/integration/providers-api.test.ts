@@ -83,7 +83,8 @@ describe.skipIf(!hasDatabase)("provider connections and keys", () => {
 
   it("validates input and enforces labels and limits", async () => {
     const { cookie } = await signUpUser();
-    expect((await add(cookie, "OpenAI", newKey(), "openai")).body?.error?.errors?.[0]?.code).toBe("PROVIDER_NOT_SUPPORTED");
+    // OpenAI has a real adapter now (D-72); providers without one are still rejected.
+    expect((await add(cookie, "Anthropic", newKey(), "anthropic")).body?.error?.errors?.[0]?.code).toBe("PROVIDER_NOT_SUPPORTED");
     expect((await add(cookie, "Spaces", "sk-or v1 key with spaces")).body?.error?.errors?.[0]?.code).toBe("INVALID_FORMAT");
     expect((await add(cookie, "Short", "short")).status).toBe(400);
     expect((await call("POST", "/providers/connections", cookie, { provider: "openrouter", label: "x", apiKey: newKey(), extra: 1 })).status).toBe(400);
