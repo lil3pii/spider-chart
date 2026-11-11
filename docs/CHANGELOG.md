@@ -1,5 +1,27 @@
 # Changelog
 
+## Phase 10A — Aurora design baseline implemented in production (2026-11-12)
+
+- Design Baseline approved by the owner (previews v1–v3 preserved under `design/preview/`).
+- `tokens.css` rewritten as six coordinated theme × mode systems (Aurora/Ember/Mist × Dark/Light) with
+  multi-level tokens: primary scales (100–900), secondary/tertiary, chart series families, semantic and
+  interactive states, gradient and glow tokens; glass surfaces carry alpha and are alpha-blended in the
+  contrast checker. `tokens:check` now verifies 300 pairs across all six combinations.
+- Theme identity is a separate user choice: `UserSettings.themeId` (Aurora default) added via
+  migration `20261111222537_add_settings_theme_id` (additive, non-destructive); appearance mode stays
+  `UserSettings.theme` (system/light/dark, resolved pre-paint for system). Layout emits
+  `data-theme`/`data-mode`; stored defaults keep CSS tokens authoritative; user custom colors survive
+  every theme switch.
+- Production UI aligned with the baseline: ambient background (slow aurora drift + orbital motif +
+  star specks + film grain), glass panels with the aurora edge, brand mark, RadarChart v3 (gradient
+  stroke/fill, rim dots, axis ticks, scale chips, luminous points, draw-in), chat proposal cards with
+  confidence meter and gradient score, self-hosted typography (Space Grotesk / Inter / Vazirmatn via
+  next/font), GitHub footer on every page.
+- Verification: `tokens:check` (300 pairs, 6 combos), `scripts/theme-matrix-check.mjs` (all six
+  combinations in a real browser: attributes, distinct atmospheres, live numeric WCAG contrast —
+  body text 14.1–17.5:1, primary buttons 5.1–8.7:1), production screenshots at 375/768/1440 in
+  `.local/audit/`. `npm run verify` green.
+
 ## Phase 10 — second provider adapter, release readiness (2026-11-11, in progress)
 
 - OpenAI adapter implemented (`lib/ai/adapters/openai.ts`, D-72): `GET /models` validates a key and

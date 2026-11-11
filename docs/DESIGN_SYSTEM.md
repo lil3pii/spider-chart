@@ -1,25 +1,34 @@
-# Design System (Phase 1 baseline)
+# Design System (Phase 1 baseline; superseded and extended by the Phase 10A "Aurora" design baseline)
 
 Context (ui-design-guardrails discovery): product is a personal data dashboard; persona is a non-technical
 self-tracker (and a portfolio reviewer); vibe is minimalist, precise, data-first. Assumptions are stated here
-because no design brief was provided.
+because no design brief was provided. **Update (Phase 10A, 2026-11-11): the owner supplied an explicit design
+brief and approved the "Aurora" baseline (futuristic, luxurious, ambient, immersive) — the rules below apply
+on top of it and the Phase 1 aesthetic restrictions that conflict with it (glassmorphism, luminous accents)
+are superseded by the owner-approved direction.**
 
 ## Tokens
 
-Single source: `src/app/tokens.css`, verified by `npm run tokens:check` (72 contrast checks, light and dark).
+Single source: `src/app/tokens.css` — six coordinated theme × mode systems (Aurora/Ember/Mist × Dark/Light),
+verified by `npm run tokens:check` (300 contrast checks across all six combinations).
 
 | Group | Rule |
 |-------|------|
-| Color | HSL triplets; text pairs >= 4.5:1; graphic colors (focus ring, field colors) >= 3:1 on page and card in both modes |
-| Field colors | 10 categorical colors (`--field-1` to `--field-10`), chosen to pass 3:1 on both light and dark surfaces; never the only status cue |
+| Themes | Three identities: Aurora (default, dark-first), Ember (dark-first, warm), Mist (light-first). Identity (`data-theme`) and appearance mode (`data-mode`, from UserSettings.theme: system/light/dark) are separate choices; every identity owns coordinated Dark and Light systems |
+| Color | HSL triplets (surfaces may carry alpha for glass); text pairs >= 4.5:1 and graphics >= 3:1 checked separately for every theme and mode |
+| Chart family | `--chart-1` to `--chart-6` per theme: coordinated series colors; differentiation uses stroke style and markers too, never color alone |
+| Scales | `--primary-100..900` tonal scale, `--secondary`, `--tertiary` per theme; gradients (`--grad-score`, `--grad-edge`) and glow tokens (`--glow-primary`, `--glow-point`) |
+| Field colors | 10 categorical colors (`--field-1` to `--field-10`), theme-independent, pass 3:1 on all six systems; user-chosen hex colors are stored on the field and render identically in every theme |
 | Spacing | 8-point grid: 4, 8, 16, 24, 32, 48, 64 |
 | Radius | 4, 8, 12 px |
 | Targets | Minimum 44 px (`min-h-11`) for interactive elements |
-| Typography | System font stack for now (no external font load, no license risk); user font choice arrives in Phase 8 |
-| Motion | `prefers-reduced-motion` disables transitions globally; chart motion rules in Phase 8 |
-| Direction | Logical properties (`ms-`, `me-`, `start-`) so RTL can be added later (REQ-UI-05) |
+| Typography | Self-hosted via next/font (build-time, no runtime requests): Space Grotesk (display), Inter (body, tabular numerals), Vazirmatn (Persian conversation); Inter's missing glyphs fall through to Vazirmatn automatically |
+| Motion | Ambient background drifts slowly (90–135 s, transform/opacity only); chart draw-in and luminous point pulse; everything static under reduced motion (OS preference or UserSettings.reducedMotion) |
+| Direction | Logical properties (`ms-`, `me-`, `start-`) so RTL can be added later (REQ-UI-05); Persian conversation text uses `.fa` (Vazirmatn, RTL) while the interface stays English |
 
-Forbidden unless requested: neon or purple gradients, glassmorphism, fully rounded pill buttons for standard actions, emoji as functional icons, thin light body text.
+Aesthetic guardrails that remain: no visual noise, no competing luminous colors, no layout shift from animation,
+no thin light body text, no emoji as functional icons in production. Glass surfaces are purposeful (major
+containers only, with the aurora-edge hairline), never on body text.
 
 ## Components
 

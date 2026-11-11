@@ -2,6 +2,7 @@
 import { useRouter } from "next/navigation";
 import { useState, type CSSProperties, type FormEvent } from "react";
 import type { Settings, UpdateSettingsRequest } from "@/contracts/account";
+import { ThemePicker } from "@/components/settings/ThemePicker";
 import { Button } from "@/components/ui/Button";
 import { SelectInput, TextInput } from "@/components/ui/Field";
 import { FormMessage } from "@/components/ui/FormMessage";
@@ -74,6 +75,7 @@ function ColorPicker({
 /** Phase 8 appearance form: theme, colors, font and motion, persisted through PATCH /api/v1/settings. */
 export function AppearanceSettings({ settings }: Props) {
   const router = useRouter();
+  const [themeId, setThemeId] = useState<Settings["themeId"]>(settings.themeId);
   const [theme, setTheme] = useState(settings.theme);
   const [primary, setPrimary] = useState(settings.primaryColor);
   const [secondary, setSecondary] = useState(settings.secondaryColor);
@@ -85,7 +87,7 @@ export function AppearanceSettings({ settings }: Props) {
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const body: UpdateSettingsRequest = { theme, primaryColor: primary, secondaryColor: secondary, fontFamily, reducedMotion };
+    const body: UpdateSettingsRequest = { themeId, theme, primaryColor: primary, secondaryColor: secondary, fontFamily, reducedMotion };
     setState("pending");
     const result = await callApi<Settings>("/api/v1/settings", jsonInit("PATCH", body));
     if (result.ok) {
@@ -105,6 +107,10 @@ export function AppearanceSettings({ settings }: Props) {
       <h2 id="appearance-heading" className="text-lg font-semibold">{t("settings.appearance")}</h2>
       <p className="text-sm text-fg-muted">{t("appearance.intro")}</p>
 
+      <h3 className="text-sm font-semibold uppercase tracking-wider text-fg-faint">{t("themes.title")}</h3>
+      <ThemePicker value={themeId} onChange={setThemeId} disabled={state === "pending"} />
+
+      <h3 className="text-sm font-semibold uppercase tracking-wider text-fg-faint">{t("appearance.mode")}</h3>
       <SelectInput id="appearance-theme" label={t("appearance.theme")} value={theme} onChange={(event) => setTheme(event.target.value as Settings["theme"])}>
         <option value="system">{t("appearance.theme.system")}</option>
         <option value="light">{t("appearance.theme.light")}</option>

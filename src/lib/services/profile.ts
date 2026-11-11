@@ -27,6 +27,7 @@ export function toProfileDto(row: ProfileRow): Profile {
 export function toSettingsDto(row: SettingsRow): Settings {
   return {
     theme: row.theme,
+    themeId: row.themeId,
     primaryColor: row.primaryColor,
     secondaryColor: row.secondaryColor,
     fontFamily: row.fontFamily,

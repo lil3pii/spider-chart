@@ -4,16 +4,29 @@
 @theme inline {
   --color-page: hsl(var(--bg));
   --color-surface: hsl(var(--surface));
+  --color-surface-solid: hsl(var(--surface-solid));
   --color-surface-muted: hsl(var(--surface-muted));
+  --color-surface-inset: hsl(var(--surface-inset));
   --color-line: hsl(var(--border));
   --color-fg: hsl(var(--text));
   --color-fg-muted: hsl(var(--text-muted));
+  --color-fg-faint: hsl(var(--text-faint));
   --color-primary: hsl(var(--primary));
+  --color-primary-deep: hsl(var(--primary-deep));
   --color-on-primary: hsl(var(--on-primary));
+  --color-secondary: hsl(var(--secondary));
+  --color-tertiary: hsl(var(--tertiary));
+  --color-accent: hsl(var(--accent));
   --color-success: hsl(var(--success));
   --color-warning: hsl(var(--warning));
   --color-danger: hsl(var(--danger));
   --color-ring: hsl(var(--focus-ring));
+  --color-chart-1: hsl(var(--chart-1));
+  --color-chart-2: hsl(var(--chart-2));
+  --color-chart-3: hsl(var(--chart-3));
+  --color-chart-4: hsl(var(--chart-4));
+  --color-chart-5: hsl(var(--chart-5));
+  --color-chart-6: hsl(var(--chart-6));
   --color-field-1: hsl(var(--field-1));
   --color-field-2: hsl(var(--field-2));
   --color-field-3: hsl(var(--field-3));
@@ -24,17 +37,20 @@
   --color-field-8: hsl(var(--field-8));
   --color-field-9: hsl(var(--field-9));
   --color-field-10: hsl(var(--field-10));
+  --font-display: var(--font-space-grotesk), var(--font-vazirmatn), system-ui, sans-serif;
+  --font-body: var(--font-inter), var(--font-vazirmatn), system-ui, sans-serif;
 }
 
-html {
-  color-scheme: light dark;
-}
+/* Appearance mode follows the resolved html[data-mode] (server-rendered, system resolved pre-paint). */
+html { color-scheme: dark; }
+html[data-mode="light"] { color-scheme: light; }
 
 body {
   background: hsl(var(--bg));
   color: hsl(var(--text));
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  line-height: 1.5;
+  font-family: var(--font-body);
+  line-height: 1.55;
+  min-height: 100dvh;
 }
 
 :focus-visible {
@@ -42,5 +58,21 @@ body {
   outline-offset: 2px;
 }
 
-/* Reduced motion lives in tokens.css now (Phase 8): it covers the OS preference and the
-   UserSettings.reducedMotion overrides ("system" | "on" | "off") in one place. */
+/* Persian conversation typography (Vazirmatn self-hosted via next/font; set on .fa containers). */
+
+/* Signature surfaces (Aurora Edge) — applied via the .panel-edge class on major containers. */
+.panel-edge { position: relative; }
+.panel-edge::before { content: ""; position: absolute; top: 0; left: 12%; right: 34%; height: 1px; background: var(--grad-edge); opacity: 0.85; pointer-events: none; }
+.glass { backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+.grad-text { background: var(--grad-score); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+/* Reduced motion lives in tokens.css: OS preference ("system"), forced ("on"), explicit opt-out ("off"). */
+
+/* Chat message bubbles (Phase 10A identity): user messages get a soft primary tint. */
+.bubble-user { background: linear-gradient(135deg, var(--primary-soft), transparent 85%); }
+
+/* Radar v3 treatment: gradient stroke/fill via component defs, luminous points, draw-in */
+.radar-draw { stroke-dasharray: 1300; stroke-dashoffset: 1300; animation: radar-draw 1200ms 150ms var(--ease-cinematic, cubic-bezier(0.22, 1, 0.36, 1)) forwards; }
+@keyframes radar-draw { to { stroke-dashoffset: 0; } }
+.radar-halo { animation: radar-pulse 4.5s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes radar-pulse { 0%, 100% { transform: scale(1); opacity: 0.3; } 50% { transform: scale(1.55); opacity: 0.1; } }

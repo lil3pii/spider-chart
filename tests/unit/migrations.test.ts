@@ -57,7 +57,11 @@ describe("migration history", () => {
       expect(table, `table ${name} is not created by any migration`).not.toBeNull();
       const body = table?.[1] ?? "";
       for (const column of info.columns) {
-        const line = body.split("\n").find((l) => l.trim().startsWith(`"${column.name}" `));
+        // A column may be created by the baseline or added by a later ALTER TABLE migration —
+        // what matters is that the committed migrations reproduce the full schema.
+        const alterRe = new RegExp(`^ALTER TABLE "${name}" ADD COLUMN\\s+"${column.name}" `);
+        const line = body.split("\n").find((l) => l.trim().startsWith(`"${column.name}" `))
+          ?? allSql.split("\n").find((l) => alterRe.test(l));
         expect(line, `column ${name}.${column.name} is missing from the migrations`).toBeDefined();
         expect(/ NOT NULL/.test(line ?? ""), `nullability of ${name}.${column.name}`).toBe(!column.optional);
       }

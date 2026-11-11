@@ -27,6 +27,12 @@ enum Theme {
   system
 }
 
+enum ThemeId {
+  aurora
+  ember
+  mist
+}
+
 enum FontFamily {
   system
   sans
@@ -269,6 +275,7 @@ model UserSettings {
   userId         String        @id
   user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   theme          Theme         @default(system)
+  themeId        ThemeId       @default(aurora)
   primaryColor   String        @default("#125BA6") @db.VarChar(7)
   secondaryColor String        @default("#5B6B7F") @db.VarChar(7)
   fontFamily     FontFamily    @default(system)

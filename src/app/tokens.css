@@ -1,22 +1,15 @@
 /*
-  Design tokens (single source). Values are "H S% L%" triplets used as hsl(var(--token)).
-  Rules: WCAG 2.1 AA, text pairs >= 4.5:1, graphic colors >= 3:1, verified by `npm run tokens:check`.
-  Spacing follows an 8-point grid (4, 8, 16, 24, 32, 48, 64). See docs/DESIGN_SYSTEM.md.
+  Design tokens — single source (Phase 10A "Aurora" design baseline, owner-approved 2026-11-11).
+  Structure: `:root` carries theme-independent tokens (field palette, radii, spacing) and doubles as
+  the default atmosphere: Aurora Dark. Each theme identity owns a coordinated Dark and Light system;
+  `html[data-theme]` selects the identity and `html[data-mode]` the appearance mode. Values are
+  "H S% L%" triplets (optionally "/ alpha" for glass surfaces) consumed as hsl(var(--token)).
+  Rules: WCAG 2.1 AA per theme and mode (text ≥ 4.5:1, graphics ≥ 3:1), verified per combination by
+  `npm run tokens:check`. See docs/DESIGN_SYSTEM.md.
 */
-:root {
-  --bg: 210 20% 97%;
-  --surface: 0 0% 100%;
-  --surface-muted: 210 20% 94%;
-  --border: 214 16% 80%;
-  --text: 215 25% 12%;
-  --text-muted: 215 14% 34%;
-  --primary: 213 80% 36%;
-  --on-primary: 0 0% 100%;
-  --success: 142 64% 22%;
-  --warning: 30 90% 24%;
-  --danger: 0 70% 38%;
-  --focus-ring: 213 90% 45%;
 
+/* ---------- Theme-independent tokens ---------- */
+:root {
   --field-1: 207 70% 40%;
   --field-2: 24 90% 42%;
   --field-3: 160 75% 31%;
@@ -41,132 +34,311 @@
   --target-min: 44px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: 215 28% 9%;
-    --surface: 215 24% 13%;
-    --surface-muted: 215 22% 17%;
-    --border: 215 16% 28%;
-    --text: 210 20% 94%;
-    --text-muted: 215 14% 72%;
-    --primary: 213 90% 68%;
-    --on-primary: 215 28% 9%;
-    --success: 142 55% 62%;
-    --warning: 38 90% 62%;
-    --danger: 0 85% 72%;
-    --focus-ring: 213 95% 72%;
-  }
+/* ---------- Aurora Dark — the product default ---------- */
+:root,
+[data-theme="aurora"] {
+  --bg: 222 47% 5%;
+  --bg-deep: 226 50% 3%;
+  --surface: 223 41% 10% / 0.82;
+  --surface-solid: 223 41% 10%;
+  --surface-raised: 223 38% 13% / 0.94;
+  --surface-muted: 223 36% 14% / 0.85;
+  --surface-inset: 224 42% 7%;
+  --border: 220 32% 26% / 0.75;
+  --text: 214 45% 95%;
+  --text-muted: 216 18% 67%;
+  --text-faint: 216 20% 72%;
+  --primary: 258 88% 70%;
+  --primary-deep: 262 72% 56%;
+  --on-primary: 222 60% 6%;
+  --primary-100: 258 60% 92%;
+  --primary-300: 258 62% 80%;
+  --primary-500: 258 88% 70%;
+  --primary-700: 262 72% 56%;
+  --primary-900: 263 64% 34%;
+  --secondary: 233 68% 72%;
+  --tertiary: 186 52% 56%;
+  --accent: 24 94% 62%;
+  --success: 152 60% 52%;
+  --warning: 38 92% 60%;
+  --danger: 0 84% 68%;
+  --focus-ring: 190 95% 64%;
+  --chart-1: 258 88% 70%;
+  --chart-2: 196 85% 66%;
+  --chart-3: 184 52% 55%;
+  --chart-4: 280 62% 74%;
+  --chart-5: 233 68% 72%;
+  --chart-6: 24 94% 62%;
+  --accent-soft: 24 94% 62% / 0.14;
 }
 
-/* ---- Phase 8: explicit theme selection (UserSettings.theme) --------------------------------
-   The media query above keeps covering the default "system" choice; these blocks let the user
-   force light or dark regardless of the OS preference. Values are identical to the blocks above. */
-[data-theme="light"] {
-  --bg: 210 20% 97%;
-  --surface: 0 0% 100%;
-  --surface-muted: 210 20% 94%;
-  --border: 214 16% 80%;
-  --text: 215 25% 12%;
-  --text-muted: 215 14% 34%;
-  --primary: 213 80% 36%;
+/* ---------- Aurora Light ---------- */
+[data-theme="aurora"][data-mode="light"] {
+  --bg: 224 50% 96%;
+  --bg-deep: 224 40% 90%;
+  --surface: 0 0% 100% / 0.88;
+  --surface-solid: 0 0% 100%;
+  --surface-raised: 0 0% 100% / 0.95;
+  --surface-muted: 222 45% 92% / 0.85;
+  --surface-inset: 224 45% 93%;
+  --border: 222 26% 82% / 0.9;
+  --text: 224 36% 13%;
+  --text-muted: 223 16% 40%;
+  --text-faint: 223 14% 44%;
+  --primary: 258 62% 52%;
+  --primary-deep: 262 66% 42%;
   --on-primary: 0 0% 100%;
-  --success: 142 64% 22%;
-  --warning: 30 90% 24%;
-  --danger: 0 70% 38%;
-  --focus-ring: 213 90% 45%;
+  --primary-100: 258 70% 94%;
+  --primary-300: 258 55% 82%;
+  --primary-500: 258 62% 52%;
+  --primary-700: 262 66% 42%;
+  --primary-900: 263 62% 26%;
+  --secondary: 233 55% 52%;
+  --tertiary: 186 55% 34%;
+  --accent: 24 90% 46%;
+  --success: 152 60% 30%;
+  --warning: 30 85% 32%;
+  --danger: 0 70% 46%;
+  --focus-ring: 192 90% 32%;
+  --chart-1: 258 62% 52%;
+  --chart-2: 198 75% 42%;
+  --chart-3: 186 60% 36%;
+  --chart-4: 280 55% 56%;
+  --chart-5: 233 58% 54%;
+  --chart-6: 24 88% 42%;
+  --accent-soft: 24 90% 46% / 0.1;
 }
 
-[data-theme="dark"] {
-  --bg: 215 28% 9%;
-  --surface: 215 24% 13%;
-  --surface-muted: 215 22% 17%;
-  --border: 215 16% 28%;
-  --text: 210 20% 94%;
-  --text-muted: 215 14% 72%;
-  --primary: 213 90% 68%;
-  --on-primary: 215 28% 9%;
-  --success: 142 55% 62%;
-  --warning: 38 90% 62%;
-  --danger: 0 85% 72%;
-  --focus-ring: 213 95% 72%;
+/* ---------- Ember Dark ---------- */
+[data-theme="ember"] {
+  --bg: 20 14% 5%;
+  --bg-deep: 16 16% 3%;
+  --surface: 18 11% 10% / 0.84;
+  --surface-solid: 18 11% 10%;
+  --surface-raised: 18 10% 13% / 0.94;
+  --surface-muted: 18 10% 14% / 0.85;
+  --surface-inset: 16 14% 7%;
+  --border: 20 14% 26% / 0.75;
+  --text: 28 32% 94%;
+  --text-muted: 26 14% 67%;
+  --text-faint: 26 16% 72%;
+  --primary: 28 92% 62%;
+  --primary-deep: 24 85% 50%;
+  --on-primary: 20 24% 6%;
+  --primary-100: 30 70% 90%;
+  --primary-300: 28 75% 76%;
+  --primary-500: 28 92% 62%;
+  --primary-700: 24 85% 50%;
+  --primary-900: 20 75% 30%;
+  --secondary: 42 70% 62%;
+  --tertiary: 8 60% 60%;
+  --accent: 350 76% 64%;
+  --success: 140 45% 54%;
+  --warning: 42 92% 58%;
+  --danger: 2 80% 66%;
+  --focus-ring: 42 95% 62%;
+  --chart-1: 28 92% 62%;
+  --chart-2: 42 70% 62%;
+  --chart-3: 8 65% 62%;
+  --chart-4: 340 60% 64%;
+  --chart-5: 32 55% 52%;
+  --chart-6: 350 76% 64%;
+  --accent-soft: 350 76% 64% / 0.13;
 }
 
-/* ---- Phase 8: accent (UserSettings.secondaryColor) ------------------------------------------
-   Defaults to the primary color; the layout sets --accent inline when the user picks a second color. */
-:root {
-  --accent: var(--primary);
+/* ---------- Ember Light ---------- */
+[data-theme="ember"][data-mode="light"] {
+  --bg: 36 45% 95%;
+  --bg-deep: 32 40% 89%;
+  --surface: 0 0% 100% / 0.88;
+  --surface-solid: 0 0% 100%;
+  --surface-raised: 32 50% 98% / 0.95;
+  --surface-muted: 32 50% 92% / 0.85;
+  --surface-inset: 34 45% 92%;
+  --border: 30 25% 82% / 0.9;
+  --text: 22 34% 14%;
+  --text-muted: 24 14% 40%;
+  --text-faint: 24 12% 44%;
+  --primary: 26 75% 36%;
+  --primary-deep: 22 80% 28%;
+  --on-primary: 0 0% 100%;
+  --primary-100: 30 75% 92%;
+  --primary-300: 28 70% 78%;
+  --primary-500: 26 75% 36%;
+  --primary-700: 22 85% 26%;
+  --primary-900: 20 75% 18%;
+  --secondary: 40 62% 32%;
+  --tertiary: 8 62% 44%;
+  --accent: 350 66% 46%;
+  --success: 140 50% 30%;
+  --warning: 32 80% 30%;
+  --danger: 2 68% 44%;
+  --focus-ring: 24 90% 40%;
+  --chart-1: 26 78% 44%;
+  --chart-2: 40 65% 40%;
+  --chart-3: 8 60% 46%;
+  --chart-4: 340 55% 48%;
+  --chart-5: 32 60% 38%;
+  --chart-6: 350 70% 50%;
+  --accent-soft: 350 66% 46% / 0.09;
 }
 
-/* ---- Phase 8: font selection (UserSettings.fontFamily) --------------------------------------
-   Local, licensed system font stacks only: no network fetch, no bundled font files. */
-[data-font="sans"] body {
-  font-family: ui-sans-serif, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+/* ---------- Mist Light — the theme's signature mode ---------- */
+[data-theme="mist"] {
+  --bg: 212 44% 96%;
+  --bg-deep: 212 40% 90%;
+  --surface: 0 0% 100% / 0.9;
+  --surface-solid: 0 0% 100%;
+  --surface-raised: 210 40% 99% / 0.96;
+  --surface-muted: 210 40% 93% / 0.85;
+  --surface-inset: 210 40% 93%;
+  --border: 215 25% 82% / 0.9;
+  --text: 218 30% 15%;
+  --text-muted: 217 14% 40%;
+  --text-faint: 217 12% 44%;
+  --primary: 210 64% 44%;
+  --primary-deep: 214 70% 36%;
+  --on-primary: 0 0% 100%;
+  --primary-100: 206 75% 93%;
+  --primary-300: 208 60% 80%;
+  --primary-500: 210 64% 44%;
+  --primary-700: 214 70% 36%;
+  --primary-900: 216 70% 24%;
+  --secondary: 258 45% 55%;
+  --tertiary: 140 30% 40%;
+  --accent: 258 45% 55%;
+  --success: 152 55% 32%;
+  --warning: 30 80% 32%;
+  --danger: 0 65% 48%;
+  --focus-ring: 200 90% 44%;
+  --chart-1: 206 65% 40%;
+  --chart-2: 216 45% 46%;
+  --chart-3: 258 45% 50%;
+  --chart-4: 280 38% 52%;
+  --chart-5: 140 30% 40%;
+  --chart-6: 178 45% 38%;
+  --accent-soft: 258 45% 55% / 0.09;
 }
 
-[data-font="serif"] body {
-  font-family: ui-serif, Georgia, Cambria, "Times New Roman", serif;
+/* ---------- Mist Dark — slate-blue night ---------- */
+[data-theme="mist"][data-mode="dark"] {
+  --bg: 218 30% 8%;
+  --bg-deep: 220 34% 6%;
+  --surface: 217 28% 12% / 0.82;
+  --surface-solid: 217 28% 13%;
+  --surface-raised: 217 26% 16% / 0.94;
+  --surface-muted: 217 26% 16% / 0.85;
+  --surface-inset: 219 30% 10%;
+  --border: 216 22% 30% / 0.7;
+  --text: 210 36% 94%;
+  --text-muted: 212 18% 66%;
+  --text-faint: 212 18% 70%;
+  --primary: 200 62% 64%;
+  --primary-deep: 206 70% 52%;
+  --on-primary: 218 40% 8%;
+  --primary-100: 204 65% 91%;
+  --primary-300: 202 55% 78%;
+  --primary-500: 200 62% 64%;
+  --primary-700: 206 70% 52%;
+  --primary-900: 208 70% 34%;
+  --secondary: 258 45% 68%;
+  --tertiary: 150 32% 56%;
+  --accent: 258 45% 68%;
+  --success: 152 45% 55%;
+  --warning: 40 85% 58%;
+  --danger: 0 70% 66%;
+  --focus-ring: 190 85% 62%;
+  --chart-1: 200 62% 64%;
+  --chart-2: 216 40% 64%;
+  --chart-3: 258 45% 68%;
+  --chart-4: 280 38% 70%;
+  --chart-5: 150 30% 58%;
+  --chart-6: 178 42% 56%;
+  --accent-soft: 258 45% 68% / 0.12;
 }
 
-[data-font="mono"] body {
-  font-family: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+/* Gradient tokens are full CSS values (not triplets) and are not contrast-checked here;
+   the UI classes that consume them are verified in the browser matrix. */
+:root, [data-theme="aurora"] {
+  --grad-score: linear-gradient(90deg, hsl(258 88% 70%), hsl(233 68% 72%));
+  --grad-edge: linear-gradient(90deg, hsl(258 88% 70% / 0.55), hsl(196 85% 66% / 0.3) 45%, hsl(24 94% 62% / 0.2) 75%, transparent);
+  --glow-primary: 0 0 22px hsl(258 88% 68% / 0.38);
+  --glow-point: 0 0 10px hsl(258 90% 74% / 0.9), 0 0 26px hsl(258 90% 70% / 0.45);
+}
+[data-theme="aurora"][data-mode="light"] {
+  --grad-score: linear-gradient(90deg, hsl(258 62% 52%), hsl(233 55% 52%));
+  --grad-edge: linear-gradient(90deg, hsl(258 62% 52% / 0.4), hsl(196 75% 42% / 0.25) 45%, transparent 80%);
+  --glow-primary: 0 0 0 1px hsl(258 62% 52% / 0.14);
+  --glow-point: 0 0 0 3px hsl(258 62% 52% / 0.15);
+}
+[data-theme="ember"] {
+  --grad-score: linear-gradient(90deg, hsl(28 92% 62%), hsl(42 70% 62%));
+  --grad-edge: linear-gradient(90deg, hsl(28 92% 60% / 0.5), hsl(42 70% 58% / 0.3) 45%, hsl(350 76% 60% / 0.2) 75%, transparent);
+  --glow-primary: 0 0 22px hsl(28 92% 60% / 0.34);
+  --glow-point: 0 0 10px hsl(28 92% 64% / 0.85), 0 0 26px hsl(28 90% 60% / 0.4);
+}
+[data-theme="ember"][data-mode="light"] {
+  --grad-score: linear-gradient(90deg, hsl(26 78% 44%), hsl(40 62% 40%));
+  --grad-edge: linear-gradient(90deg, hsl(26 78% 44% / 0.4), hsl(40 65% 42% / 0.25) 45%, transparent 80%);
+  --glow-primary: 0 0 0 1px hsl(26 78% 44% / 0.14);
+  --glow-point: 0 0 0 3px hsl(26 78% 44% / 0.15);
+}
+[data-theme="mist"] {
+  --grad-score: linear-gradient(90deg, hsl(210 64% 44%), hsl(258 45% 55%));
+  --grad-edge: linear-gradient(90deg, hsl(210 64% 44% / 0.35), hsl(258 45% 55% / 0.2) 45%, transparent 80%);
+  --glow-primary: 0 0 0 1px hsl(210 64% 44% / 0.12);
+  --glow-point: 0 0 0 3px hsl(210 64% 44% / 0.14);
+}
+[data-theme="mist"][data-mode="dark"] {
+  --grad-score: linear-gradient(90deg, hsl(200 62% 64%), hsl(258 45% 68%));
+  --grad-edge: linear-gradient(90deg, hsl(200 62% 64% / 0.45), hsl(258 45% 68% / 0.25) 45%, transparent 80%);
+  --glow-primary: 0 0 20px hsl(200 62% 64% / 0.3);
+  --glow-point: 0 0 10px hsl(200 65% 68% / 0.8), 0 0 24px hsl(200 62% 64% / 0.4);
 }
 
-/* ---- Phase 8: reduced motion (UserSettings.reducedMotion) -----------------------------------
-   "system" follows the OS preference (media query); "on" forces it; "off" opts out explicitly. */
+/* Ambient lighting, orbital motif, grain — one implementation, themed by the tokens above */
+.ambient { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: linear-gradient(180deg, var(--surface-solid), var(--bg) 58%); }
+.ambient .layer { position: absolute; border-radius: 50%; filter: blur(95px); will-change: transform; }
+.ambient .l1 { width: 64vw; height: 64vw; left: -20vw; top: -28vw; background: radial-gradient(circle at 42% 42%, hsl(var(--primary-900) / 0.5), transparent 64%); animation: drift-a 95s var(--ease-cinematic, cubic-bezier(0.22, 1, 0.36, 1)) infinite alternate; }
+.ambient .l2 { width: 58vw; height: 58vw; right: -18vw; top: 0; background: radial-gradient(circle at 58% 46%, hsl(var(--secondary) / 0.24), transparent 62%); animation: drift-b 115s var(--ease-cinematic, cubic-bezier(0.22, 1, 0.36, 1)) infinite alternate; }
+.ambient .l3 { width: 50vw; height: 50vw; left: 24vw; bottom: -32vw; background: radial-gradient(circle at 50% 50%, hsl(var(--tertiary) / 0.22), transparent 60%); animation: drift-c 135s var(--ease-cinematic, cubic-bezier(0.22, 1, 0.36, 1)) infinite alternate; }
+.ambient .orbits { position: absolute; inset: -20%; opacity: 0.9; animation: orbit-spin 240s linear infinite; }
+.ambient .orbits circle { fill: none; stroke: hsl(var(--primary) / 0.12); stroke-width: 1; }
+.ambient .orbits .node { fill: var(--primary); opacity: 0.35; }
+@keyframes drift-a { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(7vw, 5vh, 0) scale(1.09); } }
+@keyframes drift-b { from { transform: translate3d(0, 0, 0) scale(1.06); } to { transform: translate3d(-6vw, 7vh, 0) scale(1); } }
+@keyframes drift-c { from { transform: translate3d(0, 2vh, 0) scale(1); } to { transform: translate3d(5vw, -6vh, 0) scale(1.07); } }
+@keyframes orbit-spin { to { transform: rotate(360deg); } }
+.ambient .stars { position: absolute; inset: 0; opacity: 0.5;
+  background-image: radial-gradient(1.2px 1.2px at 12% 22%, hsl(var(--text) / 0.22), transparent 100%),
+    radial-gradient(1px 1px at 38% 8%, hsl(var(--text) / 0.2), transparent 100%),
+    radial-gradient(1.4px 1.4px at 64% 30%, hsl(var(--text) / 0.24), transparent 100%),
+    radial-gradient(1px 1px at 82% 14%, hsl(var(--text) / 0.18), transparent 100%),
+    radial-gradient(1.1px 1.1px at 90% 56%, hsl(var(--text) / 0.2), transparent 100%),
+    radial-gradient(1px 1px at 8% 70%, hsl(var(--text) / 0.18), transparent 100%); }
+.ambient .grain { position: absolute; inset: 0; opacity: 0.028; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E"); }
+
+/* Signature panel edge (Aurora Edge) — applied via the .panel-edge class */
+.panel-edge { position: relative; }
+.panel-edge::before { content: ""; position: absolute; top: 0; left: 12%; right: 34%; height: 1px; background: var(--grad-edge); opacity: 0.85; pointer-events: none; }
+.glass { backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+.grad-text { background: var(--grad-score); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+/* Reduced motion: OS preference ("system"), forced ("on"), explicit opt-out ("off") */
 @media (prefers-reduced-motion: reduce) {
-  html:not([data-reduced-motion="off"]) *,
-  html:not([data-reduced-motion="off"]) *::before,
-  html:not([data-reduced-motion="off"]) *::after {
-    transition-duration: 0.01ms !important;
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    scroll-behavior: auto !important;
+  html:not([data-reduced-motion="off"]) *, html:not([data-reduced-motion="off"]) *::before, html:not([data-reduced-motion="off"]) *::after {
+    transition-duration: 0.01ms !important; animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important; scroll-behavior: auto !important;
   }
+}
+[data-reduced-motion="on"] *, [data-reduced-motion="on"] *::before, [data-reduced-motion="on"] *::after {
+  transition-duration: 0.01ms !important; animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important; scroll-behavior: auto !important;
 }
 
-[data-reduced-motion="on"] *,
-[data-reduced-motion="on"] *::before,
-[data-reduced-motion="on"] *::after {
-  transition-duration: 0.01ms !important;
-  animation-duration: 0.01ms !important;
-  animation-iteration-count: 1 !important;
-  scroll-behavior: auto !important;
-}
+/* Level transition (main chart ↔ subchart) — transform/opacity only */
+@keyframes level-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.animate-level { animation: level-in 260ms var(--ease-cinematic, cubic-bezier(0.22, 1, 0.36, 1)); }
 
-/* Drawer transitions (Phase 8) — transform/opacity only, disabled by the reduced-motion rules above. */
-@keyframes fade-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes slide-in {
-  from {
-    opacity: 0;
-    transform: translateX(-14px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-/* ---- Phase 8: level transition (main chart ↔ subchart) --------------------------------------
-   transform/opacity only, short, and disabled by the reduced-motion rules above. */
-@keyframes level-in {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-.animate-level {
-  animation: level-in 260ms ease-out;
-}
+/* Persian conversation typography — Vazirmatn via next/font, RTL for assistant/user messages */
+.fa { font-family: var(--font-vazir), var(--font-body), system-ui, sans-serif; direction: rtl; text-align: right; line-height: 1.9; }

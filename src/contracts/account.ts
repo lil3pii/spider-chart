@@ -41,6 +41,8 @@ export const updateProfileRequestSchema = profileSchema
 
 export const settingsSchema = z.strictObject({
   theme: z.enum(["light", "dark", "system"]),
+  /** Visual identity (Phase 10A): Aurora (default), Ember, Mist — each with coordinated Dark/Light. */
+  themeId: z.enum(["aurora", "ember", "mist"]),
   primaryColor: colorSchema,
   secondaryColor: colorSchema,
   /** Keys map to licensed font stacks defined in Phase 8. */

@@ -43,12 +43,19 @@ function TurnDetails({ turn, onDecide, busy }: { turn: TurnSummary; onDecide: De
           <p className="font-medium">{t("chat.turn.proposals")}</p>
           <ul className="space-y-2">
             {turn.proposals.map((p) => (
-              <li key={p.proposalId} className="rounded-md bg-surface-muted p-2">
-                <p className="font-medium">
-                  <span>{p.fieldName}</span>
-                  <span aria-hidden="true" className="mx-2">·</span>
-                  <span>{assessmentText(p)}</span>
-                </p>
+              <li key={p.proposalId} className="panel-edge rounded-md border border-line-soft bg-surface-raised p-3">
+                <div className="flex items-baseline justify-between gap-2">
+                  <p className="font-medium">
+                    <span>{p.fieldName}</span>
+                    <span aria-hidden="true" className="mx-2">·</span>
+                    <span>{assessmentText(p)}</span>
+                  </p>
+                  {p.previewScore !== null ? <span className="grad-text font-display text-xl font-semibold" aria-hidden="true">{p.previewScore.toFixed(1)}</span> : null}
+                </div>
+                <div className="conf mt-2 h-1 overflow-hidden rounded-full bg-surface-inset" role="presentation">
+                  <span className="block h-full rounded-full" style={{ width: `${Math.round(p.confidence * 100)}%`, background: "var(--grad-score)" }} title={t("chat.turn.confidence", { value: Math.round(p.confidence * 100) })} />
+                </div>
+                <p aria-label={t("chat.turn.confidence", { value: Math.round(p.confidence * 100) })} className="sr-only">{t("chat.turn.confidence", { value: Math.round(p.confidence * 100) })}</p>
                 <p>
                   {p.previewScore !== null ? t("chat.turn.preview", { score: p.previewScore.toFixed(1) }) : t("chat.turn.noScore")}
                   <span aria-hidden="true" className="mx-2">·</span>
@@ -154,7 +161,7 @@ export function ChatPanel({ chat }: { chat: ChatState }) {
   }
 
   return (
-    <section className="rounded-lg border border-line bg-surface p-4" aria-labelledby="chat-heading">
+    <section className="panel-edge glass rounded-lg border border-line bg-surface p-4" aria-labelledby="chat-heading">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="chat-heading" className="text-lg font-semibold">{t("chat.title")}</h2>
         {chat.conversationId ? <Button variant="secondary" onClick={newConversation}>{t("chat.new")}</Button> : null}
@@ -173,8 +180,11 @@ export function ChatPanel({ chat }: { chat: ChatState }) {
       <div role="log" aria-live="polite" className="mt-3 max-h-[28rem] space-y-3 overflow-y-auto">
         {chat.messages.length === 0 ? <p className="text-fg-muted">{t("chat.empty")}</p> : null}
         {chat.messages.map((m) => (
-          <div key={m.id} className={`rounded-md p-3 ${m.role === "user" ? "bg-surface-muted" : "border border-line"}`}>
-            <p className="text-sm font-medium text-fg-muted">{m.role === "user" ? t("chat.you") : t("chat.assistant")}</p>
+          <div key={m.id} className={`rounded-md p-3 ${m.role === "user" ? "bubble-user" : "panel-edge border border-line-soft bg-surface-raised"}`}>
+            <p className="text-sm font-medium text-fg-muted">
+              {m.role === "assistant" ? <span aria-hidden="true" className="me-2 inline-block h-3.5 w-3.5 rounded-full align-middle" style={{ background: "conic-gradient(from 200deg, var(--primary), var(--accent), var(--primary))" }} /> : null}
+              {m.role === "user" ? t("chat.you") : t("chat.assistant")}
+            </p>
             <p className="whitespace-pre-wrap" dir="auto">{m.content}</p>
             {m.turn ? <TurnDetails turn={m.turn} onDecide={decide} busy={deciding} /> : null}
           </div>

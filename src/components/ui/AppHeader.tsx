@@ -9,9 +9,17 @@ const linkClass =
 export async function AppHeader() {
   const user = await getSessionUser();
   return (
-    <header className="border-b border-line bg-surface">
+    <header className="glass panel-edge border-b border-line bg-surface">
       <div className="mx-auto flex max-w-screen-2xl flex-wrap items-center gap-2 px-4 py-2">
-        <Link href="/" className="me-auto inline-flex min-h-11 items-center text-lg font-semibold text-fg">
+        <Link href="/" className="me-auto inline-flex min-h-11 items-center gap-2 text-lg font-semibold text-fg">
+          <svg viewBox="0 0 26 26" aria-hidden="true" className="h-6 w-6">
+            <circle cx="13" cy="13" r="9" fill="none" stroke="hsl(var(--primary))" strokeWidth="1.4" opacity="0.55" />
+            <circle cx="13" cy="13" r="5" fill="none" stroke="hsl(var(--primary))" strokeWidth="1.4" opacity="0.55" />
+            <circle cx="22" cy="13" r="2.2" fill="hsl(var(--primary))" />
+            <circle cx="5.5" cy="8" r="1.8" fill="hsl(var(--primary))" />
+            <circle cx="9" cy="21" r="1.8" fill="hsl(var(--primary))" />
+            <circle cx="13" cy="13" r="2.6" fill="hsl(var(--accent))" />
+          </svg>
           {t("app.name")}
         </Link>
         <nav aria-label={t("a11y.primaryNavigation")} className="flex flex-wrap items-center gap-1">

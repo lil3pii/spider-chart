@@ -21,6 +21,14 @@ Phase 9 (2026-11-11): implemented — usage records and summary APIs with filter
 dashboard page `/usage`, read-time cost estimates from the versioned price table (D-71), actual vs
 estimated always labeled. Integration-tested; page browser-verified.
 
+Phase 10 progress (2026-11-11/12): OpenAI adapter (D-72, REQ-PRV-01 contract-complete); Aurora design
+baseline implemented in production (D-73/D-74): six theme × mode token systems, ambient background,
+radar v3, self-hosted typography, GitHub footer, theme picker; `tokens:check` 300 pairs across six
+combinations; `theme-matrix-check.mjs` 6/6 in a real browser; production screenshots at 375/768/1440.
+
+Still open for release readiness: real OpenRouter round trip (owner key), full E2E suite expansion,
+final security review report, production deployment docs, owner's final visual review of the running app.
+
 R-05 resolved (2026-11-11, D-68): reset identifiers stored hashed through the supported
 `verification.storeIdentifier` option; regression tests in `tests/integration/reset-token-hash.test.ts`.
 
