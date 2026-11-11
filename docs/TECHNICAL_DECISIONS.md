@@ -53,7 +53,7 @@
 | L-10 | The invalid-output fallback reply is English whatever the profile language | A Persian user sees one English sentence in that rare case | Localize with the UI later |
 | L-11 | `notesSuggestions` from the model are stored in the turn but not shown or saved | Suggested notes are not offered to the user yet | A later phase (not part of Phase 7) |
 | L-07 | The rate limiter is in memory: per process, reset on restart, not shared between instances | Limits can be exceeded across instances or after a restart | Shared store before scaling out (R-07) |
-| L-05 | No component-level tests for React components (no jsdom or Testing Library installed) | Chart states are verified through pure geometry tests and manual checks only | Add in Phase 8 |
+| L-05 | ~~No component-level tests for React components~~ Phase 8 delivered real-browser checks instead: `scripts/responsive-check.mjs` (Playwright, D-70) verifies layouts, drawer behavior and reduced motion at runtime; chart states additionally run through pure geometry/morph tests. jsdom/Testing Library are still not installed | Chart states are now verified in a real browser and in pure functions | Add component-isolation tests only if a concrete need appears |
 
 ## 4. Additional decisions
 
