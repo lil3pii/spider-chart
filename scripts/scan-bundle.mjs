@@ -19,6 +19,24 @@ const secretPatterns = [
 // Server-only names that must never be reachable from client code.
 const forbidden = ["APP_ENCRYPTION_KEY", "BETTER_AUTH_SECRET", "encryptedKey", "decryptSecret", "getDecryptedKey", "DATABASE_URL"];
 
+// Regression guard: actual configured secret values from the local env files must never appear
+// in any client asset, including source maps (REQ-KEY-04). Values are compared silently and
+// never printed. Identifiers are covered by `forbidden`; this covers the values themselves.
+const secretValues = new Set();
+for (const name of [".env.local", ".env"]) {
+  const file = join(root, name);
+  if (!existsSync(file)) continue;
+  for (const line of readFileSync(file, "utf8").split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith("#")) continue;
+    const eq = trimmed.indexOf("=");
+    if (eq <= 0) continue;
+    const value = trimmed.slice(eq + 1).trim().replace(/^["']|["']$/g, "");
+    if (value.length >= 12) secretValues.add(value);
+  }
+}
+const envValues = [...secretValues];
+
 const findings = [];
 let scanned = 0;
 (function walk(dir) {
@@ -31,6 +49,7 @@ let scanned = 0;
     const rel = full.slice(root.length + 1).split("\\").join("/");
     for (const [re, label] of secretPatterns) if (re.test(text)) findings.push(`${rel}: looks like a ${label}`);
     for (const word of forbidden) if (text.includes(word)) findings.push(`${rel}: contains server-only identifier ${word}`);
+    for (const value of envValues) if (text.includes(value)) findings.push(`${rel}: contains a configured secret value from the local env files`);
   }
 })(staticDir);
 

@@ -13,6 +13,14 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Native module: must not be bundled.
   serverExternalPackages: ["@node-rs/argon2"],
+  // Keep the vendor env shim (and the BETTER_AUTH_SECRET identifier inside it) out of client
+  // bundles: better-auth's own client code reaches "@better-auth/core/env" and upstream ships
+  // no browser condition. Server builds keep the real module. See src/lib/auth/better-auth-env-client.ts (D-67).
+  turbopack: {
+    resolveAlias: {
+      "@better-auth/core/env": { browser: "./src/lib/auth/better-auth-env-client.ts" },
+    },
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

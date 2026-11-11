@@ -1,5 +1,25 @@
 # Changelog
 
+## Recovery gate — pre-Phase 8 verification (2026-11-11)
+
+- bundle:scan failure resolved at the dependency boundary: better-auth's own client code imports
+  `@better-auth/core/env`, whose universal shim carried the `BETTER_AUTH_SECRET` identifier into client
+  chunks. Upstream ships no browser condition, so a client-only stub (`src/lib/auth/better-auth-env-client.ts`)
+  is aliased in via `turbopack.resolveAlias` (D-67). Scanner policy unchanged; `bundle:scan` now also fails
+  on configured env values found in client assets (regression guard, mutation-checked).
+- `tests/integration/ai-fixtures.ts`: the `as unknown as` cast was replaced with a parse against
+  `sendMessageResponseSchema`; a contract drift now fails the fixture with a precise Zod error.
+- Verification environment: disposable database `spider_chart_itest` in the development Docker PostgreSQL,
+  migrations applied with `prisma migrate deploy` (no `db:reset`), `.env.local` with generated
+  development-only secrets (git-ignored). Baseline and constraint migrations executed against real
+  PostgreSQL for the first time (D-52 caveat closed): `prisma migrate status` reports up to date.
+- Full suite executed: 309 passed / 3 skipped (opt-in live OpenRouter tests without a key) in ~258 s;
+  docs/tokens/secrets gates, lint, typecheck, build (Next 16.4.6, Turbopack) and bundle:scan all pass.
+- Auth spike report written: Argon2id accepted, sign-out revokes and hard-deletes the session row,
+  reset tokens confirmed plaintext (R-05; Phase 10 decision stands).
+- Docs synced: README status sections, SECURITY.md T10/R-05, TECHNICAL_DECISIONS.md D-67, this changelog,
+  `.10x/status.md` and `.10x/handoff.md`.
+
 ## Phase 0 — Requirements baseline (2026-10-17)
 
 - Added README and eleven supporting documents (requirements, phases, architecture, database, scoring rules, security, providers, API contracts, test strategy, technical decisions, changelog).

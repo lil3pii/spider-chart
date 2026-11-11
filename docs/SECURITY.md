@@ -37,7 +37,7 @@ backup (key theft), a compromised dependency.
 | T7 | Credential stuffing / brute force | Account takeover | Argon2id, rate limits per IP and per email, generic login errors | 2 | HIGH |
 | T8 | Session theft / fixation | Account takeover | Opaque DB-backed sessions, `HttpOnly`, `Secure`, `SameSite=Lax`, rotation on login, revocation on logout/password change | 2 | HIGH |
 | T9 | CSRF | Unwanted mutations | `SameSite=Lax` cookies plus `Origin` header check on all mutating routes | 2 | MEDIUM |
-| T10 | Password-reset abuse | Account takeover | Library-generated random tokens, 30-minute expiry, single use, same UI response for unknown emails. Hashing at rest is **not assumed**: the auth spike records whether the library stores the token in plaintext (risk R-05) | 2 | HIGH |
+| T10 | Password-reset abuse | Account takeover | Library-generated random tokens, 30-minute expiry, single use, same UI response for unknown emails. Hashing at rest is **not assumed**: the auth spike (2026-11-11) recorded that the library stores the token in plaintext (R-05 confirmed) | 2 | HIGH |
 | T11 | Resource exhaustion (huge messages, request floods, runaway AI calls) | Cost, outage | Message ≤ 4 000 chars, context size cap, per-user rate limit, request timeout, at most one repair call | 6 | MEDIUM |
 | T12 | XSS from model or user text | Session theft | React escaping, no `dangerouslySetInnerHTML`, Markdown rendered through a sanitizer, strict CSP | 1+ | HIGH |
 | T13 | Vulnerable dependency | Varies | Lockfile, `npm audit` in `verify`, minimal dependency policy | 1+ | MEDIUM |
@@ -116,7 +116,7 @@ random 256-bit session token, SHA-256 hash stored, sliding 30-day expiry.
 | R-02 | Provider receives personal log text | Switch notice (§12), minimal context, user-chosen context breadth |
 | R-03 | Production email transport undecided | Decide before Phase 10; password reset is disabled in production until configured |
 | R-04 | Better Auth is a younger library | Isolated behind `lib/auth`; spike before commitment |
-| R-05 | Reset tokens may be stored in plaintext in the `Verification` table by the library | `tests/integration/auth-spike.test.ts` reports the finding; if plaintext, tokens are short-lived (30 min), single-use, and database access is already a compromise of far more; decide in Phase 10 whether to wrap or replace |
+| R-05 | Reset tokens may be stored in plaintext in the `Verification` table by the library | Spike result 2026-11-11: plaintext **confirmed** (`resetTokenStoredInPlaintext: true` in `.local/spike-auth-report.json`). Mitigation holds meanwhile: 30-minute single-use tokens; database access already implies a wider compromise. Wrap-or-replace decision stays scheduled for Phase 10 |
 | R-06 | Auth rate limiting uses the library's default in-memory store: resets on restart and is per instance | Acceptable for one instance; move to a shared store before scaling out |
 
 ## 9. Implementation status (Phase 5, 2026-10-19)
@@ -127,7 +127,7 @@ random 256-bit session token, SHA-256 hash stored, sliding 30-day expiry.
 | Boot fails closed | `src/instrumentation.ts` calls `assertEncryptionConfigured()` at server start | Manual: start without `APP_ENCRYPTION_KEY` and the server must not come up |
 | T3 key never returned | `connectionSchema` is strict and has no key fields; responses carry only `keyMask` | `providers-api.test.ts` searches every response for a canary |
 | T3 key never logged | Fixed adapter and crypto error messages; handler logs only error name and trace id | `providers-api.test.ts` captures console output through a failing provider call |
-| T3 key not in client code | Keys exist only in server modules | `npm run bundle:scan` (after build) greps `.next/static` for key patterns and server-only identifiers |
+| T3 key not in client code | Keys exist only in server modules; the vendor env shim is kept out of client builds through a client-only stub alias (D-67) | `npm run bundle:scan` (after build) greps `.next/static` for key patterns, server-only identifiers and configured env values from the local env files |
 | Key deletion | `deleteMany` removes the row and ciphertext | `providers-api.test.ts` |
 | Per-user isolation | Every lookup is `(id, userId)` | `providers-api.test.ts` (all six routes return 404 for another user) |
 | T6 SSRF | Fixed base URL in the adapter; no URL field exists | Code review; custom URLs remain deferred |

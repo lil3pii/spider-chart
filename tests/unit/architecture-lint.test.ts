@@ -11,7 +11,8 @@ async function restrictedImports(code: string, filePath: string) {
 }
 
 describe("architecture lint rules (ARCHITECTURE.md 5.1)", () => {
-  it("bans database and AI imports inside the pure scoring core", async () => {
+  // Spawns ESLint three times with a fresh flat-config load each call; under load this can exceed the 30 s default.
+  it("bans database and AI imports inside the pure scoring core", { timeout: 120_000 }, async () => {
     expect(await restrictedImports('import { getDb } from "@/lib/db/client";\nexport const a = getDb;\n', "src/lib/scoring/x.ts")).toHaveLength(1);
     expect(await restrictedImports('import { x } from "@/lib/ai/adapters/openrouter";\nexport const a = x;\n', "src/lib/scoring/x.ts")).toHaveLength(1);
     expect(await restrictedImports('import { NextResponse } from "next/server";\nexport const a = NextResponse;\n', "src/lib/scoring/x.ts")).toHaveLength(1);

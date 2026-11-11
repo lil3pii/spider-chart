@@ -1,6 +1,7 @@
 // Shared fake provider and helpers for the confirmation tests. The fake records every request and replays queued replies.
 import { call, type ApiResponse, type Json } from "./api-helpers";
 import type { AIProviderAdapter, AdapterChatRequest, NormalizedModel } from "@/contracts/providers";
+import { sendMessageResponseSchema } from "@/contracts/chat";
 import { setAdapterOverride } from "@/lib/ai/adapters/registry";
 
 export const newKey = () => `sk-or-v1-CANARY${crypto.randomUUID().replaceAll("-", "")}`;
@@ -50,8 +51,15 @@ export async function chat(cookie: string, reply: string, content = "I did it"):
   fake.replies.push(reply);
   const res = await call("POST", "/chat/messages", cookie, { clientMessageId: crypto.randomUUID(), conversationId: null, content });
   if (res.status !== 201) throw new Error(`chat failed: ${res.status} ${JSON.stringify(res.body?.error)}`);
-  const body = res.body?.data as Json & { turn: { id: string; proposals: Proposal[] }; message: { id: string; conversationId: string } };
-  return { turnId: body.turn.id, proposals: body.turn.proposals, messageId: body.message.id, conversationId: body.message.conversationId };
+  // Parse with the real response contract: a shape drift now fails with a precise Zod error instead of relying on a cast.
+  const parsed = sendMessageResponseSchema.parse(res.body?.data);
+  if (!parsed.turn) throw new Error("chat response contained no analysis turn");
+  return {
+    turnId: parsed.turn.id,
+    proposals: parsed.turn.proposals,
+    messageId: parsed.message.id,
+    conversationId: parsed.message.conversationId,
+  };
 }
 
 export const confirm = (cookie: string, turnId: string, accepted: string[], rejected: string[] = [], key = crypto.randomUUID()) =>
