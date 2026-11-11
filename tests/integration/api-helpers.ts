@@ -15,6 +15,10 @@ async function resolve(pathname: string): Promise<{ route: Module; id?: string }
     if (parts[3] === "test") return { route: await import("@/app/api/v1/providers/connections/[id]/test/route"), id: parts[2] as string };
     return { route: await import("@/app/api/v1/providers/connections/[id]/route"), id: parts[2] as string };
   }
+  if (parts[0] === "usage") {
+    if (parts[1] === "summary") return { route: await import("@/app/api/v1/usage/summary/route") };
+    return { route: await import("@/app/api/v1/usage/records/route") };
+  }
   if (parts[0] === "ai-turns") return { route: await import("@/app/api/v1/ai-turns/[id]/confirm/route"), id: parts[1] as string };
   if (parts[0] === "scores") {
     const id = parts[1] as string;

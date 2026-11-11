@@ -100,6 +100,7 @@ Target structure (full tree in [ARCHITECTURE.md §5.2](docs/ARCHITECTURE.md)). C
 | `scripts/scan-bundle.mjs` | Client bundle secret scan: key patterns, server-only identifiers and configured env values (runs after build) | implemented; passes, mutation-checked |
 | `src/lib/theme/appearance.ts`, `src/lib/chart/animation.ts` | Color/contrast math for customization, pure radar morph interpolation | implemented; unit tested (12 tests) |
 | `src/components/settings/AppearanceSettings.tsx`, `src/components/ui/Drawer.tsx` | Appearance form (theme, colors, font, motion) and the mobile drawer | implemented; browser-verified |
+| `src/contracts/usage.ts`, `src/lib/services/usage.ts`, `src/app/api/v1/usage/**`, `src/app/usage/page.tsx` | Usage and cost dashboard: records and summary with read-time estimates from the versioned price table (D-71) | implemented; integration tested; page browser-verified (empty state) |
 | `scripts/responsive-check.mjs` | Playwright check of the 375/768/1440 layouts and the reduced-motion paths (uses the local Chrome channel) | implemented; 13 checks pass |
 | `tests/integration/{providers-api,openrouter-live}.test.ts` | Provider integration tests; opt-in live test | written, not run |
 | `src/lib/scoring/plan.ts` | Assessment rules shared by manual logging and the AI path | implemented; unit tested here (7 tests) |

@@ -15,7 +15,11 @@ Open items:
 Phase 8 (2026-11-11): implemented and browser-verified — radar morph from real data, subchart
 transition, collapsible sidebar, mobile drawer, appearance customization with server-side contrast
 validation, reduced motion. `scripts/responsive-check.mjs` passes 13/13 checks at 375/768/1440 px.
-Playwright added as a dev dependency (D-70). Next: Phase 9 usage dashboard.
+Playwright added as a dev dependency (D-70).
+
+Phase 9 (2026-11-11): implemented — usage records and summary APIs with filters and isolation,
+dashboard page `/usage`, read-time cost estimates from the versioned price table (D-71), actual vs
+estimated always labeled. Integration-tested; page browser-verified.
 
 R-05 resolved (2026-11-11, D-68): reset identifiers stored hashed through the supported
 `verification.storeIdentifier` option; regression tests in `tests/integration/reset-token-hash.test.ts`.

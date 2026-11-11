@@ -10,10 +10,13 @@ collapsible sidebar, mobile drawer, Appearance form with server-side contrast va
 motion (system/on/off). `node scripts/responsive-check.mjs` (dev server + local Chrome, D-70) passes
 13/13 checks at 375/768/1440 px.
 
+Phase 9 done (2026-11-11): `/usage` dashboard + `/api/v1/usage/{records,summary}` with filters and
+isolation; read-time estimates from the price table (D-71); integration-tested, browser-verified.
+
 Pending owner decisions:
 1. Real OpenRouter round trip: put `OPENROUTER_API_KEY` (and optionally `OPENROUTER_TEST_MODEL`, a `:free`
    model) into `.env.local` and approve one limited request; the procedure is in the recovery report.
 2. Second adapter for REQ-PRV-01: recommendation is OpenAI (scheduled before Phase 10 release acceptance).
 
-Next implementation step after those decisions: Phase 9 (usage and cost dashboard), then the OpenAI
-adapter for REQ-PRV-01, then Phase 10.
+Next implementation step after those decisions: Phase 10 (security review, e2e, release) — the OpenAI
+adapter for REQ-PRV-01 lands inside it, before release acceptance.

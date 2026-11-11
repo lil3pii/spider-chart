@@ -1,5 +1,20 @@
 # Changelog
 
+## Phase 9 — usage and cost dashboard (2026-11-11)
+
+- `GET /api/v1/usage/records` and `GET /api/v1/usage/summary` with provider, model and UTC range
+  filters (max 366 days), pagination and per-user isolation (`usageQuerySchema`, `usageRecordSchema`,
+  `usageSummarySchema`; the Phase 0 drafts in account.ts were replaced by `src/contracts/usage.ts`).
+- Cost semantics (D-71): provider-reported costs stay `actual`; every other row is estimated at READ
+  time from the versioned `ModelPricingRecord` effective at the record's instant, labeled
+  `estimated` with its price source; rows without any pricing source show `none` ("No pricing data")
+  instead of a fabricated number. Estimates are never persisted and never presented as an invoice.
+- Dashboard page `/usage`: summary cards (requests, tokens, actual vs estimated), per-provider
+  table, request history with status/error class, duration and labeled costs, GET-form filters that
+  keep the state in the URL (D-38), pagination; nav link added.
+- Integration tests `usage-api.test.ts`: isolation, filters, actual/estimated/unknown labeling with
+  an exact estimate assertion, invalid range rejection. Browser-verified empty state.
+
 ## Phase 8 — animations, customization and responsive layout (2026-11-11)
 
 - Radar chart: the shape morphs between the previous and the next real score values through a pure
