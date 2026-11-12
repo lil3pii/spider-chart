@@ -7,9 +7,9 @@ import { createOpenAIAdapter } from "@/lib/ai/adapters/openai";
 const KEY = ["sk-test", "PROVIDERECHO1234567890"].join("-");
 const CANARY = "REASONING-CANARY-PROVIDER-TEXT";
 
-// One case table executed against BOTH adapters (decision D-77), so their classification of the same
-// response shape can never drift apart. Cases follow the approved P1 list: content shapes 1-6,
-// finish_reason 7-8, reasoning isolation 9. Pure fakes: no network request is possible here.
+// One case table executed against BOTH adapters (decisions D-77/D-78), so their classification of the same
+// response shape can never drift apart. Content shapes 1-6, finish_reason 7-8 (length always truncates),
+// reasoning isolation 9. Pure fakes: no network request is possible here.
 type Case = {
   name: string;
   body: Record<string, unknown>;
@@ -30,7 +30,9 @@ const cases: Case[] = [
   { name: "6 unsupported non-string content is unsupported_content", body: completion(42), expect: { kind: "code", code: "unsupported_content" } },
   { name: "6b an array with non-text parts is unsupported_content", body: completion([{ type: "image_url", image_url: { url: CANARY } }]), expect: { kind: "code", code: "unsupported_content" } },
   { name: "7 finish_reason length with no content is truncated_content", body: completion(null, "length"), expect: { kind: "code", code: "truncated_content" } },
-  { name: "7b finish_reason length with string content still returns the text (validation and repair stay in charge)", body: completion('{"partial":', "length"), expect: { kind: "text", text: '{"partial":' } },
+  { name: "7b non-empty string + finish_reason length is truncated_content (never a successful path)", body: completion('{"partial":', "length"), expect: { kind: "code", code: "truncated_content" } },
+  { name: "7c empty string + finish_reason length is truncated_content", body: completion("", "length"), expect: { kind: "code", code: "truncated_content" } },
+  { name: "7d text-part array + finish_reason length is truncated_content", body: completion([{ type: "text", text: "a" }], "length"), expect: { kind: "code", code: "truncated_content" } },
   { name: "8 normal completion returns the text", body: completion("ok", "stop"), expect: { kind: "text", text: "ok" } },
   { name: "9 reasoning fields beside null content are never returned as the answer", body: completion(null, "stop", { reasoning: CANARY, reasoning_content: CANARY }), expect: { kind: "code", code: "empty_content" } },
 ];

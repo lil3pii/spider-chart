@@ -314,3 +314,18 @@
   paid request). The parser change itself made no requests; the fix's verification steps were afterwards
   executed without network access. P2 (live test configuration) was left untouched per scope.
 
+## Phase 10 — finish_reason=length hardening + permanent live-test isolation (D-78, 2026-11-12)
+
+- Task A: `message-content.ts` now checks `finish_reason` BEFORE accepting any content: a token-limit
+  termination ALWAYS throws `truncated_content` — non-empty string, empty string, text-part array, null or
+  missing alike — so it can never enter the successful AI response path. Empty content with any other
+  finish_reason keeps the existing repair behaviour; null/missing keeps `empty_content`; other shapes keep
+  `unsupported_content`. Unit cases 7b/7c/7d cover string/empty/array + length for both adapters.
+- Task B: both live test files (`openrouter-live.test.ts`, `openai-live.test.ts`) are double-gated — they run
+  only when a real key is configured AND `OPENROUTER_LIVE_TESTS=1` is set explicitly. Plain `npm run test` /
+  `npm run verify` never touch the network, even when `.env.local` holds a real key (tests/setup.ts loads it).
+  All live assertions and request configurations are unchanged; `.env.local` was not touched.
+- Opt-in procedure documented in the test headers, README, TEST_STRATEGY and API_PROVIDERS (D-78).
+- Executed: full suite green with the gate active (live files skipped by default); the complete `npm run
+  verify` chain green; zero network requests and zero provider tokens during this task.
+

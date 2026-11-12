@@ -57,7 +57,7 @@ Regression rule: each stage report names the previously passing suites that were
 
 - Pure, run in the sandbox with a stand-in runner: `crypto.test.ts` (9), `rate-limit.test.ts` (3), `openrouter-adapter.test.ts` (24, fake `fetch`, includes error mapping, timeout, abort and a canary that must never appear in errors). Mutation checks: removing the AAD binding and changing the 401 mapping both made tests fail.
 - Needs the database: `providers-api.test.ts` (encryption at rest, no key in responses or logs, isolation across all routes, replace/rename/delete, test outcomes, rate limits, unreadable stored key, model cache TTL, stale-if-error, verification kept across refresh, default and switch rules).
-- Opt-in live: `openrouter-live.test.ts` with `OPENROUTER_API_KEY` (and optionally `OPENROUTER_TEST_MODEL`); skipped otherwise.
+- Opt-in live: `openrouter-live.test.ts` runs only when `OPENROUTER_API_KEY` is set AND the explicit `OPENROUTER_LIVE_TESTS=1` flag is present (optionally `OPENROUTER_TEST_MODEL`); skipped otherwise — plain `npm run test`/`npm run verify` never touch the network (D-78).
 - Build gate: `npm run bundle:scan` after `npm run build`.
 
 ## 7. Phase 6 additions

@@ -24,7 +24,7 @@ Services and components never branch on provider names; they use the adapter reg
 | Provider | MVP status | Phase | Notes |
 |----------|------------|-------|-------|
 | OpenRouter | First adapter | 5 | Model listing and free-model discovery come from its data; free status is shown only when the data proves it. Free models can be rate-limited or withdrawn: no promises, no silent fallback |
-| OpenAI | Second adapter | 10 | Official adapter (`lib/ai/adapters/openai.ts`, D-72): `GET /models` validates a key and lists models; `POST /chat/completions` sends messages with `max_completion_tokens` and `response_format` when requested. The API exposes no pricing or free tier, so `isFree` stays unknown and costs are estimated from the price table (D-71). Live opt-in test: `tests/integration/openai-live.test.ts` |
+| OpenAI | Second adapter | 10 | Official adapter (`lib/ai/adapters/openai.ts`, D-72): `GET /models` validates a key and lists models; `POST /chat/completions` sends messages with `max_completion_tokens` and `response_format` when requested. The API exposes no pricing or free tier, so `isFree` stays unknown and costs are estimated from the price table (D-71). Live opt-in test: `tests/integration/openai-live.test.ts` (requires a key AND `OPENROUTER_LIVE_TESTS=1`, D-78) |
 | Remaining official providers (Anthropic, Google Gemini) | Incremental | after 10 | One adapter per release, each with contract tests and recorded fixtures |
 | OpenAI-compatible custom base URL | Deferred | — | Needs SSRF controls (see SECURITY.md T6) |
 
@@ -74,7 +74,7 @@ HTTP status to closed error code (raw provider text is never forwarded, a canary
 | `message.content` null or missing | `empty_content`; `truncated_content` when finish_reason=length (D-77) | no |
 | `message.content` not a string and not a text-part array | `unsupported_content` | no |
 
-Assumptions that are **not** verified and are checked by the opt-in live test (`tests/integration/openrouter-live.test.ts`):
+Assumptions that are **not** verified and are checked by the opt-in live test (`tests/integration/openrouter-live.test.ts`; double-gated with the explicit `OPENROUTER_LIVE_TESTS=1` flag, D-78, so plain test/verify runs stay network-free even when `.env.local` holds a real key):
 the model list is returned in one response (no pagination handling is implemented), JSON mode is accepted by the models a user picks,
 and free models behave as documented. `structuredOutput` is never set to `verified` by the adapter; only a real round trip in Phase 6 may do that.
 

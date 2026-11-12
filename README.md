@@ -104,7 +104,7 @@ Target structure (full tree in [ARCHITECTURE.md §5.2](docs/ARCHITECTURE.md)). C
 | `src/components/settings/AppearanceSettings.tsx`, `src/components/ui/Drawer.tsx` | Appearance form (theme, colors, font, motion) and the mobile drawer | implemented; browser-verified |
 | `src/contracts/usage.ts`, `src/lib/services/usage.ts`, `src/app/api/v1/usage/**`, `src/app/usage/page.tsx` | Usage and cost dashboard: records and summary with read-time estimates from the versioned price table (D-71) | implemented; integration tested; page browser-verified (empty state) |
 | `scripts/responsive-check.mjs` | Playwright check of the 375/768/1440 layouts and the reduced-motion paths (uses the local Chrome channel) | implemented; 13 checks pass |
-| `tests/integration/{providers-api,openrouter-live}.test.ts` | Provider integration tests; opt-in live test | written, not run |
+| `tests/integration/{providers-api,openrouter-live}.test.ts` | Provider integration tests; opt-in live test (requires `OPENROUTER_LIVE_TESTS=1`) | written, not run |
 | `src/lib/scoring/plan.ts` | Assessment rules shared by manual logging and the AI path | implemented; unit tested here (7 tests) |
 | `src/lib/ai/{prompt,context,json,orchestrator,proposals}.ts` | Prompt, bounded context, JSON extraction, one-repair orchestrator, proposal builder | implemented; prompt, context, JSON and proposals tested here (18 tests), orchestrator written for your machine |
 | `src/lib/services/{chat,memory}.ts`, `src/app/api/v1/{chat,conversations,memory}/**` | Chat pipeline, conversations, memory API | implemented-unverified |
@@ -214,7 +214,7 @@ Names only; real values go in `.env.local` (git-ignored). Template: `.env.exampl
 | `APP_ENCRYPTION_KEY` | **Required.** Base64, exactly 32 bytes; master key for provider keys. The server refuses to start without it. Generate: `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"` |
 | `APP_ENCRYPTION_KEY_VERSION` | Integer identifying the active master key |
 | `APP_ENCRYPTION_KEY_PREVIOUS`, `APP_ENCRYPTION_KEY_PREVIOUS_VERSION` | Optional: the previous key and version, for rotation |
-| `OPENROUTER_API_KEY`, `OPENROUTER_TEST_MODEL` | Optional: enable the live adapter test |
+| `OPENROUTER_API_KEY`, `OPENROUTER_TEST_MODEL`, `OPENROUTER_LIVE_TESTS=1` | Optional: the live adapter tests run only with a real key AND the explicit flag; without the flag `npm run test`/`npm run verify` stay network-free |
 | `EMAIL_TRANSPORT` | `outbox` (development), `smtp` (production), or `none` |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_SECURE`, `EMAIL_FROM` | with `EMAIL_TRANSPORT=smtp`: relay connection for password-recovery emails (D-75); values never in logs |
 | `AI_REQUEST_TIMEOUT_MS` | Provider call timeout, default 30000 |

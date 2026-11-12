@@ -1,5 +1,5 @@
-// Opt-in live check against the real OpenRouter API (REQ-PRV-01, Phase 5 acceptance). Skipped unless a key is provided:
-//   OPENROUTER_API_KEY=...  [OPENROUTER_TEST_MODEL=vendor/model:free]  npm run test
+// Opt-in live check against the real OpenRouter API (REQ-PRV-01, Phase 5 acceptance). Double-gated, skipped unless BOTH:
+//   OPENROUTER_API_KEY=[real key]  OPENROUTER_LIVE_TESTS=1  [OPENROUTER_TEST_MODEL=vendor/model:free]  npx vitest run tests/integration/openrouter-live.test.ts
 // Free models are fine for this. The key is read from the environment only and is never stored or logged.
 import { describe, expect, it } from "vitest";
 import { createOpenRouterAdapter } from "@/lib/ai/adapters/openrouter";
@@ -7,8 +7,11 @@ import { AdapterError } from "@/lib/ai/errors";
 
 const key = process.env.OPENROUTER_API_KEY;
 const model = process.env.OPENROUTER_TEST_MODEL;
+// Explicit opt-in gate (D-78): live tests never run from a default test/verify run, even when
+// tests/setup.ts loads a real key from .env.local.
+const liveEnabled = process.env.OPENROUTER_LIVE_TESTS === "1";
 
-describe.skipIf(!key)("OpenRouter live", () => {
+describe.skipIf(!key || !liveEnabled)("OpenRouter live", () => {
   const adapter = createOpenRouterAdapter();
 
   it("accepts the real key and rejects a bogus one", async () => {

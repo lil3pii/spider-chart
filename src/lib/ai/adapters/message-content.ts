@@ -15,9 +15,11 @@ const asRecord = (value: unknown): Record<string, unknown> | null =>
  * - Array content is supported only in the documented text-part shape `[{ type: "text", text: "..." }]`;
  *   the parts' text is concatenated (an empty array yields the empty string). Any other shape is a
  *   controlled `unsupported_content` failure.
- * - Null or missing content is classified by finish_reason: "length" means the token limit ended the
- *   generation before any text (`truncated_content`); anything else is `empty_content`. Reasoning
- *   fields (`reasoning`, `reasoning_content`) are never used as the answer.
+ * - finish_reason "length" (token-limit termination) is checked BEFORE any content is accepted and
+ *   always throws `truncated_content`, whatever the content shape. Such a reply can never enter the
+ *   successful AI response path (decision D-78).
+ * - Null or missing content (with any other finish_reason) is `empty_content`. Reasoning fields
+ *   (`reasoning`, `reasoning_content`) are never used as the answer.
  * - Any other non-string, non-array shape (number, boolean, object, ...) is not a recognized
  *   structure at all: `unsupported_content`.
  */
@@ -26,6 +28,11 @@ export function extractAssistantText(response: Record<string, unknown>): string 
   const choice = asRecord(choices[0]);
   const message = asRecord(choice?.message);
   const content = message?.content;
+  const finishReason = typeof choice?.finish_reason === "string" ? choice.finish_reason : null;
+
+  // A token-limit termination never enters the successful AI response path, whatever the content
+  // shape: non-empty string, empty string, text-part array, null or missing (decision D-78).
+  if (finishReason === "length") throw new AdapterError("truncated_content", false);
 
   if (typeof content === "string") return content;
 
@@ -41,11 +48,7 @@ export function extractAssistantText(response: Record<string, unknown>): string 
     return texts.join("");
   }
 
-  if (content === null || content === undefined) {
-    const finishReason = typeof choice?.finish_reason === "string" ? choice.finish_reason : null;
-    if (finishReason === "length") throw new AdapterError("truncated_content", false);
-    throw new AdapterError("empty_content", false);
-  }
+  if (content === null || content === undefined) throw new AdapterError("empty_content", false);
 
   throw new AdapterError("unsupported_content", false);
 }

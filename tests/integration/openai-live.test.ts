@@ -1,5 +1,5 @@
-// Opt-in live check against the real OpenAI API (REQ-PRV-01, Phase 10 acceptance). Skipped unless a key is provided:
-//   OPENAI_API_KEY=[real key]  [OPENAI_TEST_MODEL=gpt-5-mini]  npm run test
+// Opt-in live check against the real OpenAI API (REQ-PRV-01, Phase 10 acceptance). Double-gated, skipped unless BOTH:
+//   OPENAI_API_KEY=[real key]  OPENROUTER_LIVE_TESTS=1  [OPENAI_TEST_MODEL=gpt-5-mini]  npx vitest run tests/integration/openai-live.test.ts
 // The key is read from the environment only and is never stored or logged. A model list call costs
 // nothing; the tiny chat is bounded by maxOutputTokens. Never used without the owner's configured key.
 import { describe, expect, it } from "vitest";
@@ -8,8 +8,11 @@ import { AdapterError } from "@/lib/ai/errors";
 
 const key = process.env.OPENAI_API_KEY;
 const model = process.env.OPENAI_TEST_MODEL;
+// Explicit opt-in gate (D-78): live tests never run from a default test/verify run, even when
+// tests/setup.ts loads a real key from .env.local.
+const liveEnabled = process.env.OPENROUTER_LIVE_TESTS === "1";
 
-describe.skipIf(!key)("OpenAI live", () => {
+describe.skipIf(!key || !liveEnabled)("OpenAI live", () => {
   const adapter = createOpenAIAdapter();
 
   it("accepts the real key and rejects a bogus one", async () => {
