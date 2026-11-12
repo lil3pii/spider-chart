@@ -214,7 +214,8 @@ Names only; real values go in `.env.local` (git-ignored). Template: `.env.exampl
 | `APP_ENCRYPTION_KEY_VERSION` | Integer identifying the active master key |
 | `APP_ENCRYPTION_KEY_PREVIOUS`, `APP_ENCRYPTION_KEY_PREVIOUS_VERSION` | Optional: the previous key and version, for rotation |
 | `OPENROUTER_API_KEY`, `OPENROUTER_TEST_MODEL` | Optional: enable the live adapter test |
-| `EMAIL_TRANSPORT` | `outbox` (development) or a configured production transport |
+| `EMAIL_TRANSPORT` | `outbox` (development), `smtp` (production), or `none` |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_SECURE`, `EMAIL_FROM` | with `EMAIL_TRANSPORT=smtp`: relay connection for password-recovery emails (D-75); values never in logs |
 | `AI_REQUEST_TIMEOUT_MS` | Provider call timeout, default 30000 |
 | `MODEL_CACHE_TTL_SECONDS` | Model list cache, default 21600 |
 | `LOG_LEVEL` | Logging verbosity |
@@ -241,6 +242,7 @@ Vocabulary: not implemented, in progress, complete, affected by bug, implemented
 | Second official provider adapter (OpenAI, REQ-PRV-01) | implemented (2026-11-11, D-72): connection validation, model listing, chat with structured-output flag kept `unknown` until a real verified round trip, typed error mapping; opt-in live test added. Unit-tested (10 tests); a real OpenAI request still needs an owner-configured key |
 | Phase 10A: Aurora design baseline in production (three themes × Dark/Light, ambient background, radar v3 treatment, typography, GitHub footer) | implemented (2026-11-12); the owner approved the Design Baseline v3 direction and all three identities after reviewing production screenshots; final per-page/responsive visual acceptance is still pending the owner's review of the running app. tokens.css carries six coordinated systems; `tokens:check` verifies 300 contrast pairs; `theme-matrix-check.mjs` 6/6 with live numeric contrast; production-build screenshots at 375/768/1440 in `.local/audit/` |
 | Phase 10 critical-flow E2E (`scripts/e2e-critical-flows.mjs`) | implemented (2026-11-12): registration, UI login, session persistence, protected redirect, field creation, nested navigation, manual logging + score display, theme persistence, reduced motion, usage page, mobile drawer and logout — 14/14 pass against the production build. Found and fixed the settings-save bug, the P2002 lazy-row race and the missing data-font/data-reduced-motion attributes |
+| Phase 10 release readiness: production SMTP email, CSP, backup/restore rehearsal, security classification | implemented (2026-11-12): SMTP transport tested over a real handshake (D-75, 2/2); CSP enforced on every route with E2E green (D-76, inline-script residual documented as CSP-1); pg_dump→pg_restore rehearsal with identical counts, constraints and migrations (DEPLOYMENT §10); SECURITY §11 classifies Critical (none), Release blockers (OpenRouter live only) and Accepted limitations; regression run shows non-test data unchanged around a full verify |
 
 ## 20. Known bugs and decisions
 

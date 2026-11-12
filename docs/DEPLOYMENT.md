@@ -85,3 +85,41 @@ curl -fsS "$APP_BASE_URL/api/health"   # expect {"ok":true,"db":"up"}
 - Production email transport is not configured yet (R-03); password recovery stays disabled in
   production until it is.
 - No CDN/caching layer is configured; the app is fully dynamic (`force-dynamic`) by design at this scale.
+## 9. Email delivery in production (R-03 resolved, D-75)
+
+Production uses a real SMTP relay through nodemailer, configured only by environment variables:
+`EMAIL_TRANSPORT=smtp` with `SMTP_HOST`, `SMTP_PORT` (default 587), `SMTP_USER`/`SMTP_PASS`,
+`SMTP_SECURE=true|false` and `EMAIL_FROM`. The transport never logs or forwards provider text;
+failures surface as a fixed message (no addresses or credentials).
+
+**Tested:** `tests/integration/smtp-transport.test.ts` starts a real SMTP server on localhost
+(smtp-server), performs the full AUTH handshake, delivers a reset-style message and asserts the
+recipient, subject and body; a second case proves bad credentials fail without leaking them (2/2 pass).
+Password recovery stays disabled until `EMAIL_TRANSPORT=smtp` is configured on the deployment.
+
+## 10. Backup rehearsal executed (2026-11-12)
+
+| Step | Result |
+|------|--------|
+| Source | disposable development database `spider_chart_itest` |
+| Dump | `pg_dump -Fc` → 172 KB (`.local/backup/spider-itest.dump`) |
+| Restore | `pg_restore` into a fresh `spider_chart_restore` database, exit 0 |
+| Row counts | identical before/after: users=1, fields=2, activities=1, scores=1, verification=1 |
+| Schema | 52 indexes and 18 CHECK constraints present in the restored database |
+| Migrations | `prisma migrate status` against the restored database: "Database schema is up to date!" |
+| Spot check | the recorded score row survives with its exact value (Gym 8.888…, confirmed) |
+
+The rehearsal used only disposable databases; the restore database can be removed with
+`dropdb -U spider spider_chart_restore` once its inspection is done. Regression evidence: a
+non-test user's data (3 fields, 1 activity, 1 score) was identical before and after a full
+`npm run verify` run; the test suite only deletes `itest-` prefixed accounts by design.
+
+## 11. Content Security Policy (Phase 10)
+
+`next.config.ts` now sends a CSP for every path: `default-src 'self'; base-uri 'self';
+form-action 'self'; frame-ancestors 'none'; object-src 'none'; img-src 'self' data: blob:;
+font-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline';
+connect-src 'self'; manifest-src 'self'; worker-src 'self' blob:`. The E2E suite passes with the
+policy enforced. **Known limitation:** `'unsafe-inline'` for scripts remains because the app
+intentionally runs without Next middleware (D-29) and Next's bootstrap inline scripts need a nonce
+that only middleware can inject; a nonce-based policy is the Phase 10+ follow-up (T12).

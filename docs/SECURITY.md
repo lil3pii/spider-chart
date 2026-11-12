@@ -198,3 +198,29 @@ Bugs found and fixed during this review:
 Remaining, explicitly out of scope here: multi-instance rate limiting (L-07, R-06 — needs a shared
 store), production email transport (R-03), CSP hardening (T12, Phase 10 checklist), third-party
 penetration testing. Ready for Release is not claimed by this review.
+## 11. Phase 10 limitation classification (2026-11-12)
+
+**Critical (must be zero before release): none open.** No finding in this review allows account
+takeover, cross-tenant access, disclosure of stored provider keys, or unauthenticated writes; each
+control above is backed by an executed test.
+
+**Release blockers (verification gates, not code defects):**
+
+1. Real OpenRouter round trip has not run yet (needs the owner's key configured in `.env.local`).
+   Phases 5/6 stay "implemented-unverified at the live boundary" until it does.
+2. (Resolved 2026-11-12) Production email transport — implemented and tested over a real SMTP
+   handshake (D-75); the deployment must set `EMAIL_TRANSPORT=smtp` + SMTP variables.
+3. (Resolved 2026-11-12) CSP — enforced on every route (see DEPLOYMENT §11); `'unsafe-inline'` for
+   scripts remains until a nonce-based policy with middleware lands (accepted below).
+
+**Accepted limitations (documented, bounded, explicit):**
+
+| ID | Limitation | Why accepted |
+|----|-----------|--------------|
+| CSP-1 | `script-src 'unsafe-inline'` (no nonce) | Nonces require middleware, which the architecture deliberately avoids (D-29); the policy still blocks external script origins, frames and objects. Revisit with D-76 |
+| L-07 / R-06 | Rate limits are per-process memory | Single-instance deployment is the stated assumption; before scaling out, a shared store (Redis) is required — tracked in DEPLOYMENT §3 |
+| R-03 residual | Recovery email requires deployment-level SMTP configuration | The transport is real and tested; enablement is an operations step, not code |
+| L-05 | No jsdom/Testing Library component isolation tests | Real-browser checks (responsive, theme matrix, E2E) cover the same surfaces |
+| L-06 | Two simultaneous first requests with one Idempotency-Key can both execute | Merge-safe operations only; documented |
+| L-08..L-11 | No memory summarization, no conversation list UI, English fallback reply, notes suggestions not surfaced | Product polish items for later phases |
+| Verified-but-external | No third-party penetration test, no formal certification | Out of scope for this project; this review is internal |

@@ -1,5 +1,24 @@
 # Changelog
 
+## Phase 10 — release readiness: email, CSP, backup rehearsal, security classification (2026-11-12)
+
+- **Production email (R-03 resolved, D-75):** nodemailer SMTP transport configured only by env vars;
+  the outbox stays development-only. `tests/integration/smtp-transport.test.ts` drives a real SMTP
+  handshake with AUTH and asserts recipient/subject/body; bad credentials fail without leaking them (2/2).
+- **CSP (D-76):** every route now sends a Content-Security-Policy (self-only sources, no frames or
+  objects, `frame-ancestors 'none'`); `'unsafe-inline'` for scripts remains by design until nonce
+  middleware lands (CSP-1, accepted). E2E passes with the policy enforced.
+- **Backup/restore rehearsal executed:** pg_dump (172 KB) → fresh database → pg_restore (exit 0) →
+  identical row counts, 52 indexes/18 CHECK constraints intact, `migrate status` up to date, score
+  values preserved. Evidence table in DEPLOYMENT §10.
+- **Regression evidence:** a non-test user's data (3 fields, 1 activity, 1 score) was identical before
+  and after a full `npm run verify`; only `itest-` prefixed accounts are cleaned by test suites.
+- **Security classification:** SECURITY.md §11 splits findings into Critical (none open), Release
+  blockers (OpenRouter live verification; both email and CSP resolved today) and Accepted limitations.
+- Docs: DEPLOYMENT §9–§11 (email, backup rehearsal, CSP), README env table, D-75/D-76.
+- Dependencies added (justification): `nodemailer` (production SMTP; the standard Node mail client),
+  `smtp-server` + `@types/nodemailer` (dev only: the real-SMTP test harness).
+
 ## Phase 10 — E2E suite, production fixes, deployment docs (2026-11-12)
 
 - `scripts/e2e-critical-flows.mjs`: 14 critical flows against a real browser (anonymous redirect,

@@ -6,7 +6,13 @@ const envSchema = z.object({
   DATABASE_URL: z.string().min(1),
   APP_BASE_URL: z.url(),
   BETTER_AUTH_SECRET: z.string().min(32, "BETTER_AUTH_SECRET must be at least 32 characters"),
-  EMAIL_TRANSPORT: z.enum(["outbox", "none"]).default("outbox"),
+  EMAIL_TRANSPORT: z.enum(["outbox", "none", "smtp"]).default("outbox"),
+  SMTP_HOST: z.string().min(1).optional(),
+  SMTP_PORT: z.coerce.number().int().min(1).max(65535).optional(),
+  SMTP_USER: z.string().optional(),
+  SMTP_PASS: z.string().optional(),
+  SMTP_SECURE: z.enum(["true", "false"]).optional(),
+  EMAIL_FROM: z.string().optional(),
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
 });
 

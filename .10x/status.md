@@ -42,3 +42,9 @@ R-05 resolved (2026-11-11, D-68): reset identifiers stored hashed through the su
 
 Safe checkpoint done (2026-11-11): commits d8e1aed (recovery gate), f09bd8b (lockfile + next-env.d.ts),
 7ab5c63 (MASTER_PROMPT.md). No remote, nothing pushed.
+Phase 10 release-readiness (2026-11-12): production SMTP email implemented and tested over a real
+SMTP handshake (D-75); CSP enforced on every route with E2E green (D-76); backup/restore rehearsal
+executed on disposable databases with identical counts/constraints/migrations; regression run proves
+non-test user data survives a full verify; SECURITY §11 classifies Critical/Release blockers/Accepted
+limitations. Owner visual acceptance for Phase 10A recorded (Design Baseline v3 fixed). Only remaining
+release blocker: the real OpenRouter round trip (owner key in .env.local).

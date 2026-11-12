@@ -36,6 +36,7 @@
     "@prisma/client": "^7.0.0",
     "better-auth": "^1.4.0",
     "next": "^16.0.0",
+    "nodemailer": "^10.5.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "zod": "^4.3.0"
@@ -43,6 +44,7 @@
   "devDependencies": {
     "@tailwindcss/postcss": "^4.1.0",
     "@types/node": "^22.0.0",
+    "@types/nodemailer": "^8.0.2",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "dotenv": "^16.4.5",
@@ -50,6 +52,7 @@
     "eslint-config-next": "^16.0.0",
     "playwright": "^1.65.0",
     "prisma": "^7.0.0",
+    "smtp-server": "^3.21.4",
     "tailwindcss": "^4.1.0",
     "tsx": "^4.19.0",
     "typescript": "^5.9.0",
