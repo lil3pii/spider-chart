@@ -74,13 +74,24 @@ const tested = await api(`/providers/connections/${connectionId}/test`, { method
 if (tested.status !== 200) fail("validate key", "the provider rejected the key (step 1 of the live tests)");
 step("validate key (live)", true);
 
+// Provider-published pricing (public endpoint, no key sent): prompt, completion AND request must be zero.
+const publicModels = await fetch("https://openrouter.ai/api/v1/models").then((r) => (r.ok ? r.json() : null)).catch(() => null);
+const publicModel = (publicModels?.data ?? []).find((m) => m.id === MODEL);
+if (!publicModel) fail("model exists in provider data", `${MODEL} is not listed by openrouter.ai`);
+const pricing = publicModel.pricing ?? {};
+const zero = (value) => value !== undefined && value !== null && Number.isFinite(Number(value)) && Number(value) === 0;
+if (!(zero(pricing.prompt) && zero(pricing.completion) && zero(pricing.request))) {
+  fail("model costs nothing (prompt/completion/request)", `prompt=${String(pricing.prompt)} completion=${String(pricing.completion)} request=${String(pricing.request)} — refusing to send a request`);
+}
+step("model costs nothing (prompt/completion/request)", true, `prompt=0 completion=0 request=0 (${MODEL})`);
+
 const models = await api(`/providers/models?connectionId=${connectionId}&limit=100`, { cookie });
-if (models.status !== 200) fail("list models", `status ${models.status}`);
+if (models.status !== 200) fail("app model catalog", `status ${models.status}`);
 const items = models.body?.data?.items ?? [];
 const chosen = items.find((m) => m.modelId === MODEL);
 if (!chosen) fail("model exists in the catalog", `${MODEL} is not listed by the provider`);
-if (chosen.isFree !== true) fail("model is free (provider pricing data)", `isFree=${String(chosen.isFree)} — refusing to send a request`);
-step("model is free (provider pricing data)", true, MODEL);
+if (chosen.isFree !== true) fail("app catalog agrees the model is free", `isFree=${String(chosen.isFree)} — refusing to send a request`);
+step("app catalog agrees the model is free", true);
 
 const setDefault = await api("/providers/default", { method: "PUT", cookie, body: { connectionId, modelId: MODEL, contextBreadth: "current_conversation", acknowledgedSwitchNotice: true } });
 if (setDefault.status !== 200) fail("set default model", `status ${setDefault.status}`);
@@ -108,6 +119,8 @@ if (!turn || !Array.isArray(turn.proposals) || turn.proposals.length === 0) fail
 if (turn.validationStatus === "invalid") fail("AI output validates against the contract", "validationStatus=invalid");
 step("Persian message analyzed", true, `validation=${turn.validationStatus}`);
 step("structured proposal extracted", true, `${turn.proposals.length} proposal(s)`);
+if (turn.validationStatus === "repaired") step("structured output needed one bounded repair (product policy: at most one, logged)", true);
+else step("structured output valid on the first attempt", true);
 
 const proposal = turn.proposals.find((p) => p.fieldId === fieldId) ?? turn.proposals[0];
 step("proposal targets a real field", Boolean(proposal?.fieldId), proposal?.fieldName ?? "");
@@ -147,5 +160,9 @@ step("confirmation replay stored", true, `first=${first.status}`);
 // ---- Cleanup: remove the connection so the real key is not kept at rest after the check ----
 const removed = await api(`/providers/connections/${connectionId}`, { method: "DELETE", cookie });
 step("connection deleted after the check", removed.status === 204 || removed.status === 200, `status ${removed.status}`);
+
+// The synthetic user (itest-roundtrip-* prefix) and its field/entries stay for inspection; test suites
+// that run cleanupTestUsers() remove them later (only itest- prefixed accounts are touched).
+console.log("note: synthetic user itest-roundtrip-* kept for inspection; removed by cleanupTestUsers() in later test runs");
 
 summary();
