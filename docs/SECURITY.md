@@ -224,3 +224,58 @@ control above is backed by an executed test.
 | L-06 | Two simultaneous first requests with one Idempotency-Key can both execute | Merge-safe operations only; documented |
 | L-08..L-11 | No memory summarization, no conversation list UI, English fallback reply, notes suggestions not surfaced | Product polish items for later phases |
 | Verified-but-external | No third-party penetration test, no formal certification | Out of scope for this project; this review is internal |
+### 11.1 CSP-1 in detail — why 'unsafe-inline' and how it goes away
+
+Next.js App Router emits its bootstrap and Flight data as inline script elements and (in dev) the
+HMR client; without a per-request nonce the browser would block them, so script-src must allow
+'unsafe-inline'. A nonce-based policy is possible but requires middleware: middleware.ts generates
+a nonce per request, sets the CSP header with script-src 'nonce-…' 'strict-dynamic' and forwards the
+nonce via the x-nonce request header; Next.js then applies that nonce to its own inline scripts
+(documented behavior). The current architecture deliberately has no middleware (D-29) because every
+protected surface checks auth itself, so a nonce middleware is a **separate, contained change**.
+
+Removal path (estimated half a day + regression): (1) add middleware.ts that only injects the nonce
+and the CSP header (no auth logic), keeping 'unsafe-inline' only in development for HMR; (2) generate
+the nonce with crypto.randomUUID() per request; (3) assert the header and a script 
+once attribute
+in 	heme-matrix-check/E2E; (4) remove 'unsafe-inline' from script-src in production; (5) keep
+style-src 'unsafe-inline' (inline style attributes are used by the theme system — lower risk,
+tightening it is optional). Risk today is bounded: React escapes all text, the app renders no user
+HTML, and there is no dangerouslySetInnerHTML anywhere in src/.
+
+### 11.2 SMTP — transport verification vs external delivery
+
+- **Transport verification (done, automated):** 	ests/integration/smtp-transport.test.ts proves the
+  full protocol path against a local SMTP server — real TCP handshake, AUTH, envelope and message
+  delivery, plus credential-failure hygiene (2/2). 
+pm run build includes nodemailer; env wiring is
+  validated by getEmailTransport() with a clear error when SMTP_HOST is missing.
+- **External delivery (not verified here):** no external relay/provider credentials exist in this
+  environment, so deliverability (SPF/DKIM/DMARC alignment, provider-specific AUTH such as OAuth2,
+  bounce/webhook handling, provider rate limits) is **unverified**. This is an operations step: once a
+  relay is configured, send one real password-recovery email and confirm arrival + link. The core app
+  does not depend on email; only password recovery needs it.
+
+### 11.3 Accepted limitations — impact on a first release (v1)
+
+| Limitation | Impact on v1 | Severity |
+|------------|--------------|----------|
+| CSP-1 inline scripts | Residual XSS surface limited by React escaping and absence of user HTML sinks; no known exploit path | Low–Medium |
+| In-memory rate limits | Correct for the current single-instance deployment; a restart clears counters; horizontal scaling would need a shared store | Low today / Medium at scale |
+| L-06 concurrent idempotency | Only merge-safe operations are exposed today (activities merge by fingerprint) | Low |
+| L-05 no component tests | Real-browser checks (responsive, theme matrix, 14-flow E2E) cover the same surfaces | Low |
+| L-08 no memory summarization | The assistant forgets beyond the last 12 messages / 6000 chars unless items are saved to memory | Medium (product polish) |
+| L-09 no conversation list UI | Older conversations exist via API but are not browsable | Low |
+| L-10 English fallback sentence | One sentence in a rare invalid-output path stays English for a Persian user | Low |
+| L-11 notes suggestions stored but not surfaced | Feature gap, no data loss | Low |
+| R-03 external email unverified | Password recovery must stay disabled until a relay is configured and smoke-tested | Low–Medium (deployment step) |
+
+**New finding from this audit (verification gap, no behavioural risk):** the automated proof for
+"changing a key/provider never loses memory, history or scores" is thin — providers-api.test.ts
+asserts only that one Field row survives a key replacement; there is no automated assertion that
+scores, activities, conversations and memory rows survive a provider/default switch. The architecture
+makes it safe (a key change updates only ProviderConnection; nothing cascades to user data), and
+chat-api.test.ts covers memory lifecycle separately, but the Phase 6 acceptance item deserves a
+focused test. **Proposed addition (awaiting owner approval):** one integration test that seeds a
+field, a scored activity, a conversation and a memory item, replaces the key and switches the default,
+then asserts all four survive unchanged.

@@ -123,3 +123,10 @@ connect-src 'self'; manifest-src 'self'; worker-src 'self' blob:`. The E2E suite
 policy enforced. **Known limitation:** `'unsafe-inline'` for scripts remains because the app
 intentionally runs without Next middleware (D-29) and Next's bootstrap inline scripts need a nonce
 that only middleware can inject; a nonce-based policy is the Phase 10+ follow-up (T12).
+### 9.1 External delivery is not part of transport verification
+
+The SMTP test proves the application talks correct SMTP to any relay. It does **not** verify that a
+specific provider accepts the connection and that messages reach real inboxes — that depends on the
+relay's TLS/auth mode, SPF/DKIM/DMARC records for the sending domain, and provider rate limits. After
+configuring `EMAIL_TRANSPORT=smtp` on the deployment, send one real password-recovery email to a
+controlled mailbox and confirm both arrival and link validity before enabling recovery for users.
