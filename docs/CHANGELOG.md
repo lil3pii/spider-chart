@@ -257,3 +257,9 @@
 - UI: accept and reject per proposal and for all, skip notes; flag, correct and reject on each recorded score.
 - Tests: `confirm-api` and `scores-api` written for your machine (including fault injection and concurrency); 137 pure tests re-run here.
 - Dependencies added: none. No schema change.
+
+## Phase 10 — provider-change data preservation test (owner-approved, 2026-11-12)
+
+- Added `tests/integration/provider-switch-preserves-data.test.ts`: seeds a field, a scored activity (ActivityEvent + ScoreEntry), a conversation and a memory item, replaces the API key, adds a second connection and switches the default provider; asserts every row survives unchanged (same ids, same computed score, exactly one default = the new connection). 1/1 pass; included in `npm run verify`.
+- Added `scripts/openrouter-roundtrip.mjs` (prepared, not executed): reads `OPENROUTER_API_KEY`/`OPENROUTER_TEST_MODEL` from the environment only, refuses to run without a model PROVEN free by provider pricing, makes exactly the minimal provider calls, drives the real Persian chat → proposal → confirmation → chart → replay pipeline, never prints the key, and deletes the connection afterwards. Guard verified: exits with code 2 and setup instructions when no key is configured.
+- Security docs updated: the verification gap is closed (SECURITY §11.3).

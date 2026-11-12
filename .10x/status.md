@@ -48,3 +48,5 @@ executed on disposable databases with identical counts/constraints/migrations; r
 non-test user data survives a full verify; SECURITY §11 classifies Critical/Release blockers/Accepted
 limitations. Owner visual acceptance for Phase 10A recorded (Design Baseline v3 fixed). Only remaining
 release blocker: the real OpenRouter round trip (owner key in .env.local).
+
+Phase 10 (2026-11-12): provider-change data-preservation test added (owner-approved) and green — field/activity/score/conversation/memory survive key replacement + default switch. OpenRouter round-trip script prepared (scripts/openrouter-roundtrip.mjs); guard exits 2 until OPENROUTER_API_KEY + OPENROUTER_TEST_MODEL exist in .env.local; free-model proof enforced before any chat request. Only remaining release blocker: the real live round trip.

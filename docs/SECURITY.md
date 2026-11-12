@@ -270,12 +270,11 @@ pm run build includes nodemailer; env wiring is
 | L-11 notes suggestions stored but not surfaced | Feature gap, no data loss | Low |
 | R-03 external email unverified | Password recovery must stay disabled until a relay is configured and smoke-tested | Low–Medium (deployment step) |
 
-**New finding from this audit (verification gap, no behavioural risk):** the automated proof for
-"changing a key/provider never loses memory, history or scores" is thin — providers-api.test.ts
-asserts only that one Field row survives a key replacement; there is no automated assertion that
-scores, activities, conversations and memory rows survive a provider/default switch. The architecture
-makes it safe (a key change updates only ProviderConnection; nothing cascades to user data), and
-chat-api.test.ts covers memory lifecycle separately, but the Phase 6 acceptance item deserves a
-focused test. **Proposed addition (awaiting owner approval):** one integration test that seeds a
-field, a scored activity, a conversation and a memory item, replaces the key and switches the default,
-then asserts all four survive unchanged.
+**Verification gap found in the Phase 10 audit — resolved 2026-11-12 (owner-approved):** the automated
+proof for "changing a key/provider never loses memory, history or scores" used to be thin
+(`providers-api.test.ts` only asserted that one Field row survives a key replacement). The approved
+test `tests/integration/provider-switch-preserves-data.test.ts` now seeds a field, a scored activity
+(ActivityEvent + ScoreEntry), a conversation and a memory item, replaces the API key, adds a second
+connection and switches the default provider, then asserts every row survives unchanged (same ids,
+same computed score, exactly one default = the new connection). Run: **1/1 pass**; it is part of
+`npm run verify`.
