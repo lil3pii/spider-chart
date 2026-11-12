@@ -26,8 +26,16 @@ baseline implemented in production (D-73/D-74): six theme × mode token systems,
 radar v3, self-hosted typography, GitHub footer, theme picker; `tokens:check` 300 pairs across six
 combinations; `theme-matrix-check.mjs` 6/6 in a real browser; production screenshots at 375/768/1440.
 
-Still open for release readiness: real OpenRouter round trip (owner key), full E2E suite expansion,
-final security review report, production deployment docs, owner's final visual review of the running app.
+Still open for release readiness: real OpenRouter round trip (owner key + approval), production email
+transport (R-03), shared rate-limit store before multi-instance (L-07), owner's final per-page/responsive
+visual acceptance of the running app. Focused security review written (SECURITY.md §10); third-party
+pen-test out of scope.
+
+Phase 10 (2026-11-12): E2E critical flows 14/14 against the production build (`scripts/e2e-critical-flows.mjs`);
+two production bugs fixed (settings save with default colors; P2002 lazy-row creation race) plus restored
+`data-font`/`data-reduced-motion` layout attributes; docs/DEPLOYMENT.md added; owner approved the Aurora
+Design Baseline v3 direction and all three identities from production screenshots; final visual acceptance
+per page/responsive still pending the owner's review.
 
 R-05 resolved (2026-11-11, D-68): reset identifiers stored hashed through the supported
 `verification.storeIdentifier` option; regression tests in `tests/integration/reset-token-hash.test.ts`.

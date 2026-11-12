@@ -120,7 +120,6 @@ random 256-bit session token, SHA-256 hash stored, sliding 30-day expiry.
 | R-06 | Auth rate limiting uses the library's default in-memory store: resets on restart and is per instance | Acceptable for one instance; move to a shared store before scaling out |
 
 ## 9. Implementation status (Phase 5, 2026-10-19)
-
 | Control | Implementation | Verified by |
 |---------|----------------|-------------|
 | T2 key encrypted at rest | `src/lib/crypto/keys.ts`, AES-256-GCM, AAD `userId|connectionId`, format `v1.<version>.<iv>.<ct>.<tag>` | `tests/unit/crypto.test.ts` (round trip, tamper on each part, wrong AAD, wrong key, rotation, mutation-checked); `providers-api.test.ts` asserts the stored value has no plaintext |
@@ -162,3 +161,40 @@ New residual risks: **R-09** whatever the chosen breadth includes (field names, 
 | Model-controlled scores (T4, T5) | Scores are computed again from the stored assessment at confirmation | `confirm-api.test.ts` (difficulty changed after the proposal changes the recorded score) |
 | Tenant isolation | Every confirmation and review lookup is `(id, userId)` | `confirm-api.test.ts`, `scores-api.test.ts` (404 on every route for another user) |
 | Accountability | Audit events for every decision and review | `confirm-api.test.ts`, `scores-api.test.ts` |
+
+## 10. Phase 10 focused review (2026-11-12)
+
+Scope: authentication/session, password hashing and reset tokens, tenant isolation, provider-key
+encryption and rotation, secret exposure in bundles/logs, CSRF/origin, SSRF, prompt injection, AI output
+validation, rate limits, idempotency, concurrency, error handling, production cookies. This is a
+**focused review of this repository — not a security certification**.
+
+Verified by executed checks in this repository:
+
+| Control | Evidence |
+|---------|----------|
+| Password hashing (Argon2id) | auth spike: password rows carry the Argon2id prefix; wrong password rejected (uth-spike.test.ts) |
+| Reset tokens hashed at rest (R-05) | eset-token-hash.test.ts: no row contains the raw token, the documented digest is stored, replay + concurrent reuse rejected; spike report records esetTokenStoredInPlaintext: false |
+| Tenant isolation | Negative tests across fields, entries, notes, providers, chat, memory, scores, usage: another user's ids return 404 (*-api.test.ts) |
+| Provider keys | AES-256-GCM with per-row AAD; wrong key/AAD, tamper and rotation covered by crypto.test.ts; providers-api.test.ts searches every response and captured logs for a canary key |
+| No secrets in client assets | undle:scan (after build) fails on key-shaped values, server-only identifiers and configured env values; the better-auth env shim is excluded via a client-only stub (D-67) |
+| Origin/CSRF | origin.test.ts plus the uthed() wrapper on every mutating route |
+| SSRF | No user-supplied base URLs exist; provider base URLs are constants (T6 deferred feature) |
+| AI output validation | AiTurnResultV1 contracts + orchestrator tests (invalid output rejected, at most one repair, never stored as a confirmed score) |
+| Prompt injection fixtures | i-pure.test.ts injection cases are inert: ids are checked per user, no tool/SQL execution |
+| Idempotency and concurrency | idempotency.test.ts, confirm-api.test.ts (simultaneous confirmations: one 200 one 409, replay returns stored response), usage-api.test.ts isolation |
+| Production cookies | useSecureCookies follows NODE_ENV === \"production\"; HttpOnly + SameSite=Lax asserted by the spike in development |
+| Contrast (accessibility, all six themes) | 	okens:check: 300 pairs across Aurora/Ember/Mist × Dark/Light; live numeric check in 	heme-matrix-check.mjs |
+
+Bugs found and fixed during this review:
+
+- **P2002 race** on the lazy UserProfile/UserSettings creation (concurrent first render + prefetch):
+  replaced the upsert with createMany({ skipDuplicates: true }) + read; verified by the E2E login flow
+  against a production build.
+- **Settings form could not save** when the stored default colors were present (the default
+  `#125BA6`/`#5B6B7F` fail the custom-color readability rule by design). Defaults are now exempt from
+  the custom-color validation on both the client and the server; custom colors stay validated.
+
+Remaining, explicitly out of scope here: multi-instance rate limiting (L-07, R-06 — needs a shared
+store), production email transport (R-03), CSP hardening (T12, Phase 10 checklist), third-party
+penetration testing. Ready for Release is not claimed by this review.

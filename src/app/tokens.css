@@ -340,5 +340,11 @@
 @keyframes level-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .animate-level { animation: level-in 260ms var(--ease-cinematic, cubic-bezier(0.22, 1, 0.36, 1)); }
 
+/* Font family setting (UserSettings.fontFamily): overrides the body face while keeping the
+   Persian fallback chain, so Persian conversation text still renders correctly. */
+[data-font="sans"] { --font-body: ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+[data-font="serif"] { --font-body: ui-serif, Georgia, Cambria, "Times New Roman", serif; }
+[data-font="mono"] { --font-body: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace; }
+
 /* Persian conversation typography — Vazirmatn via next/font, RTL for assistant/user messages */
 .fa { font-family: var(--font-vazir), var(--font-body), system-ui, sans-serif; direction: rtl; text-align: right; line-height: 1.9; }

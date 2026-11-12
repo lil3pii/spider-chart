@@ -34,6 +34,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const themeId = settings?.themeId ?? "aurora";
   const modePref = settings?.theme ?? "system";
   const mode = modePref === "system" ? "dark" : modePref;
+  const font = settings?.fontFamily ?? "system";
+  const motion = settings?.reducedMotion ?? "system";
   const customStyle: Record<string, string> = {};
   if (settings && settings.primaryColor !== DEFAULT_PRIMARY) {
     customStyle["--primary"] = hexToHslTriplet(settings.primaryColor);
@@ -53,6 +55,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       data-theme={themeId}
       data-mode={mode}
       data-mode-pref={modePref}
+      data-font={font === "system" ? undefined : font}
+      data-reduced-motion={motion === "system" ? undefined : motion}
       className={`${inter.variable} ${spaceGrotesk.variable} ${vazirmatn.variable}`}
       style={hasCustom ? (customStyle as CSSProperties) : undefined}
       suppressHydrationWarning

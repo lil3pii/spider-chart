@@ -3,7 +3,7 @@ import type { Profile, Settings } from "@/contracts";
 import type { UpdateProfileRequest, UpdateSettingsRequest } from "@/contracts/account";
 import { getDb } from "@/lib/db/client";
 import { HttpError } from "@/lib/http/errors";
-import { isAccessibleOnSurfaces } from "@/lib/theme/appearance";
+import { DEFAULT_PRIMARY, DEFAULT_SECONDARY, isAccessibleOnSurfaces } from "@/lib/theme/appearance";
 
 type ProfileRow = NonNullable<Awaited<ReturnType<ReturnType<typeof getDb>["userProfile"]["findUnique"]>>>;
 type SettingsRow = NonNullable<Awaited<ReturnType<ReturnType<typeof getDb>["userSettings"]["findUnique"]>>>;
@@ -38,11 +38,12 @@ export function toSettingsDto(row: SettingsRow): Settings {
 }
 
 export async function getProfile(userId: string, fallbackName?: string): Promise<Profile> {
-  const row = await getDb().userProfile.upsert({
-    where: { userId },
-    update: {},
-    create: { userId, displayName: fallbackName ?? null },
-  });
+  // Concurrent first renders (link prefetch + navigation) must not race the lazy creation:
+  // INSERT ... ON CONFLICT DO NOTHING is atomic, then the row is read.
+  const db = getDb();
+  await db.userProfile.createMany({ data: [{ userId, displayName: fallbackName ?? null }], skipDuplicates: true });
+  const row = await db.userProfile.findUnique({ where: { userId } });
+  if (!row) throw new Error("profile row missing after create");
   return toProfileDto(row);
 }
 
@@ -57,7 +58,11 @@ export async function updateProfile(userId: string, input: UpdateProfileRequest)
 }
 
 export async function getSettings(userId: string): Promise<Settings> {
-  const row = await getDb().userSettings.upsert({ where: { userId }, update: {}, create: { userId } });
+  // Same race-safe lazy creation as getProfile (layout and page render concurrently).
+  const db = getDb();
+  await db.userSettings.createMany({ data: [{ userId }], skipDuplicates: true });
+  const row = await db.userSettings.findUnique({ where: { userId } });
+  if (!row) throw new Error("settings row missing after create");
   return toSettingsDto(row);
 }
 
@@ -65,7 +70,9 @@ export async function updateSettings(userId: string, input: UpdateSettingsReques
   // Custom colors are applied to both theme surfaces, so they must stay readable on each of them (Phase 8).
   for (const key of ["primaryColor", "secondaryColor"] as const) {
     const value = input[key];
-    if (value !== undefined && !isAccessibleOnSurfaces(value.toLowerCase())) {
+    // The stored defaults are exempt: they keep the theme tokens authoritative (D-73).
+    if (value === undefined || value === DEFAULT_PRIMARY || value === DEFAULT_SECONDARY) continue;
+    if (!isAccessibleOnSurfaces(value.toLowerCase())) {
       throw new HttpError("validation-error", `Color ${value} is not readable on both theme surfaces`, [
         { field: key, message: "Pick a color with at least 3:1 contrast on the light and the dark surface", code: "COLOR_UNREADABLE" },
       ]);

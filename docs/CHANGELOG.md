@@ -1,5 +1,25 @@
 # Changelog
 
+## Phase 10 — E2E suite, production fixes, deployment docs (2026-11-12)
+
+- `scripts/e2e-critical-flows.mjs`: 14 critical flows against a real browser (anonymous redirect,
+  registration, UI login, session persistence, field creation, nested navigation, manual logging,
+  score display, theme persistence, reduced motion, usage page, mobile drawer, logout): **all pass against
+  the production build (`next build` + `next start`)**.
+- Bugs found by the E2E run and fixed: (1) the settings form could never save while the stored default
+  colors were present — defaults are now exempt from the custom-color readability rule on client and
+  server; (2) a P2002 race on the lazy `UserProfile`/`UserSettings` creation under concurrent first
+  renders (prefetch + navigation) — replaced by `createMany({ skipDuplicates: true })` + read;
+  (3) `data-reduced-motion` and `data-font` had been dropped in the Phase 10A layout rewrite — restored,
+  with the font-family mapping for the user's font choice.
+- Production build screenshot matrix (15 shots, `.local/audit/shots-prod/`) and labeled contact sheets
+  for dev and production builds.
+- `docs/DEPLOYMENT.md`: runtime requirements, environment variable names, secure production settings,
+  first deployment, backup/restore rehearsal, logging guidance, deployment checklist and limitations.
+- `docs/SECURITY.md` §10: focused Phase 10 review with executed evidence per control, the two bugs
+  above, and the explicit non-certification statement.
+- `scripts/theme-matrix-check.mjs` and `scripts/e2e-critical-flows.mjs` added to the verification toolbox.
+
 ## Phase 10A — Aurora design baseline implemented in production (2026-11-12)
 
 - Design Baseline approved by the owner (previews v1–v3 preserved under `design/preview/`).

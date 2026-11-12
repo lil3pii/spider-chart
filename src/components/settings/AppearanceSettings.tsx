@@ -100,7 +100,8 @@ export function AppearanceSettings({ settings }: Props) {
   }
 
   const inputInvalid =
-    !validHex(primary) || !isAccessibleOnSurfaces(primary.toLowerCase()) || !validHex(secondary) || !isAccessibleOnSurfaces(secondary.toLowerCase());
+    !(primary === DEFAULT_PRIMARY || (validHex(primary) && isAccessibleOnSurfaces(primary.toLowerCase()))) ||
+    !(secondary === DEFAULT_SECONDARY || (validHex(secondary) && isAccessibleOnSurfaces(secondary.toLowerCase())));
 
   return (
     <form onSubmit={onSubmit} className="space-y-5 rounded-lg border border-line bg-surface p-4" aria-labelledby="appearance-heading">
