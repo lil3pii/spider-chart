@@ -103,10 +103,10 @@ describe("OpenRouter adapter: chat", () => {
     expect(result.usage).toEqual({ inputTokens: null, outputTokens: null, costUsd: null });
     expect(result.providerRequestId).toBeNull();
   });
-  it("rejects responses without text or with an error object inside a 200", async () => {
-    expect((await rejection(fake(() => json({ choices: [{ message: { content: null } }] })).adapter.sendChat(request))).code).toBe("provider_error");
+  it("classifies a 200 without usable text precisely, and an error object as provider_error (D-77)", async () => {
+    expect((await rejection(fake(() => json({ choices: [{ message: { content: null } }] })).adapter.sendChat(request))).code).toBe("empty_content");
     expect((await rejection(fake(() => json({ error: { code: 500, message: CANARY } })).adapter.sendChat(request))).code).toBe("provider_error");
-    expect((await rejection(fake(() => json({ choices: [] })).adapter.sendChat(request))).code).toBe("provider_error");
+    expect((await rejection(fake(() => json({ choices: [] })).adapter.sendChat(request))).code).toBe("empty_content");
   });
 });
 

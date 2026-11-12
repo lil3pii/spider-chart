@@ -13,6 +13,10 @@ export const providerIdSchema = z.enum(["openrouter", "openai", "anthropic", "ge
 
 export const connectionStatusSchema = z.enum(["untested", "valid", "invalid", "rate_limited", "error"]);
 
+// Connection-level error codes: exactly what validateConnection/test-connection can produce and what
+// the DB enum and this schema allow. The sendChat-only parsing codes of D-77 (empty_content,
+// unsupported_content, truncated_content) live in the adapter taxonomy (src/lib/ai/errors.ts) only;
+// a guard in src/lib/services/connections.ts keeps this enum exact.
 export const providerErrorCodeSchema = z.enum([
   "invalid_key",
   "rate_limited",

@@ -12,7 +12,7 @@ documentation, and the findings are added to this file with the verification dat
 | `validateConnection(apiKey)` | Cheap authenticated call; returns `ok` or a typed error; never echoes the key |
 | `listModels(apiKey)` | Returns normalized model descriptors fetched from the provider when it offers a listing |
 | `sendChat(request)` | Sends messages, optional structured-output request, timeout and abort signal; returns normalized text/JSON, usage when reported, duration |
-| Error mapping | Every failure becomes one of: `invalid_key`, `rate_limited`, `model_unavailable`, `timeout`, `provider_error`, `bad_request`, `network_error` |
+| Error mapping | Every failure becomes one of: `invalid_key`, `rate_limited`, `model_unavailable`, `timeout`, `provider_error`, `bad_request`, `network_error`, `empty_content`, `unsupported_content`, `truncated_content` |
 | Usage extraction | `inputTokens`/`outputTokens` only when the provider reports them; otherwise `null` and the cost is labelled an estimate |
 | Capability flags | `structuredOutput: verified | unknown | unsupported`, `maxContext`, `streaming`; unknown means "do not rely on it" |
 
@@ -70,7 +70,9 @@ HTTP status to closed error code (raw provider text is never forwarded, a canary
 | 5xx and others | `provider_error` | 5xx only |
 | network failure | `network_error` | yes |
 | own timeout | `timeout` | yes |
-| `error` object inside a 200, unparseable body, missing text | `provider_error` | no |
+| `error` object inside a 200, unparseable body | `provider_error` | no |
+| `message.content` null or missing | `empty_content`; `truncated_content` when finish_reason=length (D-77) | no |
+| `message.content` not a string and not a text-part array | `unsupported_content` | no |
 
 Assumptions that are **not** verified and are checked by the opt-in live test (`tests/integration/openrouter-live.test.ts`):
 the model list is returned in one response (no pagination handling is implemented), JSON mode is accepted by the models a user picks,

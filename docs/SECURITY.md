@@ -81,7 +81,7 @@ random 256-bit session token, SHA-256 hash stored, sliding 30-day expiry.
 
 - Structured logging with redaction paths: `authorization`, `cookie`, `password`, `apiKey`, `token`, `encryptedKey`, request bodies of auth and key routes.
 - Every response carries `traceId` (from `X-Request-Id`); internal details stay in server logs only.
-- Provider errors are mapped to a closed set of codes (`invalid_key`, `rate_limited`, `model_unavailable`, `timeout`, `provider_error`) and the raw provider message is never forwarded.
+- Provider errors are mapped to a closed set of codes (`invalid_key`, `rate_limited`, `model_unavailable`, `timeout`, `provider_error`, `empty_content`, `unsupported_content`, `truncated_content`) and the raw provider message is never forwarded. Reasoning fields are never stored or shown (D-77).
 
 ## 6. Prompt-injection fixtures (Phase 6 test data)
 

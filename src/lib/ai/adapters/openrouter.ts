@@ -5,6 +5,7 @@
 // The base URL is a constant: there is no user-supplied URL, so there is no SSRF surface (SECURITY.md T6).
 import type { AIProviderAdapter, AdapterChatRequest, AdapterChatResult, NormalizedModel } from "@/contracts/providers";
 import { AdapterError } from "@/lib/ai/errors";
+import { extractAssistantText } from "./message-content";
 
 export const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";
 const MAX_BODY_CHARS = 8_000_000;
@@ -127,15 +128,12 @@ export function createOpenRouterAdapter(options: { fetch?: FetchLike; now?: () =
       );
       if (!json || json.error) throw new AdapterError("provider_error", false);
 
-      const choices = Array.isArray(json.choices) ? (json.choices as unknown[]) : [];
-      const message = asRecord(asRecord(choices[0])?.message);
-      const content = message?.content;
-      if (typeof content !== "string") throw new AdapterError("provider_error", false);
+      const text = extractAssistantText(json);
 
       const usage = asRecord(json.usage);
       const cost = usage && typeof usage.cost === "number" && Number.isFinite(usage.cost) && usage.cost >= 0 ? usage.cost : null;
       return {
-        text: content,
+        text,
         usage: { inputTokens: asCount(usage?.prompt_tokens), outputTokens: asCount(usage?.completion_tokens), costUsd: cost },
         durationMs: Math.round(performance.now() - started),
         providerRequestId: typeof json.id === "string" ? json.id : null,

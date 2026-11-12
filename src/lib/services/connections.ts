@@ -5,7 +5,7 @@ import type { Paginated } from "@/contracts/common";
 import type { Connection, connectionSchema, ProviderId } from "@/contracts/providers";
 import type { Prisma, ProviderConnection as ConnectionRow } from "@/generated/prisma/client";
 import { getAdapter, isProviderSupported } from "@/lib/ai/adapters/registry";
-import { AdapterError } from "@/lib/ai/errors";
+import { AdapterError, isConnectionErrorCode } from "@/lib/ai/errors";
 import { CryptoError, connectionAad, decryptSecret, encryptSecret, getKeyring, keyLast4, maskKey } from "@/lib/crypto/keys";
 import { getDb } from "@/lib/db/client";
 import { isUniqueViolation } from "@/lib/db/errors";
@@ -134,12 +134,15 @@ export async function testConnection(userId: string, id: string) {
     if (!(error instanceof AdapterError)) throw error;
     errorCode = error.code;
   }
-  const status = errorCode === null ? "valid" : statusFor(errorCode);
+  // D-77: the sendChat-only parsing codes can never come from validateConnection; the guard keeps the
+  // connection contract and the DB enum exact instead of widening them.
+  const connectionErrorCode = errorCode !== null && isConnectionErrorCode(errorCode) ? errorCode : null;
+  const status = connectionErrorCode === null ? "valid" : statusFor(connectionErrorCode);
   await getDb().providerConnection.update({
     where: { id },
-    data: { status, lastError: errorCode, lastValidatedAt: errorCode === null ? new Date() : row.lastValidatedAt },
+    data: { status, lastError: connectionErrorCode, lastValidatedAt: connectionErrorCode === null ? new Date() : row.lastValidatedAt },
   });
-  return { ok: errorCode === null, status, errorCode, durationMs: Math.round(performance.now() - started) } as const;
+  return { ok: connectionErrorCode === null, status, errorCode: connectionErrorCode, durationMs: Math.round(performance.now() - started) } as const;
 }
 
 export async function setDefault(

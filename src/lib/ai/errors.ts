@@ -8,9 +8,34 @@ export const PROVIDER_ERROR_CODES = [
   "provider_error",
   "bad_request",
   "network_error",
+  // Response-parsing classifications (decision D-77): precise outcomes for a 200 without usable
+  // assistant text. They never carry provider text; reasoning fields are never the answer.
+  "empty_content",
+  "unsupported_content",
+  "truncated_content",
 ] as const;
 
 export type ProviderErrorCode = (typeof PROVIDER_ERROR_CODES)[number];
+
+/** The subset validateConnection can throw — exactly the DB enum and the connection contract (D-77).
+ *  The three sendChat-only parsing codes are deliberately absent: they never describe a connection. */
+export const CONNECTION_ERROR_CODES = [
+  "invalid_key",
+  "rate_limited",
+  "model_unavailable",
+  "timeout",
+  "provider_error",
+  "bad_request",
+  "network_error",
+] as const;
+
+export type ConnectionErrorCode = (typeof CONNECTION_ERROR_CODES)[number];
+
+const connectionCodes: readonly string[] = CONNECTION_ERROR_CODES;
+/** Runtime guard keeping the connection-level surfaces (contract schema, DB enum) exact. */
+export function isConnectionErrorCode(code: ProviderErrorCode): code is ConnectionErrorCode {
+  return connectionCodes.includes(code);
+}
 
 /** Fixed, key-free messages. Raw provider text is never forwarded (it can echo secrets or prompts). */
 export const ERROR_MESSAGES: Record<ProviderErrorCode, string> = {
@@ -21,6 +46,9 @@ export const ERROR_MESSAGES: Record<ProviderErrorCode, string> = {
   provider_error: "The provider returned an error",
   bad_request: "The provider rejected the request",
   network_error: "The provider could not be reached",
+  empty_content: "The provider returned no message content",
+  unsupported_content: "The provider returned an unsupported message content shape",
+  truncated_content: "The provider stopped at the token limit before returning content",
 };
 
 /** The only error type adapters throw. */

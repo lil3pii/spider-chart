@@ -8,6 +8,7 @@
 // so isFree stays null ("unknown") instead of an assumption.
 import type { AIProviderAdapter, AdapterChatRequest, AdapterChatResult, NormalizedModel } from "@/contracts/providers";
 import { AdapterError } from "@/lib/ai/errors";
+import { extractAssistantText } from "./message-content";
 
 export const OPENAI_BASE_URL = "https://api.openai.com/v1";
 const MAX_BODY_CHARS = 8_000_000;
@@ -126,14 +127,11 @@ export function createOpenAIAdapter(options: { fetch?: FetchLike; now?: () => Da
       );
       if (!json || json.error) throw new AdapterError("provider_error", false);
 
-      const choices = Array.isArray(json.choices) ? (json.choices as unknown[]) : [];
-      const message = asRecord(asRecord(choices[0])?.message);
-      const content = message?.content;
-      if (typeof content !== "string") throw new AdapterError("provider_error", false);
+      const text = extractAssistantText(json);
 
       const usage = asRecord(json.usage);
       return {
-        text: content,
+        text,
         usage: { inputTokens: asCount(usage?.prompt_tokens), outputTokens: asCount(usage?.completion_tokens), costUsd: null },
         durationMs: Math.round(performance.now() - started),
         providerRequestId: typeof json.id === "string" ? json.id : null,

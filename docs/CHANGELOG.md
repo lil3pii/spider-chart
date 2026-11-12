@@ -286,3 +286,31 @@
   JSON behaviour. No production behaviour, schema, UI or design was changed; no paid fallback and no
   automatic retry occurred.
 
+## Phase 10 — P1 response-parsing fix in both adapters, code-only (2026-11-12)
+
+- One shared parser (`src/lib/ai/adapters/message-content.ts`, D-77) now extracts the assistant text for both
+  OpenAI-compatible adapters: string content behaves exactly as before (including the empty string, which the
+  orchestrator's validation + single-repair flow keeps handling); the documented text-part array
+  `[{type:"text",text:"..."}]` is concatenated; null/missing content throws `empty_content` — or
+  `truncated_content` when `finish_reason` is `length`; any other non-string shape throws `unsupported_content`.
+  Reasoning fields (`reasoning`, `reasoning_content`) are never returned as the answer and never stored.
+- The three codes extend the closed adapter error set (mirrored by `providerErrorCodeSchema`; the equality
+  unit test keeps the lists in sync). They only refine the failure classification of the previous generic
+  `provider_error`: no timeout change, no retry, no fallback, no orchestrator/contract/scoring/UI change, no
+  database change.
+- New unit file `tests/unit/adapter-message-content.test.ts` runs the same 11-case table against both adapters
+  (normal and empty string, null, missing, text-part array, unsupported number and non-text array,
+  finish_reason length with and without content, normal completion, reasoning fields beside null content) and
+  asserts that neither provider text nor reasoning text ever reaches a result or an error message. The
+  OpenRouter adapter's former generic assertions were updated to the precise codes.
+- Executed: targeted unit files green (59/59 across the two adapter suites, the new shared-parser suite and
+  the provider-contract suite); the rest of the chain green piecewise — docs:check, tokens:check, secrets:scan,
+  lint, typecheck, the whole test suite with the known-blocked live file excluded via CLI filter (364 passed,
+  3 skipped = the opt-in OpenAI live tests), build, bundle:scan. The raw `npm run verify` chain currently
+  stops at the pre-existing opt-in OpenRouter live tiny-chat test (the known release blocker): it auto-runs
+  while `OPENROUTER_API_KEY` is configured because tests/setup.ts loads .env.local into the vitest process.
+- Honesty note: three verify attempts executed the opt-in live tests before this interaction was understood —
+  each made the key check, the public model list call and the 16-token tiny chat on the free model ($0.00, no
+  paid request). The parser change itself made no requests; the fix's verification steps were afterwards
+  executed without network access. P2 (live test configuration) was left untouched per scope.
+

@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { adapterChatResultSchema, providerErrorCodeSchema } from "@/contracts/providers";
-import { PROVIDER_ERROR_CODES, AdapterError } from "@/lib/ai/errors";
+import { PROVIDER_ERROR_CODES, CONNECTION_ERROR_CODES, AdapterError } from "@/lib/ai/errors";
 
 describe("provider contracts", () => {
-  it("keeps the dependency-free error code list equal to the contract enum", () => {
-    expect([...PROVIDER_ERROR_CODES].sort()).toEqual([...providerErrorCodeSchema.options].sort());
+  it("keeps the connection-level error enum equal to the DB subset of the adapter taxonomy (D-77)", () => {
+    expect([...providerErrorCodeSchema.options].sort()).toEqual([...CONNECTION_ERROR_CODES].sort());
+    expect([...PROVIDER_ERROR_CODES]).toEqual(expect.arrayContaining([...providerErrorCodeSchema.options]));
   });
   it("exposes AdapterError from the contract module", async () => {
     const mod = await import("@/contracts/providers");
