@@ -7,8 +7,11 @@
 //  - the pipeline is the real one: chat API -> proposal -> confirmation -> ActivityEvent/ScoreEntry ->
 //    radar data -> replay of the same clientMessageId without duplicates.
 // Usage (server must be running and reachable):
-//   OPENROUTER_API_KEY=... OPENROUTER_TEST_MODEL=vendor/model:free node scripts/openrouter-roundtrip.mjs
+//   node scripts/openrouter-roundtrip.mjs            (loads .env.local itself)
 // Exit codes: 2 = prerequisites missing (key/model), 1 = a step failed, 0 = all steps passed.
+import { config } from "dotenv";
+
+config({ path: ".env.local", quiet: true });
 
 const BASE = process.env.APP_BASE_URL ?? "http://localhost:3000";
 const KEY = process.env.OPENROUTER_API_KEY;
@@ -53,10 +56,10 @@ const health = await fetch(`${BASE}/api/health`).then((r) => r.status).catch(() 
 if (health !== 200) fail("server reachable", "start `npm run dev` or `npm run start` first");
 step("server reachable", true);
 
-// Fresh deterministic account for this run.
+// Fresh deterministic account for this run (Origin header mirrors a browser request; the app checks it).
 const email = `itest-roundtrip-${Date.now()}@example.test`;
 const signUp = await fetch(`${BASE}/api/auth/sign-up/email`, {
-  method: "POST", headers: { "content-type": "application/json" },
+  method: "POST", headers: { "content-type": "application/json", origin: BASE },
   body: JSON.stringify({ name: "Round Trip", email, password: "RoundTrip#2026x" }),
 });
 if (signUp.status !== 200) fail("sign-up", `status ${signUp.status}`);
@@ -80,12 +83,14 @@ const publicModel = (publicModels?.data ?? []).find((m) => m.id === MODEL);
 if (!publicModel) fail("model exists in provider data", `${MODEL} is not listed by openrouter.ai`);
 const pricing = publicModel.pricing ?? {};
 const zero = (value) => value !== undefined && value !== null && Number.isFinite(Number(value)) && Number(value) === 0;
-if (!(zero(pricing.prompt) && zero(pricing.completion) && zero(pricing.request))) {
+// OpenRouter omits fee fields that do not apply: an absent `request` entry means no per-request fee.
+const noRequestFee = pricing.request === undefined || pricing.request === null || Number(pricing.request) === 0;
+if (!(zero(pricing.prompt) && zero(pricing.completion) && noRequestFee)) {
   fail("model costs nothing (prompt/completion/request)", `prompt=${String(pricing.prompt)} completion=${String(pricing.completion)} request=${String(pricing.request)} — refusing to send a request`);
 }
-step("model costs nothing (prompt/completion/request)", true, `prompt=0 completion=0 request=0 (${MODEL})`);
+step("model costs nothing (prompt/completion/request)", true, `prompt=0 completion=0 request=${pricing.request === undefined ? "absent (no per-request fee)" : "0"} (${MODEL})`);
 
-const models = await api(`/providers/models?connectionId=${connectionId}&limit=100`, { cookie });
+const models = await api(`/providers/models?connectionId=${connectionId}&limit=100&refresh=true`, { cookie });
 if (models.status !== 200) fail("app model catalog", `status ${models.status}`);
 const items = models.body?.data?.items ?? [];
 const chosen = items.find((m) => m.modelId === MODEL);

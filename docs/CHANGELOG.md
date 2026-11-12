@@ -263,3 +263,26 @@
 - Added `tests/integration/provider-switch-preserves-data.test.ts`: seeds a field, a scored activity (ActivityEvent + ScoreEntry), a conversation and a memory item, replaces the API key, adds a second connection and switches the default provider; asserts every row survives unchanged (same ids, same computed score, exactly one default = the new connection). 1/1 pass; included in `npm run verify`.
 - Added `scripts/openrouter-roundtrip.mjs` (prepared, not executed): reads `OPENROUTER_API_KEY`/`OPENROUTER_TEST_MODEL` from the environment only, refuses to run without a model PROVEN free by provider pricing, makes exactly the minimal provider calls, drives the real Persian chat → proposal → confirmation → chart → replay pipeline, never prints the key, and deletes the connection afterwards. Guard verified: exits with code 2 and setup instructions when no key is configured.
 - Security docs updated: the verification gap is closed (SECURITY §11.3).
+
+## Phase 10 â€” live OpenRouter attempt with the owner-configured free model (2026-11-12, FAILED â€” recorded honestly)
+
+- Preflight passed: key present (value never printed), model ID matched `dots-studio/dots-3-note-preview:free`,
+  provider data showed prompt=0 / completion=0 and no per-request fee, `response_format` +
+  `structured_outputs` advertised, no model-level EU restriction fields.
+- Live tests (`openrouter-live.test.ts`): key validation PASS; model list PASS; tiny chat FAIL â€” the adapter
+  rejected the reply because `message.content` was not a string (a reasoning-style response under a 16-token
+  budget; surfaces as provider_error).
+- Full roundtrip script: 8/9 steps PASS (server, sign-up, connection, live key check, zero-pricing proof,
+  catalog free flag, default model, field), then FAIL at "Persian message analyzed" with HTTP 502
+  provider_error. Server-side evidence: exactly one usage row â€” operation=conversation, success=false,
+  errorClass=provider_error, durationMs=30009 (the 30 s request timeout). The single repair never ran
+  because the first call failed at transport level.
+- Cleanup: the connection holding the real key was deleted (204) after the attempt; the synthetic
+  `itest-roundtrip-*` user, its field and its failed message remain for inspection and are removed by
+  later `cleanupTestUsers()` runs.
+- Blockers: (1) the chosen model does not finish a structured reply within the 30 s timeout at this prompt
+  size; (2) it returned no string content under a 16-token cap. Options for the owner: approve raising
+  `AI_REQUEST_TIMEOUT_MS` (environment only) for a bounded re-run, or choose another free model with clean
+  JSON behaviour. No production behaviour, schema, UI or design was changed; no paid fallback and no
+  automatic retry occurred.
+
