@@ -2,11 +2,11 @@
 // actual-vs-estimated labeling. Estimates are computed at read time from the versioned price table.
 import { afterAll, describe, expect, it } from "vitest";
 import { call } from "./api-helpers";
-import { cleanupTestUsers, hasDatabase, signUpUser } from "./helpers";
+import { cleanupIntegrationData, hasDatabase, signUpUser } from "./helpers";
 
 describe.skipIf(!hasDatabase)("Phase 9 usage dashboard", () => {
   afterAll(async () => {
-    await cleanupTestUsers();
+    await cleanupIntegrationData();
     // The price table is global (not user-scoped): remove the fixture explicitly.
     const { getDb } = await import("@/lib/db/client");
     await getDb().modelPricingRecord.deleteMany({ where: { modelId: "vendor/itest-model-a" } });

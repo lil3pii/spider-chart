@@ -13,6 +13,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:db:prepare": "tsx scripts/prepare-test-db.ts",
     "docs:check": "node scripts/check-docs.mjs",
     "tokens:check": "node scripts/check-contrast.mjs",
     "secrets:scan": "node scripts/scan-secrets.mjs",

@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import { cleanupTestUsers, hasDatabase, signUpUser, TEST_PASSWORD } from "./helpers";
+import { cleanupIntegrationData, hasDatabase, signUpUser, TEST_PASSWORD } from "./helpers";
 
 /** Mirrors the library's storage transform for the reset-password prefix (verification-token-storage). */
 function hashedIdentifier(rawIdentifier: string): string {
@@ -36,7 +36,7 @@ async function readResetTokenFromOutbox(email: string): Promise<string> {
 }
 
 describe.skipIf(!hasDatabase)("R-05: reset tokens are stored hashed (D-68)", () => {
-  afterAll(() => cleanupTestUsers());
+  afterAll(() => cleanupIntegrationData());
 
   it("never persists the raw reset token and stores the documented digest instead", async () => {
     const { getDb } = await import("@/lib/db/client");

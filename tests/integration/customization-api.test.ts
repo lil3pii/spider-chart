@@ -3,10 +3,10 @@
 import { describe, expect, it, afterAll } from "vitest";
 import { FIELD_PALETTE } from "@/lib/fields/palette";
 import { call } from "./api-helpers";
-import { cleanupTestUsers, hasDatabase, signUpUser } from "./helpers";
+import { cleanupIntegrationData, hasDatabase, signUpUser } from "./helpers";
 
 describe.skipIf(!hasDatabase)("Phase 8 customization API", () => {
-  afterAll(() => cleanupTestUsers());
+  afterAll(() => cleanupIntegrationData());
 
   it("saves a valid custom appearance and returns it", async () => {
     const { cookie } = await signUpUser();

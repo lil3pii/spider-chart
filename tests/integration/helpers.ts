@@ -15,6 +15,18 @@ export async function cleanupTestUsers(): Promise<void> {
   await getDb().user.deleteMany({ where: { email: { startsWith: TEST_EMAIL_PREFIX } } });
 }
 
+/** Removes the catalog rows seeded by integration-test fixtures (modelId "vendor/…") — never real provider data. */
+export async function cleanupTestCatalogFixtures(): Promise<void> {
+  const { getDb } = await import("@/lib/db/client");
+  await getDb().modelCatalog.deleteMany({ where: { modelId: { startsWith: "vendor/" } } });
+}
+
+/** Full integration-test cleanup: test-owned users (cascades) + test-owned catalog fixtures (D-79). */
+export async function cleanupIntegrationData(): Promise<void> {
+  await cleanupTestUsers();
+  await cleanupTestCatalogFixtures();
+}
+
 /** Builds a Cookie request header from the Set-Cookie headers of an auth response. */
 export function cookieHeaderFrom(response: Response): string {
   return response.headers

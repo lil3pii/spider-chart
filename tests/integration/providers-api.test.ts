@@ -1,7 +1,7 @@
 // REQ-KEY-01..06, REQ-MOD-01/02, SECURITY.md T2/T3: keys are encrypted, never returned, never logged; models are cached.
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { call, type ApiResponse, type Json } from "./api-helpers";
-import { cleanupTestUsers, hasDatabase, signUpUser } from "./helpers";
+import { cleanupIntegrationData, hasDatabase, signUpUser } from "./helpers";
 import type { AIProviderAdapter, NormalizedModel } from "@/contracts/providers";
 import { AdapterError } from "@/lib/ai/errors";
 import { setAdapterOverride } from "@/lib/ai/adapters/registry";
@@ -53,7 +53,7 @@ describe.skipIf(!hasDatabase)("provider connections and keys", () => {
   });
   afterAll(async () => {
     setAdapterOverride("openrouter", null);
-    await cleanupTestUsers();
+    await cleanupIntegrationData();
   });
 
   const add = (cookie: string, label: string, apiKey = newKey(), provider = "openrouter") => call("POST", "/providers/connections", cookie, { provider, label, apiKey });

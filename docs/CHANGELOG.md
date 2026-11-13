@@ -329,3 +329,24 @@
 - Executed: full suite green with the gate active (live files skipped by default); the complete `npm run
   verify` chain green; zero network requests and zero provider tokens during this task.
 
+## Phase 10 — integration test database isolation (D-79, 2026-11-13)
+
+- The release audit proved that integration tests overwrote the shared `ModelCatalog` of the development
+  database (`spider_chart_itest`) with fixture rows (`vendor/paid-b`) and never restored it. Tests now run
+  against a dedicated database, `spider_chart_itest_runner`, derived from `DATABASE_URL` by swapping ONLY
+  the database name on the same local server — no new secrets, `.env.local` unchanged.
+- Guard: `tests/setup.ts` aborts the entire suite before any test module loads or write occurs when the
+  resolved target is missing, malformed, non-postgres, on a non-local host, or not the dedicated database
+  name. URLs are never printed (errors name databases and hosts only). The resolver is unit-tested
+  (`tests/unit/db-isolation.test.ts`, 5 cases incl. a non-local refusal and all three known database names).
+- Provisioning: new `npm run test:db:prepare` (`scripts/prepare-test-db.ts`) creates the dedicated database
+  when missing and applies the committed migrations additively — never touches any other database.
+- Cleanup: `cleanupIntegrationData()` (all 9 integration files) removes only test-owned users (`itest-`
+  prefix, unchanged) and test-owned catalog fixtures (`modelId` starting `vendor/`). Catalog writes stay
+  serial via the existing `fileParallelism: false`.
+- Executed: dedicated database provisioned (3 migrations applied additively); full suite 373 passed /
+  6 skipped (gated live tests) / 0 failed against the dedicated database; `spider_chart_itest` catalog
+  byte-identical before and after the run; dedicated catalog clean (0 fixture rows) afterwards; a
+  non-local `DATABASE_URL` override is refused by the guard before any write; `npm run verify` fully green
+  and network-free. Zero provider API calls, no emails, no destructive operations.
+

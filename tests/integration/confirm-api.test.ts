@@ -2,7 +2,7 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { call, createField, type Json } from "./api-helpers";
 import { chat, confirm, data, fake, installFake, proposal, ready, turn } from "./ai-fixtures";
-import { cleanupTestUsers, hasDatabase, signUpUser } from "./helpers";
+import { cleanupIntegrationData, hasDatabase, signUpUser } from "./helpers";
 import { setAdapterOverride } from "@/lib/ai/adapters/registry";
 import { rateLimiter } from "@/lib/http/rate-limit";
 
@@ -34,7 +34,7 @@ describe.skipIf(!hasDatabase)("confirming AI proposals", () => {
   });
   afterAll(async () => {
     setAdapterOverride("openrouter", null);
-    await cleanupTestUsers();
+    await cleanupIntegrationData();
   });
 
   async function scenario() {

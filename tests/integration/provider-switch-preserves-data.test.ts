@@ -5,10 +5,10 @@
 import { afterAll, describe, expect, it } from "vitest";
 import { call } from "./api-helpers";
 import { installFake, newKey, ready } from "./ai-fixtures";
-import { cleanupTestUsers, hasDatabase, signUpUser } from "./helpers";
+import { cleanupIntegrationData, hasDatabase, signUpUser } from "./helpers";
 
 describe.skipIf(!hasDatabase)("provider change preserves user data (REQ-SWT / Master Prompt 12)", () => {
-  afterAll(() => cleanupTestUsers());
+  afterAll(() => cleanupIntegrationData());
 
   it("keeps field, activity, score, conversation and memory across a key replacement and a default switch", async () => {
     const { cookie, userId } = await signUpUser();

@@ -1,7 +1,7 @@
 // REQ-AIC-01..03, REQ-CHAT-01/03, REQ-MEM-01/02, REQ-SWT-01, REQ-SEC-02/03 against a fake provider that records every request.
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { call, createField, logActivity, type ApiResponse, type Json } from "./api-helpers";
-import { cleanupTestUsers, hasDatabase, signUpUser } from "./helpers";
+import { cleanupIntegrationData, hasDatabase, signUpUser } from "./helpers";
 import type { AIProviderAdapter, AdapterChatRequest, NormalizedModel } from "@/contracts/providers";
 import { AdapterError } from "@/lib/ai/errors";
 import { setAdapterOverride } from "@/lib/ai/adapters/registry";
@@ -64,7 +64,7 @@ describe.skipIf(!hasDatabase)("AI chat pipeline", () => {
   });
   afterAll(async () => {
     setAdapterOverride("openrouter", null);
-    await cleanupTestUsers();
+    await cleanupIntegrationData();
   });
 
   it("stores nothing and explains why when no provider is configured", async () => {

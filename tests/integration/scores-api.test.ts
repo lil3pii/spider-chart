@@ -2,7 +2,7 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { call, createField, logActivity, type Json } from "./api-helpers";
 import { chat, confirm, installFake, proposal, ready, turn } from "./ai-fixtures";
-import { cleanupTestUsers, hasDatabase, signUpUser } from "./helpers";
+import { cleanupIntegrationData, hasDatabase, signUpUser } from "./helpers";
 import { setAdapterOverride } from "@/lib/ai/adapters/registry";
 import { rateLimiter } from "@/lib/http/rate-limit";
 import { addDays, buildTrendSnapshots, scoreFromAssessment } from "@/lib/scoring";
@@ -21,7 +21,7 @@ describe.skipIf(!hasDatabase)("reviewing recorded scores", () => {
   });
   afterAll(async () => {
     setAdapterOverride("openrouter", null);
-    await cleanupTestUsers();
+    await cleanupIntegrationData();
   });
 
   async function logged(cookie: string, fieldId: string, age = 0, completion: Json = { completion: "complete" }) {

@@ -5,13 +5,13 @@ import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { ARGON2_PREFIX } from "@/lib/auth/password";
-import { cleanupTestUsers, cookieHeaderFrom, hasDatabase, signUpUser, TEST_PASSWORD, uniqueEmail } from "./helpers";
+import { cleanupIntegrationData, cookieHeaderFrom, hasDatabase, signUpUser, TEST_PASSWORD, uniqueEmail } from "./helpers";
 
 const findings: Record<string, unknown> = { generatedAt: new Date().toISOString() };
 
 describe.skipIf(!hasDatabase)("D-05 spike: Better Auth + Argon2id", () => {
   afterAll(async () => {
-    await cleanupTestUsers();
+    await cleanupIntegrationData();
     await mkdir(join(process.cwd(), ".local"), { recursive: true });
     await writeFile(join(process.cwd(), ".local", "spike-auth-report.json"), JSON.stringify(findings, null, 2), "utf8");
   });
