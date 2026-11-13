@@ -350,3 +350,26 @@
   non-local `DATABASE_URL` override is refused by the guard before any write; `npm run verify` fully green
   and network-free. Zero provider API calls, no emails, no destructive operations.
 
+## Phase 10 — roundtrip tooling: reliable cleanup + live-test database isolation (D-80, 2026-11-13)
+
+- F1: `scripts/openrouter-roundtrip.mjs` now deletes the stored connection (encrypted key material) with
+  best-effort cleanup on EVERY exit path — success, provider failure, validation failure, timeout, uncaught
+  error, SIGINT/SIGTERM — and reports cleanup success/failure without credentials. Failures abort via a
+  typed error; the summary and exit codes (0/1/2) are unchanged. SIGKILL/power loss remains uncoverable
+  (stated honestly).
+- F2: the roundtrip's catalog check now requests `&freeOnly=true` (our own API filter,
+  `listModelsQuerySchema`), so the chosen model cannot be lost to pagination of the full catalog.
+- D-80 isolation: the server for the roundtrip starts with `npm run dev:test` (DATABASE_URL overridden in
+  the process env → `spider_chart_itest_runner`; Next never overrides an existing env var) and the script
+  fail-closed-verifies, via a read-only marker check right after sign-up, that the server actually wrote
+  the dedicated database — otherwise it refuses before ANY provider interaction. `--check-only` runs the
+  whole pre-flight and exits before the first provider call.
+- Recovery: `npm run test:db:cleanup` removes leftover `itest-*` users and `vendor/…` catalog fixtures from
+  the dedicated database only (guarded). better-auth user deletion is not enabled, so HTTP-only user
+  deletion does not exist — the guarded script is the supported mechanism.
+- Executed locally (zero provider calls, zero network beyond localhost): unit suite incl. a new TS↔JS
+  drift guard 6/6; demo A — server on the dedicated database passes `--check-only` (exit 0, no provider
+  call); demo B — the default development server is REFUSED by the marker check (exit 1) and its single
+  probe user was removed afterwards; development catalog unchanged (1 row before/after); dedicated
+  database cleaned (probe user removed); `npm run verify` fully green.
+

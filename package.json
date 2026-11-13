@@ -14,6 +14,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:db:prepare": "tsx scripts/prepare-test-db.ts",
+    "test:db:cleanup": "tsx scripts/cleanup-test-db.ts",
+    "dev:test": "node scripts/dev-isolated.mjs",
     "docs:check": "node scripts/check-docs.mjs",
     "tokens:check": "node scripts/check-contrast.mjs",
     "secrets:scan": "node scripts/scan-secrets.mjs",
