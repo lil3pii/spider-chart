@@ -194,9 +194,9 @@ describe("rollup and weighted contribution (REQ-NST-02)", () => {
   });
   it("F1 gym rollup, with and without the back miss being expected", () => {
     const e = expectedOf<F1>("F1");
-    const node = (id: string, parentId: string | null, selfTrend: number | null, goal = false) =>
-      ({ id, parentId, importance: 1, selfWeight: null, hasOwnGoal: goal, selfTrend });
-    const tree = (back: number) => [node("gym", null, e.trend.gym, true), node("biceps", "gym", e.trend.biceps), node("back", "gym", back), node("lats", "gym", e.trend.lats)];
+    const node = (id: string, parentId: string | null, selfTrend: number | null) =>
+      ({ id, parentId, importance: 1, selfWeight: null, selfTrend });
+    const tree = (back: number) => [node("gym", null, e.trend.gym), node("biceps", "gym", e.trend.biceps), node("back", "gym", back), node("lats", "gym", e.trend.lats)];
     close(rollupTree(tree(e.trend.backAfter)).get("gym")!.rollup, e.gymRollup);
     close(rollupTree(tree(e.trend.backBefore)).get("gym")!.rollup, e.gymRollupIfBackNotPlanned);
   });
@@ -217,8 +217,8 @@ describe("rollup and weighted contribution (REQ-NST-02)", () => {
   });
   it("does not double count: a parent's own trend is separate from its children", () => {
     const nodes = [
-      { id: "p", parentId: null, importance: 1, selfWeight: 0.4, hasOwnGoal: true, selfTrend: 10 },
-      { id: "c", parentId: "p", importance: 1, selfWeight: null, hasOwnGoal: false, selfTrend: 0 },
+      { id: "p", parentId: null, importance: 1, selfWeight: 0.4, selfTrend: 10 },
+      { id: "c", parentId: "p", importance: 1, selfWeight: null, selfTrend: 0 },
     ];
     const result = rollupTree(nodes);
     close(result.get("p")!.rollup, 4); // 0.4 * 10 + 0.6 * 0
@@ -226,19 +226,19 @@ describe("rollup and weighted contribution (REQ-NST-02)", () => {
     close(result.get("p")!.selfContribution, 4);
   });
   it("rolls up several levels", () => {
-    const n = (id: string, parentId: string | null, selfTrend: number | null) => ({ id, parentId, importance: 1, selfWeight: null, hasOwnGoal: false, selfTrend });
+    const n = (id: string, parentId: string | null, selfTrend: number | null) => ({ id, parentId, importance: 1, selfWeight: null, selfTrend });
     const result = rollupTree([n("a", null, null), n("b", "a", null), n("c", "b", 6), n("d", "b", 8)]);
     close(result.get("b")!.rollup, 7);
     close(result.get("a")!.rollup, 7);
     close(result.get("c")!.contributionToParent, 3);
   });
   it("detects cycles and validates weights", () => {
-    const n = (id: string, parentId: string) => ({ id, parentId, importance: 1, selfWeight: null, hasOwnGoal: false, selfTrend: 1 });
+    const n = (id: string, parentId: string) => ({ id, parentId, importance: 1, selfWeight: null, selfTrend: 1 });
     expect(() => rollupTree([n("a", "b"), n("b", "a")])).toThrow();
-    expect(() => resolveSelfWeight(1.5, true)).toThrow(RangeError);
+    expect(() => resolveSelfWeight(1.5)).toThrow(RangeError);
     expect(() => rollup(5, 0.4, [{ importance: 3, value: 5 }])).toThrow(RangeError);
-    expect(resolveSelfWeight(null, true)).toBe(0.4);
-    expect(resolveSelfWeight(null, false)).toBe(0);
+    // D-81: the dynamic default is 0.4 whenever the parent participates, regardless of goal/schedule.
+    expect(resolveSelfWeight(null)).toBe(0.4);
   });
 });
 

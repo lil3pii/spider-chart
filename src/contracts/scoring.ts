@@ -107,6 +107,10 @@ export const radarAxisSchema = z.strictObject({
   lastObservedOn: localDateSchema.nullable(),
   /** Weighted contribution of this field to its parent's rollup, in parent points. Null at top level. */
   contributionToParent: scoreSchema.nullable(),
+  /** At least one participating source (own trend or a live child) is stale. */
+  hasStaleContributor: z.boolean(),
+  /** Every participating source is stale. */
+  allContributorsStale: z.boolean(),
 });
 
 /** Breakdown of the parent whose subfields are drawn (null at top level). */

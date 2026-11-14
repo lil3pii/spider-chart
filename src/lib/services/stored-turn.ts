@@ -34,3 +34,18 @@ export function activityDescriptions(stored: StoredTurn): Map<string, string> {
   }
   return out;
 }
+
+/** Note drafts the model proposed (from the stored model output); shown as suggestions only. */
+export function noteSuggestions(stored: StoredTurn): { fieldId: string | null; body: string }[] {
+  const turn = stored.turn;
+  const list = typeof turn === "object" && turn !== null ? (turn as { notesSuggestions?: unknown }).notesSuggestions : undefined;
+  if (!Array.isArray(list)) return [];
+  const out: { fieldId: string | null; body: string }[] = [];
+  for (const item of list) {
+    if (typeof item === "object" && item !== null) {
+      const { fieldId, body } = item as { fieldId?: unknown; body?: unknown };
+      if ((fieldId === null || typeof fieldId === "string") && typeof body === "string" && body.trim().length > 0) out.push({ fieldId, body });
+    }
+  }
+  return out.slice(0, 10);
+}

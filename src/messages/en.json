@@ -425,7 +425,7 @@
   "chat.sending": "Thinking...",
   "chat.noProvider": "AI chat needs an API key and a chosen model.",
   "chat.noProvider.link": "Open settings",
-  "chat.using": "Using {label} \u00b7 {model}",
+  "chat.using": "Using {label} · {model}",
   "chat.error.generic": "The message could not be sent. You can try again.",
   "chat.error.NO_PROVIDER": "No AI provider is configured. Add a key and choose a model in Settings.",
   "chat.error.KEY_INVALID": "The provider rejected your API key. Replace it in Settings.",
@@ -497,6 +497,17 @@
   "score.cancel": "Cancel",
   "score.error": "The score could not be changed.",
   "score.correct.title": "Correct this score",
-  "sidebar.collapse": "Collapse",
-  "sidebar.expand": "Expand"
+  "sidebar.expand": "Expand",
+  "log.mismatch.warning": "This description sounds like a different field ({names}). Double-check the field rows below.",
+  "log.mismatch.confirm": "Log it to the selected field anyway",
+  "chart.summary.title": "Strengths and weaknesses",
+  "chart.summary.strongest": "Strongest: {name} — {score}",
+  "chart.summary.weakest": "Weakest: {name} — {score}",
+  "chart.summary.lowConfidence": "low confidence",
+  "chart.summary.stale": "stale",
+  "chat.turn.notes": "Suggested notes",
+  "chat.history.label": "Conversations",
+  "chat.history.delete": "Delete",
+  "chat.history.untitled": "Untitled conversation",
+  "chat.history.confirm": "Delete this conversation? Its messages are removed; activities and scores are kept."
 }

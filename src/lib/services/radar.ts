@@ -1,4 +1,6 @@
 // Radar data: top-level or per-parent axes with rollups computed on read (docs/SCORING_RULES.md sections 4 and 6).
+// Dynamic Hybrid rollup (D-81): the parent participates with 0.4 (or its explicit selfWeight) only when it has a
+// valid effectiveTrend; historical dates use settings reconstructed from FieldSettingsRevision as of that day.
 import type { RadarResponse } from "@/contracts/scoring";
 import { getDb } from "@/lib/db/client";
 import { HttpError } from "@/lib/http/errors";
@@ -11,15 +13,17 @@ import {
   type TrendSnapshot,
   type TreeNode,
 } from "@/lib/scoring";
+import { rollupSettingsAsOf } from "./field-settings-history";
 import { dateOnly, localDateInZone, toLocalDateString } from "@/lib/time";
 
-type Summary = { confidence: number; stale: boolean; observationCount: number; lastObservedOn: string | null };
+type Summary = { observationCount: number; lastObservedOn: string | null };
 
 export async function getRadar(userId: string, query: { parentId?: string | undefined; date?: string | undefined }): Promise<RadarResponse> {
   const db = getDb();
 
   const profile = await db.userProfile.findUnique({ where: { userId }, select: { timezone: true } });
-  const date = query.date ?? localDateInZone(new Date(), profile?.timezone ?? "UTC");
+  const timezone = profile?.timezone ?? "UTC";
+  const date = query.date ?? localDateInZone(new Date(), timezone);
 
   const fields = await db.field.findMany({ where: { userId, archivedAt: null }, orderBy: [{ sortOrder: "asc" }, { name: "asc" }] });
   if (query.parentId && !fields.some((f) => f.id === query.parentId)) throw new HttpError("not-found", "Field not found");
@@ -49,14 +53,22 @@ export async function getRadar(userId: string, query: { parentId?: string | unde
     }),
   );
 
-  const nodes: TreeNode[] = fields.map((f) => ({
-    id: f.id,
-    parentId: f.parentId,
-    importance: f.importanceWeight,
-    selfWeight: f.selfWeight,
-    hasOwnGoal: Boolean(f.goalText && f.goalText.trim()) || f.schedule !== null,
-    selfTrend: own.get(f.id)?.value ?? null,
-  }));
+  // Historical settings as of the end of the requested local day (D-81); for today this equals the current rows.
+  const settings = await rollupSettingsAsOf(userId, fields, date, timezone);
+
+  const nodes: TreeNode[] = fields.map((f) => {
+    const ownEntry = own.get(f.id);
+    const fieldSettings = settings.get(f.id);
+    return {
+      id: f.id,
+      parentId: f.parentId,
+      importance: fieldSettings?.importanceWeight ?? f.importanceWeight,
+      selfWeight: fieldSettings ? fieldSettings.selfWeight : f.selfWeight,
+      selfTrend: ownEntry?.value ?? null,
+      selfStale: ownEntry?.lookup.stale ?? false,
+      selfConfidence: ownEntry?.lookup.snapshot?.confidence ?? null,
+    };
+  });
   const results = rollupTree(nodes);
 
   const childrenOf = new Map<string | null, typeof fields>();
@@ -65,23 +77,17 @@ export async function getRadar(userId: string, query: { parentId?: string | unde
     childrenOf.set(key, [...(childrenOf.get(key) ?? []), f]);
   }
 
-  // Display-only summary of a node and everything below it (confidence is the stronger of the node's own and the
-  // importance-weighted mean of its children; stale means every contributing source is stale).
+  // Display-only per-node observation summary (counts and recency; confidence/stale come from the tree).
   const memo = new Map<string, Summary>();
   const summarize = (id: string): Summary => {
     const cached = memo.get(id);
     if (cached) return cached;
     const mine = own.get(id);
     const hasOwn = mine?.value !== null && mine?.value !== undefined;
-    const kids = (childrenOf.get(id) ?? []).map((kid) => ({ kid, summary: summarize(kid.id), live: results.get(kid.id)?.rollup !== null }));
-    const live = kids.filter((k) => k.live);
-    const weightSum = live.reduce((sum, k) => sum + k.kid.importanceWeight, 0);
-    const childConfidence = weightSum > 0 ? live.reduce((sum, k) => sum + k.kid.importanceWeight * k.summary.confidence, 0) / weightSum : 0;
-    const dates = [hasOwn ? mine?.lookup.snapshot?.localDate ?? null : null, ...live.map((k) => k.summary.lastObservedOn)].filter((d): d is string => d !== null);
+    const kids = (childrenOf.get(id) ?? []).map((kid) => summarize(kid.id));
+    const dates = [hasOwn ? mine?.lookup.snapshot?.localDate ?? null : null, ...kids.map((k) => k.lastObservedOn)].filter((d): d is string => d !== null);
     const summary: Summary = {
-      confidence: Math.max(hasOwn ? mine?.lookup.snapshot?.confidence ?? 0 : 0, childConfidence),
-      stale: (hasOwn ? Boolean(mine?.lookup.stale) : true) && live.every((k) => k.summary.stale),
-      observationCount: (hasOwn ? mine?.lookup.snapshot?.observationCount ?? 0 : 0) + live.reduce((sum, k) => sum + k.summary.observationCount, 0),
+      observationCount: (hasOwn ? mine?.lookup.snapshot?.observationCount ?? 0 : 0) + kids.reduce((sum, k) => sum + k.observationCount, 0),
       lastObservedOn: dates.length > 0 ? dates.sort().at(-1) ?? null : null,
     };
     memo.set(id, summary);
@@ -90,6 +96,7 @@ export async function getRadar(userId: string, query: { parentId?: string | unde
 
   const parentField = query.parentId ? fields.find((f) => f.id === query.parentId) : undefined;
   const parentResult = parentField ? results.get(parentField.id) : undefined;
+  const parentSettings = parentField ? settings.get(parentField.id) : undefined;
   const axesFields = childrenOf.get(query.parentId ?? null) ?? [];
   return {
     date,
@@ -101,7 +108,7 @@ export async function getRadar(userId: string, query: { parentId?: string | unde
           rollupScore: parentResult?.rollup ?? null,
           selfTrendScore: own.get(parentField.id)?.value ?? null,
           selfContribution: parentResult?.selfContribution ?? null,
-          selfWeight: resolveSelfWeight(parentField.selfWeight, Boolean(parentField.goalText && parentField.goalText.trim()) || parentField.schedule !== null),
+          selfWeight: resolveSelfWeight(parentSettings?.selfWeight ?? parentField.selfWeight),
         }
       : null,
     scaleMax: 10,
@@ -115,8 +122,10 @@ export async function getRadar(userId: string, query: { parentId?: string | unde
         color: f.color,
         rollupScore: result?.rollup ?? null,
         selfTrendScore: own.get(f.id)?.value ?? null,
-        confidence: result?.rollup === null || result === undefined ? 0 : summary.confidence,
-        stale: result?.rollup === null || result === undefined ? false : summary.stale,
+        confidence: result?.confidence ?? 0,
+        stale: result?.allContributorsStale ?? false,
+        hasStaleContributor: result?.hasStaleContributor ?? false,
+        allContributorsStale: result?.allContributorsStale ?? false,
         hasChildren: (childrenOf.get(f.id) ?? []).length > 0,
         observationCount: summary.observationCount,
         lastObservedOn: summary.lastObservedOn,

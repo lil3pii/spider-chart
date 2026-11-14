@@ -23,16 +23,25 @@ export function ManualLogForm({ fields, today, onLogged }: Props) {
   const [state, setState] = useState<"idle" | "pending" | "done" | "error">("idle");
   const [message, setMessage] = useState("");
   const [skipped, setSkipped] = useState<ActivityResult["skipped"]>([]);
+  const [overrideConfirmed, setOverrideConfirmed] = useState(false);
   // One key per logical submission: kept across retries of the same data, dropped as soon as the data changes.
   const keyRef = useRef<string | null>(null);
 
   const rowOf = (id: string): Row => rows[id] ?? { completion: "unknown", partialRatio: "0.5", excuseCategory: "none" };
   function update(id: string, patch: Partial<Row>) {
     keyRef.current = null;
+    setOverrideConfirmed(false);
     setState("idle");
     setRows((current) => ({ ...current, [id]: { ...rowOf(id), ...patch } }));
   }
   const nameOf = (id: string) => fields.find((f) => f.field.id === id)?.field.name ?? "";
+
+  // Contradiction guard (D-81 follow-up): the description sounds like a different field than the
+  // selected rows. Never silently assign an activity to an unrelated field; require confirmation.
+  const selectedNames = fields.filter(({ field }) => rowOf(field.id).completion !== "unknown").map(({ field }) => field.name.toLowerCase());
+  const mentionedNames = fields.map(({ field }) => field.name).filter((name) => name.length >= 3 && description.toLowerCase().includes(name.toLowerCase()));
+  const mentionedOthers = mentionedNames.filter((name) => !selectedNames.includes(name));
+  const contradiction = description.trim().length > 0 && selectedNames.length > 0 && mentionedOthers.length > 0 && !selectedNames.some((name) => mentionedNames.includes(name));
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -48,6 +57,11 @@ export function ManualLogForm({ fields, today, onLogged }: Props) {
     });
     if (items.length === 0) {
       setMessage(t("log.nothing"));
+      setState("error");
+      return;
+    }
+    if (contradiction && !overrideConfirmed) {
+      setMessage(t("log.mismatch.warning", { names: mentionedOthers.join(", ") }));
       setState("error");
       return;
     }
@@ -76,7 +90,7 @@ export function ManualLogForm({ fields, today, onLogged }: Props) {
       <h3 id="log-heading" className="text-base font-semibold">{t("log.title")}</h3>
       <p className="text-fg-muted">{t("log.body")}</p>
       <form onSubmit={onSubmit} className="space-y-4">
-        <TextInput id="log-description" label={t("log.description")} value={description} onChange={(e) => { keyRef.current = null; setDescription(e.target.value); }} required maxLength={300} />
+        <TextInput id="log-description" label={t("log.description")} value={description} onChange={(e) => { keyRef.current = null; setOverrideConfirmed(false); setDescription(e.target.value); }} required maxLength={300} />
         <TextInput id="log-date" type="date" label={t("log.date")} value={day} max={today} onChange={(e) => { keyRef.current = null; setDay(e.target.value); }} required />
 
         {fields.map(({ field, depth }) => {
@@ -111,6 +125,15 @@ export function ManualLogForm({ fields, today, onLogged }: Props) {
             <ul className="list-disc ps-5 text-fg-muted">
               {skipped.map((s) => <li key={s.fieldId}>{t(`log.skipped.${s.reason}` as const, { name: nameOf(s.fieldId) })}</li>)}
             </ul>
+          </div>
+        ) : null}
+        {contradiction ? (
+          <div className="rounded-md border border-line p-3">
+            <FormMessage kind="error">{t("log.mismatch.warning", { names: mentionedOthers.join(", ") })}</FormMessage>
+            <label className="mt-2 flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={overrideConfirmed} onChange={(e) => setOverrideConfirmed(e.target.checked)} />
+              {t("log.mismatch.confirm")}
+            </label>
           </div>
         ) : null}
         <Button type="submit" disabled={state === "pending"}>{state === "pending" ? t("log.submitting") : t("log.submit")}</Button>

@@ -373,3 +373,34 @@
   probe user was removed afterwards; development catalog unchanged (1 row before/after); dedicated
   database cleaned (probe user removed); `npm run verify` fully green.
 
+
+## Phase 10 â€” Dynamic Hybrid Scoring Engine + UX closure (D-81, 2026-11-13)
+
+- Stage 1 (approved Option A): `src/lib/scoring/rollup.ts` reimplemented as a Dynamic Hybrid Parent/Child
+  rollup â€” the parent participates with 0.4 (dynamic default) or its explicit selfWeight only when it has a
+  valid effectiveTrend; valid zeros are data; missing/expired data renormalizes to the other side; explicit
+  selfWeight 0/1 disable a whole group (disabled-only â†’ null, never a silent override); importance is
+  normalized among eligible children; confidence is allocation-weighted recursively; two staleness flags
+  (`hasStaleContributor` OR / `allContributorsStale` AND) cover participating sources only. goalText/schedule
+  no longer gate parent participation. `src/lib/services/radar.ts` passes per-node staleness/confidence and
+  reconstructs historical importance/selfWeight from FieldSettingsRevision with the end-of-local-day policy
+  (`src/lib/services/field-settings-history.ts`). Regression matrix R1-R27 in `tests/unit/rollup-hybrid.test.ts`;
+  stale/as-of integration coverage updated in `tests/integration/radar.test.ts`.
+- Stage 2: manual logging now warns when the description sounds like a different field and requires explicit
+  confirmation (`ManualLogForm.tsx` + `log.mismatch.*` keys); the all-skipped validation error carries
+  human-readable explanations instead of raw reason codes (activities.ts); a strengths/weaknesses summary
+  (highest/lowest scored axes with confidence/stale qualifiers) renders above the radar
+  (`StrengthsWeaknesses.tsx` + `chart.summary.*` keys). Parent visibility is resolved by the Stage 1 rollup
+  (R16/R22).
+- Stage 3: note suggestions are surfaced in the chat turn (`turnSummarySchema.notesSuggestions` +
+  `ChatPanel` rendering; they remain suggestions, never stored as notes without the user); the invalid-analysis
+  fallback reply is language-aware (`fallbackReplyFor`, en/fa); conversation history gained a list/switch/delete
+  control (`ChatPanel` + `?conversation=` page param + `getChatState` preference).
+- Stage 4: the provider-switch preservation test already covers Field, ActivityEvent, ScoreEntry, Conversation,
+  MemoryItem, unchanged ids/scores, exactly-one-default â€” verified, no changes needed.
+- Stage 5: all documented limitations re-checked and unchanged (L-08 memory window, R-06 in-memory rate
+  limiting, CSP-1, R-03 external email, D-78 live gating). Manual owner actions remain: SMTP relay + DNS +
+  mailbox verification, and the OpenRouter live roundtrip approval with a secured key.
+- Executed: targeted suites green during the stages; `npm run verify` fully green at the end; no provider
+  calls, no network beyond localhost, no destructive operations. Committed after owner review.
+

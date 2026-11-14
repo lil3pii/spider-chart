@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import type { Field } from "@/contracts/fields";
 import type { RadarResponse } from "@/contracts/scoring";
 import { RadarChart } from "@/components/chart/RadarChart";
+import { StrengthsWeaknesses } from "@/components/chart/StrengthsWeaknesses";
 import { FieldDetailPanel } from "@/components/fields/FieldDetailPanel";
 import { FieldForm } from "@/components/fields/FieldForm";
 import { FieldSidebar } from "@/components/fields/FieldSidebar";
@@ -146,6 +147,7 @@ export function Workspace({ fields, radar, parentId, selectedId, granularity, to
             <div key={levelKey} className="animate-level">
               {radar.axes.length < 3 ? <p className="mb-2 text-fg-muted">{t("chart.fewAxes")}</p> : null}
               {radar.axes.every((axis) => axis.rollupScore === null) ? <p className="mb-2 text-fg-muted">{t("chart.noScores")}</p> : null}
+              {radar.axes.length > 1 ? <StrengthsWeaknesses axes={radar.axes} /> : null}
               <RadarChart axes={radar.axes} selectedId={selectedId} onSelect={select} reducedMotion={reducedMotion} />
             </div>
           )}

@@ -20,9 +20,14 @@ import { addDays } from "@/lib/scoring";
 import { localDateInZone } from "@/lib/time";
 import { getDecryptedKey } from "./connections";
 import { adapterErrorToHttp } from "./provider-errors";
-import { storedTurnSchema, type StoredTurn } from "./stored-turn";
+import { noteSuggestions, storedTurnSchema, type StoredTurn } from "./stored-turn";
 
-export const FALLBACK_REPLY = "I could not understand that well enough to record anything. Please try rephrasing it.";
+/** Language-aware fallback when the analysis produced nothing recordable (invalid, not transport-failed). */
+export function fallbackReplyFor(language: string): string {
+  return language.toLowerCase().startsWith("fa")
+    ? "\u0627\u06cc\u0646 \u0631\u0627 \u0628\u0647 \u0627\u0646\u062f\u0627\u0632\u0647\u0654 \u06a9\u0627\u0641\u06cc \u0646\u0641\u0647\u0645\u06cc\u062f\u0645 \u06a9\u0647 \u0686\u06cc\u0632\u06cc \u062b\u0628\u062a \u06a9\u0646\u0645. \u0644\u0637\u0641\u0627\u064b \u06a9\u0645\u06cc \u0648\u0627\u0636\u062d\u200c\u062a\u0631 \u0628\u0646\u0648\u06cc\u0633\u06cc\u062f."
+    : "I could not understand that well enough to record anything. Please try rephrasing it.";
+}
 const HISTORY_MESSAGES = 12;
 const HISTORY_CHARS = 6000;
 
@@ -38,6 +43,7 @@ function summaryOf(row: AiTurnRow): TurnSummary {
     proposals: stored.success ? stored.data.proposals : [],
     missingInformation: stored.success ? stored.data.missingInformation : [],
     warnings: stored.success ? stored.data.warnings : [],
+    notesSuggestions: stored.success ? noteSuggestions(stored.data) : [],
     requiresConfirmation: true,
   };
 }
@@ -87,11 +93,14 @@ export async function listMessages(userId: string, conversationId: string, query
   return { items, total, page: query.page, limit: query.limit, totalPages: Math.ceil(total / query.limit) };
 }
 
-/** State for the home page: whether AI is configured, and the latest conversation (oldest message first). */
-export async function getChatState(userId: string) {
+/** State for the home page: whether AI is configured, and the conversation shown (oldest message first). */
+export async function getChatState(userId: string, preferredConversationId?: string | null) {
   const db = getDb();
   const connection = await db.providerConnection.findFirst({ where: { userId, isDefault: true } });
-  const conversation = await db.conversation.findFirst({ where: { userId }, orderBy: { updatedAt: "desc" } });
+  const preferred = preferredConversationId
+    ? await db.conversation.findFirst({ where: { userId, id: preferredConversationId } })
+    : null;
+  const conversation = preferred ?? (await db.conversation.findFirst({ where: { userId }, orderBy: { updatedAt: "desc" } }));
   const messages = conversation ? (await listMessages(userId, conversation.id, { page: 1, limit: 30 })).items.reverse() : [];
   return {
     ready: Boolean(connection && connection.defaultModelId && connection.status !== "invalid" && isProviderSupported(connection.provider)),
@@ -233,7 +242,7 @@ export async function sendMessage(userId: string, input: SendMessageRequest): Pr
 
   // 6. Validate ownership, derive expectation, compute preview scores. Nothing here trusts a number or id from the model.
   const built = outcome.turn ? buildProposals({ turn: outcome.turn, fields, today }) : null;
-  const replyText = built ? built.turn.reply : FALLBACK_REPLY;
+  const replyText = built ? built.turn.reply : fallbackReplyFor(profile?.preferredLanguage ?? "en");
   const stored: StoredTurn = {
     v: 1,
     proposals: built?.proposals ?? [],

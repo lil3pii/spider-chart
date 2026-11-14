@@ -16,7 +16,7 @@ import { getRadar } from "@/lib/services/radar";
 
 export const dynamic = "force-dynamic";
 
-type SearchParams = Promise<{ parent?: string; field?: string; granularity?: string }>;
+type SearchParams = Promise<{ parent?: string; field?: string; granularity?: string; conversation?: string }>;
 
 /** How far back the trend chart reaches for each granularity (all within the API's 366-day limit). */
 const RANGE_DAYS: Record<Granularity, number> = { day: 90, week: 182, month: 365 };
@@ -37,13 +37,16 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
   const parentId = requestedParent && known.has(requestedParent) ? requestedParent : null;
   const selectedId = requestedField && known.has(requestedField) ? requestedField : null;
   const granularity = asGranularity(params.granularity);
+  // Conversation history usability: an explicit ?conversation=… pins that conversation; unknown or
+  // foreign ids fall back to the latest conversation (same policy as the field params).
+  const requestedConversation = asId(params.conversation);
 
   const profile = await getProfile(user.id, user.name);
   const settings = await getSettings(user.id);
   const today = localDateInZone(new Date(), profile.timezone);
   const radar = await getRadar(user.id, { parentId: parentId ?? undefined, date: today });
 
-  const chat = await getChatState(user.id);
+  const chat = await getChatState(user.id, requestedConversation);
 
   let detail: DetailData | null = null;
   if (selectedId) {

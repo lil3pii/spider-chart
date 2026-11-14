@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState, useTransition, type FormEvent } from "react";
+import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
 import type { MessageWithTurn, SendMessageResponse, TurnSummary } from "@/contracts/chat";
 import { Button } from "@/components/ui/Button";
 import { TextArea } from "@/components/ui/Field";
@@ -100,6 +100,17 @@ function TurnDetails({ turn, onDecide, busy }: { turn: TurnSummary; onDecide: De
           <ul className="list-disc ps-5 text-fg-muted">{turn.warnings.map((w) => <li key={w.message}>{w.message}</li>)}</ul>
         </div>
       ) : null}
+      {turn.notesSuggestions.length > 0 ? (
+        <div>
+          <p className="font-medium">{t("chat.turn.notes")}</p>
+          <ul className="list-disc ps-5">
+            {turn.notesSuggestions.map((n) => {
+              const fieldName = turn.proposals.find((p) => p.fieldId === n.fieldId)?.fieldName;
+              return <li key={n.body} dir="auto">{fieldName ? `${fieldName}: ` : ""}{n.body}</li>;
+            })}
+          </ul>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -110,9 +121,18 @@ export function ChatPanel({ chat }: { chat: ChatState }) {
   const [text, setText] = useState("");
   const [state, setState] = useState<"idle" | "sending" | "error">("idle");
   const [error, setError] = useState("");
+  const [conversations, setConversations] = useState<{ id: string; title: string | null }[]>([]);
   // One id per logical message: a retry of the same text reuses it, so the server never records the message twice.
   const idRef = useRef<string | null>(null);
   const refresh = () => startTransition(() => router.refresh());
+
+  // Conversation history usability (D-81 follow-up): list past conversations, switch and delete.
+  useEffect(() => {
+    void (async () => {
+      const result = await callApi<{ items: { id: string; title: string | null }[] }>("/api/v1/conversations");
+      if (result.ok) setConversations(result.data.items);
+    })();
+  }, [chat.conversationId]);
   const [deciding, setDeciding] = useState(false);
   const [decisionNote, setDecisionNote] = useState<{ kind: "error" | "success"; lines: string[] } | null>(null);
   const names = new Map(chat.messages.flatMap((m) => (m.turn ? m.turn.proposals.map((p) => [p.proposalId, p.fieldName] as const) : [])));
@@ -160,12 +180,39 @@ export function ChatPanel({ chat }: { chat: ChatState }) {
     if (result.ok) refresh();
   }
 
+  function switchConversation(id: string) {
+    router.push(id ? `/?conversation=${id}` : "/");
+  }
+
+  async function deleteConversation(id: string) {
+    if (!window.confirm(t("chat.history.confirm"))) return;
+    const result = await callApi<unknown>(`/api/v1/conversations/${id}`, { method: "DELETE" });
+    if (result.ok) {
+      setConversations((current) => current.filter((c) => c.id !== id));
+      refresh();
+    }
+  }
+
   return (
     <section className="panel-edge glass rounded-lg border border-line bg-surface p-4" aria-labelledby="chat-heading">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="chat-heading" className="text-lg font-semibold">{t("chat.title")}</h2>
         {chat.conversationId ? <Button variant="secondary" onClick={newConversation}>{t("chat.new")}</Button> : null}
       </div>
+      {conversations.length > 1 ? (
+        <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+          <label className="text-fg-muted" htmlFor="chat-history">{t("chat.history.label")}</label>
+          <select
+            id="chat-history"
+            className="min-h-9 rounded-md border border-line bg-surface px-2"
+            value={chat.conversationId ?? ""}
+            onChange={(e) => switchConversation(e.target.value)}
+          >
+            {conversations.map((c) => <option key={c.id} value={c.id}>{c.title ?? t("chat.history.untitled")}</option>)}
+          </select>
+          {chat.conversationId ? <Button variant="secondary" onClick={() => deleteConversation(chat.conversationId as string)}>{t("chat.history.delete")}</Button> : null}
+        </div>
+      ) : null}
       <p className="mt-1 text-fg-muted">{t("chat.intro")}</p>
 
       {!chat.ready ? (

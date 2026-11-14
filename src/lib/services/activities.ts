@@ -14,6 +14,8 @@ import { rebuildFieldSnapshotsIn } from "./snapshots";
 
 type Skipped = ActivityResult["skipped"][number];
 
+const nameOfSkippedField = (fieldId: string, rows: { id: string; name: string }[]): string => rows.find((row) => row.id === fieldId)?.name ?? "The field";
+
 type Plan = {
   fieldId: string;
   difficulty: number;
@@ -73,7 +75,13 @@ export async function logManualActivity(userId: string, input: ManualActivityReq
   });
 
   if (plans.length === 0) {
-    throw new HttpError("validation-error", "None of the items could be recorded", skipped.map((s, i) => ({ field: `items.${i}`, message: `Skipped: ${s.reason}`, code: s.reason.toUpperCase() })));
+    // Human-readable explanations instead of raw reason codes (the UI shows this text verbatim).
+    const explanations: Record<Skipped["reason"], string> = {
+      unknown: "Not enough information was given to assess this field.",
+      no_expectation: "Nothing was scheduled for this field that day, so a miss is not counted.",
+      planned_rest: "That day was a planned rest day for this field, so a miss is not counted.",
+    };
+    throw new HttpError("validation-error", "None of the items could be recorded", skipped.map((s, i) => ({ field: `items.${i}`, message: `${nameOfSkippedField(s.fieldId, rows)}: ${explanations[s.reason]}`, code: s.reason.toUpperCase() })));
   }
 
   const fingerprint = activityFingerprint(userId, input.localDate, input.description);

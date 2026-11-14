@@ -124,9 +124,19 @@ describe.skipIf(!hasDatabase)("radar from stored entries (REQ-CHT-01, REQ-SCR-03
 
   it("flags stale data after 14 days and reports no data after 60", async () => {
     const { userId, getRadar, gym } = await setup();
-    const stale = await getRadar(userId, { date: "2026-11-05" }); // 19 days after the last observation
-    expect(stale.axes.find((a) => a.fieldId === gym.id)?.stale).toBe(true);
-    expect(stale.axes.find((a) => a.fieldId === gym.id)?.rollupScore).not.toBeNull();
+    // Before any observation: "no data" is its own state and is never flagged stale (D-81).
+    const noData = await getRadar(userId, { date: "2026-10-05" });
+    const noDataAxis = noData.axes.find((a) => a.fieldId === gym.id)!;
+    expect(noDataAxis.rollupScore).toBeNull();
+    expect(noDataAxis.stale).toBe(false);
+    expect(noDataAxis.hasStaleContributor).toBe(false);
+    // 19 days after the last observation: the data participates and is flagged stale.
+    const stale = await getRadar(userId, { date: "2026-11-05" });
+    const staleAxis = stale.axes.find((a) => a.fieldId === gym.id)!;
+    expect(staleAxis.rollupScore).not.toBeNull();
+    expect(staleAxis.stale).toBe(true);
+    expect(staleAxis.hasStaleContributor).toBe(true);
+    expect(staleAxis.allContributorsStale).toBe(true);
     const expired = await getRadar(userId, { date: "2027-01-10" });
     expect(expired.axes.find((a) => a.fieldId === gym.id)?.rollupScore).toBeNull();
   });

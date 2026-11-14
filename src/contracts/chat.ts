@@ -77,6 +77,8 @@ export const turnSummarySchema = z.strictObject({
   proposals: z.array(proposalPreviewSchema),
   missingInformation: z.array(missingInformationSchema),
   warnings: z.array(aiWarningSchema),
+  /** Model-proposed note drafts; displayed as suggestions, never stored as notes without the user. */
+  notesSuggestions: z.array(z.strictObject({ fieldId: idSchema.nullable(), body: z.string().min(1).max(1000) })),
   requiresConfirmation: z.boolean(),
 });
 
