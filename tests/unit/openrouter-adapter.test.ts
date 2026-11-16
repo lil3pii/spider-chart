@@ -112,7 +112,7 @@ describe("OpenRouter adapter: chat", () => {
 
 describe("OpenRouter adapter: error mapping and secrecy (REQ-KEY-04)", () => {
   const table: [number, string, boolean][] = [
-    [400, "bad_request", false], [401, "invalid_key", false], [402, "provider_error", false], [403, "invalid_key", false],
+    [400, "bad_request", false], [401, "invalid_key", false], [402, "insufficient_credits", false], [403, "permission_denied", false],
     [404, "model_unavailable", false], [408, "timeout", true], [422, "bad_request", false], [429, "rate_limited", true],
     [500, "provider_error", true], [503, "provider_error", true],
   ];

@@ -83,14 +83,16 @@ describe.skipIf(!hasDatabase)("provider connections and keys", () => {
 
   it("validates input and enforces labels and limits", async () => {
     const { cookie } = await signUpUser();
-    // OpenAI has a real adapter now (D-72); providers without one are still rejected.
-    expect((await add(cookie, "Anthropic", newKey(), "anthropic")).body?.error?.errors?.[0]?.code).toBe("PROVIDER_NOT_SUPPORTED");
+    // D-83: Anthropic has a native adapter and connects successfully; a provider id outside the
+    // request contract is rejected by the schema itself.
+    expect((await add(cookie, "Anthropic", newKey(), "anthropic")).status).toBe(201);
     expect((await add(cookie, "Spaces", "sk-or v1 key with spaces")).body?.error?.errors?.[0]?.code).toBe("INVALID_FORMAT");
     expect((await add(cookie, "Short", "short")).status).toBe(400);
     expect((await call("POST", "/providers/connections", cookie, { provider: "openrouter", label: "x", apiKey: newKey(), extra: 1 })).status).toBe(400);
     expect((await add(cookie, "Dup")).status).toBe(201);
     expect((await add(cookie, "Dup")).status).toBe(409);
-    for (let i = 0; i < 9; i++) expect((await add(cookie, `Key ${i}`)).status).toBe(201);
+    for (let i = 0; i < 8; i++) expect((await add(cookie, `Key ${i}`)).status).toBe(201);
+    // With Anthropic now counting toward the limit (D-83), the 10-connection cap is reached here.
     expect((await add(cookie, "Eleventh")).status).toBe(409);
   });
 

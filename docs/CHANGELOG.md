@@ -264,17 +264,17 @@
 - Added `scripts/openrouter-roundtrip.mjs` (prepared, not executed): reads `OPENROUTER_API_KEY`/`OPENROUTER_TEST_MODEL` from the environment only, refuses to run without a model PROVEN free by provider pricing, makes exactly the minimal provider calls, drives the real Persian chat → proposal → confirmation → chart → replay pipeline, never prints the key, and deletes the connection afterwards. Guard verified: exits with code 2 and setup instructions when no key is configured.
 - Security docs updated: the verification gap is closed (SECURITY §11.3).
 
-## Phase 10 â€” live OpenRouter attempt with the owner-configured free model (2026-11-12, FAILED â€” recorded honestly)
+## Phase 10 — live OpenRouter attempt with the owner-configured free model (2026-11-12, FAILED — recorded honestly)
 
 - Preflight passed: key present (value never printed), model ID matched `dots-studio/dots-3-note-preview:free`,
   provider data showed prompt=0 / completion=0 and no per-request fee, `response_format` +
   `structured_outputs` advertised, no model-level EU restriction fields.
-- Live tests (`openrouter-live.test.ts`): key validation PASS; model list PASS; tiny chat FAIL â€” the adapter
+- Live tests (`openrouter-live.test.ts`): key validation PASS; model list PASS; tiny chat FAIL — the adapter
   rejected the reply because `message.content` was not a string (a reasoning-style response under a 16-token
   budget; surfaces as provider_error).
 - Full roundtrip script: 8/9 steps PASS (server, sign-up, connection, live key check, zero-pricing proof,
   catalog free flag, default model, field), then FAIL at "Persian message analyzed" with HTTP 502
-  provider_error. Server-side evidence: exactly one usage row â€” operation=conversation, success=false,
+  provider_error. Server-side evidence: exactly one usage row — operation=conversation, success=false,
   errorClass=provider_error, durationMs=30009 (the 30 s request timeout). The single repair never ran
   because the first call failed at transport level.
 - Cleanup: the connection holding the real key was deleted (204) after the attempt; the synthetic
@@ -374,10 +374,10 @@
   database cleaned (probe user removed); `npm run verify` fully green.
 
 
-## Phase 10 â€” Dynamic Hybrid Scoring Engine + UX closure (D-81, 2026-11-13)
+## Phase 10 — Dynamic Hybrid Scoring Engine + UX closure (D-81, 2026-11-13)
 
 - Stage 1 (approved Option A): `src/lib/scoring/rollup.ts` reimplemented as a Dynamic Hybrid Parent/Child
-  rollup â€” the parent participates with 0.4 (dynamic default) or its explicit selfWeight only when it has a
+  rollup — the parent participates with 0.4 (dynamic default) or its explicit selfWeight only when it has a
   valid effectiveTrend; valid zeros are data; missing/expired data renormalizes to the other side; explicit
   selfWeight 0/1 disable a whole group (disabled-only â†’ null, never a silent override); importance is
   normalized among eligible children; confidence is allocation-weighted recursively; two staleness flags
@@ -397,7 +397,7 @@
   fallback reply is language-aware (`fallbackReplyFor`, en/fa); conversation history gained a list/switch/delete
   control (`ChatPanel` + `?conversation=` page param + `getChatState` preference).
 - Stage 4: the provider-switch preservation test already covers Field, ActivityEvent, ScoreEntry, Conversation,
-  MemoryItem, unchanged ids/scores, exactly-one-default â€” verified, no changes needed.
+  MemoryItem, unchanged ids/scores, exactly-one-default — verified, no changes needed.
 - Stage 5: all documented limitations re-checked and unchanged (L-08 memory window, R-06 in-memory rate
   limiting, CSP-1, R-03 external email, D-78 live gating). Manual owner actions remain: SMTP relay + DNS +
   mailbox verification, and the OpenRouter live roundtrip approval with a secured key.
@@ -424,3 +424,39 @@
   of a fully decided turn can never produce the header (script bug, not a product bug).
 - Cleanup: 5 synthetic roundtrip users removed from the dedicated database via test:db:cleanup; the
   stored connection was deleted by the script; no key material remains at rest.
+
+## Phase 12.4 â€” Provider Ecosystem Expansion & OpenRouter Authentication Fix (2026-11-16)
+
+- Provider registry expanded from 2 to 12 built-in providers (D-83): OpenRouter (native), OpenAI,
+  Gemini (OpenAI-compatible endpoint), DeepSeek, Mistral, xAI, Groq, Together AI, Fireworks AI,
+  Cerebras, Perplexity (all genuinely OpenAI-compatible), and Anthropic (native Messages API adapter
+  with x-api-key auth, anthropic-version header, system-parameter mapping and text-block joining).
+  A generic OpenAI-compatible adapter (`openai-compatible.ts`) is parameterized by catalog base URL,
+  token parameter (max_completion_tokens for OpenAI, max_tokens elsewhere) and per-provider response
+  parsing via the shared D-77 assistant-message parser.
+- Custom providers: users can add a provider with their own HTTPS base URL (Settings), edit its
+  configuration, replace its API key, test the connection, enter the model id manually, set it as the
+  default and remove it safely. SSRF hardening (`security/url-guard.ts` + `hardened-fetch.ts`):
+  HTTPS-only, no IP literals, no localhost/private-suffix hostnames, no embedded credentials.
+- Hardened transport for every OpenAI-compatible provider: per-hop DNS resolution where EVERY
+  resolved address must be global unicast (allow-only classifier covering private, loopback,
+  link-local, CGNAT, metadata 169.254.169.254, multicast, reserved, documentation, benchmarking,
+  IPv4-mapped IPv6, NAT64, Teredo, 6to4), socket pinned to the validated address with SNI/Host
+  keeping the hostname (resolve/connect gap closed), manual redirects (max 3, per-hop revalidation,
+  protocol downgrade rejected, Authorization header never forwarded to a redirect hop), 8 MB response
+  byte cap enforced while streaming, and fixed-message errors only.
+- OpenRouter authentication fix (D-82 residual): 403 is no longer classified as invalid_key â€” it maps
+  to `permission_denied` and 402 to `insufficient_credits`, so a permission/privacy restriction or a
+  credit requirement can never surface as "The provider rejected your API key". The connection status
+  for these is "error" (the chat proceeds and surfaces the specific provider failure), not "invalid".
+- Database: one additive migration (`20261116090000_provider_ecosystem`) extends ProviderId (9 new
+  values incl. custom), ProviderErrorCode (2 new values) and adds a nullable baseUrl column. No data
+  is changed; the previous application version remains compatible.
+- Additive contracts: turnSummarySchema.notesSuggestions surfaced in chat (Phase 12.3), radar axis
+  hasStaleContributor/allContributorsStale (D-81) and the extended provider ids.
+- Tests: hardened-transport scenarios (DNS validation, pinning, redirect downgrade/metadata/loopback,
+  cross-origin Authorization isolation, byte cap, timeout), custom-provider URL guard, Anthropic
+  adapter, OpenAI-compatible factory and the updated 402/403 mappings â€” the full suite passed with
+  zero failures. OpenRouter model search, free-only filtering and selection are unchanged
+  (`ModelPicker` untouched). No live provider calls were made; the owner retests with their key.
+

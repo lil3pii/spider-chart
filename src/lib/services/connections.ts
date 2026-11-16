@@ -4,9 +4,10 @@ import { randomUUID } from "node:crypto";
 import type { Paginated } from "@/contracts/common";
 import type { Connection, connectionSchema, ProviderId } from "@/contracts/providers";
 import type { Prisma, ProviderConnection as ConnectionRow } from "@/generated/prisma/client";
-import { getAdapter, isProviderSupported } from "@/lib/ai/adapters/registry";
+import { getAdapter, getAdapterForConnection, isProviderSupported } from "@/lib/ai/adapters/registry";
 import { AdapterError, isConnectionErrorCode } from "@/lib/ai/errors";
 import { CryptoError, connectionAad, decryptSecret, encryptSecret, getKeyring, keyLast4, maskKey } from "@/lib/crypto/keys";
+import { validateCustomProviderBaseUrl } from "@/lib/security/url-guard";
 import { getDb } from "@/lib/db/client";
 import { isUniqueViolation } from "@/lib/db/errors";
 import { HttpError } from "@/lib/http/errors";
@@ -24,6 +25,7 @@ export function toConnectionDto(row: ConnectionRow): Connection {
     lastValidatedAt: row.lastValidatedAt ? row.lastValidatedAt.toISOString() : null,
     isDefault: row.isDefault,
     defaultModelId: row.defaultModelId,
+    baseUrl: row.baseUrl,
     contextBreadth: row.contextBreadth,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
@@ -62,10 +64,15 @@ function normalizeKey(raw: string): string {
   return apiKey;
 }
 
-export async function createConnection(userId: string, input: { provider: ProviderId; label: string; apiKey: string }): Promise<Connection> {
+export async function createConnection(userId: string, input: { provider: ProviderId; label: string; apiKey: string; baseUrl?: string }): Promise<Connection> {
   if (!isProviderSupported(input.provider)) {
     throw new HttpError("validation-error", "This provider is not available yet", [{ field: "provider", message: "Not available yet", code: "PROVIDER_NOT_SUPPORTED" }]);
   }
+  // Custom providers point at a user-supplied OpenAI-compatible API: validated (HTTPS, public host)
+  // before anything is stored. Built-in providers must not carry a base URL (no SSRF surface).
+  let baseUrl: string | null = null;
+  if (input.provider === "custom") baseUrl = normalizeCustomBaseUrl(input.baseUrl);
+  else assertNoBaseUrl(input.baseUrl);
   const apiKey = normalizeKey(input.apiKey);
   const db = getDb();
   if ((await db.providerConnection.count({ where: { userId } })) >= MAX_CONNECTIONS_PER_USER) {
@@ -81,6 +88,7 @@ export async function createConnection(userId: string, input: { provider: Provid
         userId,
         provider: input.provider,
         label: input.label,
+        baseUrl: input.provider === "custom" ? baseUrl : null,
         encryptedKey: encryptSecret(apiKey, connectionAad(userId, id)),
         keyVersion: getKeyring().currentVersion,
         keyLast4: keyLast4(apiKey),
@@ -93,10 +101,37 @@ export async function createConnection(userId: string, input: { provider: Provid
   }
 }
 
-export async function updateConnection(userId: string, id: string, input: { label?: string | undefined; apiKey?: string | undefined }): Promise<Connection> {
+function normalizeCustomBaseUrl(raw: string | undefined): string {
+  if (raw === undefined || raw.trim() === "") {
+    throw new HttpError("validation-error", "A custom provider needs a base URL", [{ field: "baseUrl", message: "A custom provider needs a base URL", code: "BASE_URL_REQUIRED" }]);
+  }
+  try {
+    return validateCustomProviderBaseUrl(raw);
+  } catch (error) {
+    throw new HttpError("validation-error", error instanceof Error ? error.message : "Invalid base URL", [{ field: "baseUrl", message: error instanceof Error ? error.message : "Invalid base URL", code: "INVALID_BASE_URL" }]);
+  }
+}
+
+function assertNoBaseUrl(baseUrl: string | undefined): void {
+  if (baseUrl !== undefined) {
+    throw new HttpError("validation-error", "baseUrl is only valid for custom providers", [{ field: "baseUrl", message: "baseUrl is only valid for custom providers", code: "BASE_URL_NOT_ALLOWED" }]);
+  }
+}
+
+export async function updateConnection(userId: string, id: string, input: { label?: string | undefined; apiKey?: string | undefined; baseUrl?: string | undefined }): Promise<Connection> {
   const current = await requireConnection(userId, id);
   const data: Prisma.ProviderConnectionUpdateInput = {};
   if (input.label !== undefined) data.label = input.label;
+  if (input.baseUrl !== undefined) {
+    if (current.provider !== "custom") {
+      throw new HttpError("validation-error", "baseUrl is only valid for custom providers", [{ field: "baseUrl", message: "baseUrl is only valid for custom providers", code: "BASE_URL_NOT_ALLOWED" }]);
+    }
+    try {
+      data.baseUrl = validateCustomProviderBaseUrl(input.baseUrl);
+    } catch (error) {
+      throw new HttpError("validation-error", error instanceof Error ? error.message : "Invalid base URL", [{ field: "baseUrl", message: error instanceof Error ? error.message : "Invalid base URL", code: "INVALID_BASE_URL" }]);
+    }
+  }
   if (input.apiKey !== undefined) {
     const apiKey = normalizeKey(input.apiKey);
     data.encryptedKey = encryptSecret(apiKey, connectionAad(userId, current.id));
@@ -129,7 +164,7 @@ export async function testConnection(userId: string, id: string) {
   const started = performance.now();
   let errorCode: AdapterError["code"] | null = null;
   try {
-    await getAdapter(row.provider).validateConnection(apiKey);
+    await getAdapterForConnection(row).validateConnection(apiKey);
   } catch (error) {
     if (!(error instanceof AdapterError)) throw error;
     errorCode = error.code;
@@ -151,12 +186,22 @@ export async function setDefault(
 ): Promise<Connection> {
   const db = getDb();
   const row = await requireConnection(userId, input.connectionId);
-  if (!isProviderSupported(row.provider)) throw new HttpError("conflict", "This provider is not available yet");
+  if (row.provider !== "custom" && !isProviderSupported(row.provider)) throw new HttpError("conflict", "This provider is not available yet");
+  if (row.provider === "custom" && !row.baseUrl) throw new HttpError("conflict", "This custom provider has no base URL configured");
   if (row.status === "invalid") throw new HttpError("conflict", "The provider rejected this key. Replace it before using it.");
 
-  const model = await db.modelCatalog.findUnique({ where: { provider_modelId: { provider: row.provider, modelId: input.modelId } } });
-  if (!model || !model.enabled) {
-    throw new HttpError("validation-error", "The model was not found. Refresh the model list.", [{ field: "modelId", message: "Unknown model", code: "MODEL_NOT_FOUND" }]);
+  if (row.provider === "custom") {
+    // A custom provider has no model catalog: the model id is entered manually and validated for shape only.
+    const manualModelId = input.modelId.trim();
+    if (manualModelId === "" || manualModelId.length > 200) {
+      throw new HttpError("validation-error", "Enter the model id exactly as the provider documents it", [{ field: "modelId", message: "Invalid model id", code: "INVALID_MODEL_ID" }]);
+    }
+    input = { ...input, modelId: manualModelId };
+  } else {
+    const model = await db.modelCatalog.findUnique({ where: { provider_modelId: { provider: row.provider, modelId: input.modelId } } });
+    if (!model || !model.enabled) {
+      throw new HttpError("validation-error", "The model was not found. Refresh the model list.", [{ field: "modelId", message: "Unknown model", code: "MODEL_NOT_FOUND" }]);
+    }
   }
 
   const existing = await db.providerConnection.findFirst({ where: { userId, isDefault: true } });

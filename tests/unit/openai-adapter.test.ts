@@ -149,7 +149,7 @@ describe("OpenAI adapter: chat", () => {
 describe("OpenAI adapter: status mapping", () => {
   it("maps statuses to the documented closed set", () => {
     expect(mapHttpStatus(401, null).code).toBe("invalid_key");
-    expect(mapHttpStatus(403, null).code).toBe("invalid_key");
+    expect(mapHttpStatus(403, null).code).toBe("permission_denied");
     expect(mapHttpStatus(404, null).code).toBe("model_unavailable");
     expect(mapHttpStatus(408, null).code).toBe("timeout");
     expect(mapHttpStatus(429, "3").retryAfterSeconds).toBe(3);

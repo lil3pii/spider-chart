@@ -44,10 +44,15 @@ describe("migration history", () => {
 
   it("creates every enum of the schema with the same values", () => {
     for (const m of schema.matchAll(/^enum\s+(\w+)\s*\{([\s\S]*?)^\}/gm)) {
-      const values = (m[2] as string).split("\n").map((v) => v.trim()).filter(Boolean);
+      const schemaValues = (m[2] as string).split("\n").map((v) => v.trim()).filter(Boolean);
       const created = new RegExp(`CREATE TYPE "${m[1]}" AS ENUM \\(([^)]*)\\)`).exec(allSql);
       expect(created, `enum ${m[1]} is not created by any migration`).not.toBeNull();
-      expect((created?.[1] ?? "").split(",").map((v) => v.trim().replaceAll("'", ""))).toEqual(values);
+      const values = (created?.[1] ?? "").split(",").map((v) => v.trim().replaceAll("'", ""));
+      // Later additive migrations may extend enums with ALTER TYPE ADD VALUE (D-82/D-83).
+      for (const alter of allSql.matchAll(new RegExp(`ALTER TYPE "${m[1]}" ADD VALUE '([^']+)'`, "g"))) {
+        values.push(alter[1] as string);
+      }
+      expect(values).toEqual(schemaValues);
     }
   });
 

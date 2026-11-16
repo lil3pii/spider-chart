@@ -509,5 +509,22 @@
   "chat.history.label": "Conversations",
   "chat.history.delete": "Delete",
   "chat.history.untitled": "Untitled conversation",
-  "chat.history.confirm": "Delete this conversation? Its messages are removed; activities and scores are kept."
+  "chat.history.confirm": "Delete this conversation? Its messages are removed; activities and scores are kept.",
+  "provider.deepseek": "DeepSeek",
+  "provider.mistral": "Mistral",
+  "provider.xai": "xAI",
+  "provider.groq": "Groq",
+  "provider.together": "Together AI",
+  "provider.fireworks": "Fireworks AI",
+  "provider.cerebras": "Cerebras",
+  "provider.perplexity": "Perplexity",
+  "provider.custom": "Custom provider",
+  "providers.add.baseUrl": "Base URL",
+  "providers.add.baseUrlHint": "HTTPS URL of an OpenAI-compatible API, for example https://api.example.com/v1",
+  "custom.model.label": "Model ID",
+  "custom.model.hint": "Enter the model id exactly as the provider documents it, for example my-org/my-model",
+  "chat.error.permission_denied": "The key was accepted, but this account or plan is not permitted to use it. Check the provider permission and privacy settings.",
+  "chat.error.insufficient_credits": "The provider account has insufficient credits or payment for this request.",
+  "connection.error.permission_denied": "The key was accepted, but this account or plan is not permitted to use it",
+  "connection.error.insufficient_credits": "The provider account has insufficient credits or payment for this request"
 }

@@ -9,7 +9,21 @@ import {
   queryBooleanSchema,
 } from "./common";
 
-export const providerIdSchema = z.enum(["openrouter", "openai", "anthropic", "gemini"]);
+export const providerIdSchema = z.enum([
+  "openrouter",
+  "openai",
+  "anthropic",
+  "gemini",
+  "deepseek",
+  "mistral",
+  "xai",
+  "groq",
+  "together",
+  "fireworks",
+  "cerebras",
+  "perplexity",
+  "custom",
+]);
 
 export const connectionStatusSchema = z.enum(["untested", "valid", "invalid", "rate_limited", "error"]);
 
@@ -25,23 +39,36 @@ export const providerErrorCodeSchema = z.enum([
   "provider_error",
   "bad_request",
   "network_error",
+  "permission_denied",
+  "insufficient_credits",
 ]);
 
 export const contextBreadthSchema = z.enum(["current_conversation", "memory_summary", "broader_relevant"]);
 
 // ---- Connections -------------------------------------------------------------------------------
 
-export const createConnectionRequestSchema = z.strictObject({
-  provider: providerIdSchema,
-  label: z.string().trim().min(1).max(60),
-  /** Accepted on create and replace only; never returned. */
-  apiKey: z.string().min(8).max(512),
-});
+export const createConnectionRequestSchema = z
+  .strictObject({
+    provider: providerIdSchema,
+    label: z.string().trim().min(1).max(60),
+    /** Accepted on create and replace only; never returned. */
+    apiKey: z.string().min(8).max(512),
+    /** Custom providers only: the HTTPS base URL of an OpenAI-compatible API. Rejected for built-in providers. */
+    baseUrl: z.string().max(300).optional(),
+  })
+  .superRefine((value, ctx) => {
+    if (value.provider === "custom") {
+      if (!value.baseUrl) ctx.addIssue({ code: "custom", path: ["baseUrl"], message: "A custom provider needs a base URL" });
+    } else if (value.baseUrl !== undefined) {
+      ctx.addIssue({ code: "custom", path: ["baseUrl"], message: "baseUrl is only valid for custom providers" });
+    }
+  });
 
 export const updateConnectionRequestSchema = z
   .strictObject({
     label: z.string().trim().min(1).max(60).optional(),
     apiKey: z.string().min(8).max(512).optional(),
+    baseUrl: z.string().max(300).optional(),
   })
   .refine((value) => Object.keys(value).length > 0, { error: "At least one property is required" });
 
@@ -57,6 +84,8 @@ export const connectionSchema = z.strictObject({
   isDefault: z.boolean(),
   /** Model used for chat when this is the default connection. */
   defaultModelId: z.string().nullable(),
+  /** Custom providers only: the HTTPS base URL of the OpenAI-compatible API. Null for built-in providers. */
+  baseUrl: z.string().nullable(),
   /** How much context the user allowed to be sent to this provider (Master Prompt section 12). */
   contextBreadth: contextBreadthSchema,
   createdAt: isoDateTimeSchema,

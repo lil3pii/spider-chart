@@ -2,6 +2,7 @@
 import { useState, type FormEvent } from "react";
 import type { Connection } from "@/contracts/providers";
 import { ModelPicker } from "@/components/providers/ModelPicker";
+import { CustomModelForm } from "@/components/providers/CustomModelForm";
 import { Button } from "@/components/ui/Button";
 import { TextInput } from "@/components/ui/Field";
 import { FormMessage } from "@/components/ui/FormMessage";
@@ -92,7 +93,11 @@ export function ConnectionCard({ connection, hasOtherDefault, onChanged }: Props
       ) : null}
 
       {mode === "model" ? (
-        <ModelPicker connection={connection} hasOtherDefault={hasOtherDefault} onDone={() => { setMode("idle"); onChanged(); }} onCancel={() => setMode("idle")} />
+        connection.provider === "custom" ? (
+          <CustomModelForm connection={connection} hasOtherDefault={hasOtherDefault} onDone={() => { setMode("idle"); onChanged(); }} onCancel={() => setMode("idle")} />
+        ) : (
+          <ModelPicker connection={connection} hasOtherDefault={hasOtherDefault} onDone={() => { setMode("idle"); onChanged(); }} onCancel={() => setMode("idle")} />
+        )
       ) : null}
 
       {message ? <div className="mt-2"><FormMessage kind={message.kind}>{message.text}</FormMessage></div> : null}

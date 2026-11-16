@@ -55,6 +55,15 @@ enum ProviderId {
   openai
   anthropic
   gemini
+  deepseek
+  mistral
+  xai
+  groq
+  together
+  fireworks
+  cerebras
+  perplexity
+  custom
 }
 
 enum ConnectionStatus {
@@ -79,6 +88,8 @@ enum ProviderErrorCode {
   provider_error
   bad_request
   network_error
+  permission_denied
+  insufficient_credits
 }
 
 enum StructuredOutputSupport {
@@ -304,6 +315,8 @@ model ProviderConnection {
   defaultModelId  String?            @db.VarChar(200)
   /// What the user allowed to be sent to this provider; set when it becomes the default.
   contextBreadth  ContextBreadth     @default(current_conversation)
+  /// Custom providers only: HTTPS base URL of their OpenAI-compatible API. Null for built-in providers.
+  baseUrl         String?
   createdAt       DateTime           @default(now()) @db.Timestamptz(6)
   updatedAt       DateTime           @updatedAt @db.Timestamptz(6)
 

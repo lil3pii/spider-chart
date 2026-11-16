@@ -22,9 +22,13 @@ export function ProviderSettings({ connections, providers }: Props) {
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
+    const provider = String(data.get("provider")) as ProviderId;
     setState("pending");
     const result = await callApi<Connection>("/api/v1/providers/connections", jsonInit("POST", {
-      provider: String(data.get("provider")), label: String(data.get("label") ?? ""), apiKey: String(data.get("apiKey") ?? ""),
+      provider,
+      label: String(data.get("label") ?? ""),
+      apiKey: String(data.get("apiKey") ?? ""),
+      ...(provider === "custom" ? { baseUrl: String(data.get("baseUrl") ?? "") } : {}),
     }));
     // The key never stays in the form, whatever the outcome.
     (form.elements.namedItem("apiKey") as HTMLInputElement).value = "";
@@ -38,15 +42,20 @@ export function ProviderSettings({ connections, providers }: Props) {
     refresh();
   }
 
+  const [selectedProvider, setSelectedProvider] = useState<ProviderId | "">("");
+
   return (
     <div className="max-w-3xl space-y-6">
       <p className="text-fg-muted">{t("providers.intro")}</p>
 
       <form onSubmit={add} className="space-y-4 rounded-lg border border-line bg-surface p-4" aria-labelledby="add-key-heading">
         <h2 id="add-key-heading" className="text-lg font-semibold">{t("providers.add.title")}</h2>
-        <SelectInput id="provider" name="provider" label={t("providers.add.provider")} defaultValue={providers[0] ?? ""}>
+        <SelectInput id="provider" name="provider" label={t("providers.add.provider")} defaultValue={providers[0] ?? ""} onChange={(e) => setSelectedProvider(e.target.value as ProviderId | "")}>
           {providers.map((p) => <option key={p} value={p}>{t(`provider.${p}` as const)}</option>)}
         </SelectInput>
+        {selectedProvider === "custom" ? (
+          <TextInput id="baseUrl" name="baseUrl" label={t("providers.add.baseUrl")} hint={t("providers.add.baseUrlHint")} required maxLength={300} placeholder="https://" />
+        ) : null}
         <TextInput id="label" name="label" label={t("providers.add.label")} hint={t("providers.add.labelHint")} required maxLength={60} />
         <TextInput id="apiKey" name="apiKey" type="password" autoComplete="off" spellCheck={false} label={t("providers.add.key")} hint={t("providers.add.keyHint")} required minLength={8} maxLength={512} />
         {state === "error" ? <FormMessage kind="error">{message || t("providers.add.error")}</FormMessage> : null}

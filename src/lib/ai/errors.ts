@@ -13,11 +13,15 @@ export const PROVIDER_ERROR_CODES = [
   "empty_content",
   "unsupported_content",
   "truncated_content",
+  // D-82: distinguished provider failures — 403 permission/privacy restrictions and 402 credits
+  // must never surface as a generic provider_error or an invalid-key message.
+  "permission_denied",
+  "insufficient_credits",
 ] as const;
 
 export type ProviderErrorCode = (typeof PROVIDER_ERROR_CODES)[number];
 
-/** The subset validateConnection can throw — exactly the DB enum and the connection contract (D-77).
+/** The subset validateConnection can throw — exactly the DB enum and the connection contract (D-77/D-82).
  *  The three sendChat-only parsing codes are deliberately absent: they never describe a connection. */
 export const CONNECTION_ERROR_CODES = [
   "invalid_key",
@@ -27,6 +31,8 @@ export const CONNECTION_ERROR_CODES = [
   "provider_error",
   "bad_request",
   "network_error",
+  "permission_denied",
+  "insufficient_credits",
 ] as const;
 
 export type ConnectionErrorCode = (typeof CONNECTION_ERROR_CODES)[number];
@@ -49,6 +55,8 @@ export const ERROR_MESSAGES: Record<ProviderErrorCode, string> = {
   empty_content: "The provider returned no message content",
   unsupported_content: "The provider returned an unsupported message content shape",
   truncated_content: "The provider stopped at the token limit before returning content",
+  permission_denied: "The key was accepted, but this account or plan is not permitted to use it",
+  insufficient_credits: "The provider account has insufficient credits or payment for this request",
 };
 
 /** The only error type adapters throw. */

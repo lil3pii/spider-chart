@@ -17,7 +17,7 @@ export type ChatState = {
   messages: MessageWithTurn[];
 };
 
-const KNOWN_ERRORS = ["NO_PROVIDER", "KEY_INVALID", "invalid_key", "rate_limited", "timeout", "network_error", "model_unavailable", "provider_error", "bad_request"] as const;
+const KNOWN_ERRORS = ["NO_PROVIDER", "KEY_INVALID", "invalid_key", "permission_denied", "insufficient_credits", "rate_limited", "timeout", "network_error", "model_unavailable", "provider_error", "bad_request"] as const;
 type KnownError = (typeof KNOWN_ERRORS)[number];
 
 function errorText(code: string | undefined, detail: string): string {

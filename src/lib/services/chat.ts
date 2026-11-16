@@ -6,7 +6,7 @@ import type { Paginated } from "@/contracts/common";
 import type { conversationSchema, MessageWithTurn, SendMessageRequest, SendMessageResponse, TurnSummary } from "@/contracts/chat";
 import { scheduleSchema } from "@/contracts/fields";
 import type { Message as MessageRow, ProviderConnection, AiTurn as AiTurnRow, Prisma } from "@/generated/prisma/client";
-import { getAdapter, isProviderSupported } from "@/lib/ai/adapters/registry";
+import { getAdapterForConnection, isConnectionProviderUsable } from "@/lib/ai/adapters/registry";
 import { AdapterError } from "@/lib/ai/errors";
 import { buildContext, type ContextBreadth, type ContextField } from "@/lib/ai/context";
 import { runTurn, type CallRecord, type TurnOutcome } from "@/lib/ai/orchestrator";
@@ -103,7 +103,7 @@ export async function getChatState(userId: string, preferredConversationId?: str
   const conversation = preferred ?? (await db.conversation.findFirst({ where: { userId }, orderBy: { updatedAt: "desc" } }));
   const messages = conversation ? (await listMessages(userId, conversation.id, { page: 1, limit: 30 })).items.reverse() : [];
   return {
-    ready: Boolean(connection && connection.defaultModelId && connection.status !== "invalid" && isProviderSupported(connection.provider)),
+    ready: Boolean(connection && connection.defaultModelId && connection.status !== "invalid" && isConnectionProviderUsable(connection.provider, connection.baseUrl)),
     providerLabel: connection?.label ?? null,
     modelId: connection?.defaultModelId ?? null,
     conversationId: conversation?.id ?? null,
@@ -164,7 +164,7 @@ export async function sendMessage(userId: string, input: SendMessageRequest): Pr
   // 2. Provider. Without a working default connection nothing is stored and the app stays usable (Master Prompt section 12).
   const connection = await db.providerConnection.findFirst({ where: { userId, isDefault: true } });
   const noProvider = (message: string, code: string) => new HttpError("conflict", message, [{ field: "provider", message, code }]);
-  if (!connection || !connection.defaultModelId || !isProviderSupported(connection.provider)) throw noProvider("No AI provider is configured. Add a key and choose a model in Settings.", "NO_PROVIDER");
+  if (!connection || !connection.defaultModelId || !isConnectionProviderUsable(connection.provider, connection.baseUrl)) throw noProvider("No AI provider is configured. Add a key and choose a model in Settings.", "NO_PROVIDER");
   if (connection.status === "invalid") throw noProvider("The provider rejected your API key. Replace it in Settings.", "KEY_INVALID");
   const modelId = connection.defaultModelId;
   const breadth: ContextBreadth = connection.contextBreadth;
@@ -230,7 +230,7 @@ export async function sendMessage(userId: string, input: SendMessageRequest): Pr
   const timeoutMs = Number(process.env.AI_REQUEST_TIMEOUT_MS) > 0 ? Number(process.env.AI_REQUEST_TIMEOUT_MS) : 30_000;
   let outcome: TurnOutcome;
   try {
-    outcome = await runTurn({ adapter: getAdapter(connection.provider), apiKey, modelId, timeoutMs }, messages, (c) => calls.push(c));
+    outcome = await runTurn({ adapter: getAdapterForConnection(connection), apiKey, modelId, timeoutMs }, messages, (c) => calls.push(c));
   } catch (error) {
     if (!(error instanceof AdapterError)) throw error;
     await db.$transaction([

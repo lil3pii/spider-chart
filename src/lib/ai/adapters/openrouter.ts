@@ -19,12 +19,13 @@ type Call = { method: "GET" | "POST"; path: string; apiKey?: string; body?: unkn
 /** Maps an HTTP status to the closed error set. The provider's own message text is never used. */
 export function mapHttpStatus(status: number, retryAfterHeader: string | null): AdapterError {
   const retryAfter = retryAfterHeader && Number.isFinite(Number(retryAfterHeader)) ? Math.max(0, Math.ceil(Number(retryAfterHeader))) : undefined;
-  if (status === 401 || status === 403) return new AdapterError("invalid_key", false);
+  if (status === 401) return new AdapterError("invalid_key", false);
+  if (status === 403) return new AdapterError("permission_denied", false);
   if (status === 404) return new AdapterError("model_unavailable", false);
   if (status === 408) return new AdapterError("timeout", true);
   if (status === 429) return new AdapterError("rate_limited", true, retryAfter);
   if (status === 400 || status === 413 || status === 422) return new AdapterError("bad_request", false);
-  if (status === 402) return new AdapterError("provider_error", false); // insufficient credits
+  if (status === 402) return new AdapterError("insufficient_credits", false); // insufficient credits
   return new AdapterError("provider_error", status >= 500);
 }
 
