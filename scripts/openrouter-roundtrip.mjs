@@ -227,7 +227,8 @@ async function run() {
   step("proposal targets a real field", Boolean(proposal?.fieldId), proposal?.fieldName ?? "");
 
   // ---- 4. Acceptance -> ActivityEvent + ScoreEntry ----
-  const confirmed = await api(`/ai-turns/${turn.id}/confirm`, { method: "POST", cookie, body: { acceptedProposalIds: [proposal.proposalId], rejectedProposalIds: [] }, headers: { "idempotency-key": crypto.randomUUID() } });
+  const confirmKey = crypto.randomUUID();
+  const confirmed = await api(`/ai-turns/${turn.id}/confirm`, { method: "POST", cookie, body: { acceptedProposalIds: [proposal.proposalId], rejectedProposalIds: [] }, headers: { "idempotency-key": confirmKey } });
   if (confirmed.status !== 200) fail("confirm proposal", `status ${confirmed.status}`);
   const entries = confirmed.body?.data?.entries ?? [];
   if (entries.length === 0) fail("ActivityEvent + ScoreEntry created", `skipped: ${JSON.stringify(confirmed.body?.data?.skipped ?? [])}`);
@@ -251,12 +252,12 @@ async function run() {
   if ((entriesAfter.body?.data?.total ?? 0) !== totalEntries) fail("no duplicate activity or score", "entry count changed after retry");
   step("no duplicate activity or score", true);
 
-  // Same confirmation replayed with the same idempotency key returns the stored result.
-  const replayKey = crypto.randomUUID();
-  const first = await api(`/ai-turns/${turn.id}/confirm`, { method: "POST", cookie, body: { acceptedProposalIds: [proposal.proposalId], rejectedProposalIds: [] }, headers: { "idempotency-key": replayKey } });
-  const second = await api(`/ai-turns/${turn.id}/confirm`, { method: "POST", cookie, body: { acceptedProposalIds: [proposal.proposalId], rejectedProposalIds: [] }, headers: { "idempotency-key": replayKey } });
-  if (second.headers.get("idempotent-replayed") !== "true") fail("confirmation replay stored", "missing idempotent-replayed header");
-  step("confirmation replay stored", true, `first=${first.status}`);
+  // Same confirmation replayed with the SAME key as the successful confirm returns the stored response
+  // with the idempotent-replayed header (errors are intentionally not cached by the middleware).
+  const first = await api(`/ai-turns/${turn.id}/confirm`, { method: "POST", cookie, body: { acceptedProposalIds: [proposal.proposalId], rejectedProposalIds: [] }, headers: { "idempotency-key": confirmKey } });
+  const second = await api(`/ai-turns/${turn.id}/confirm`, { method: "POST", cookie, body: { acceptedProposalIds: [proposal.proposalId], rejectedProposalIds: [] }, headers: { "idempotency-key": confirmKey } });
+  if (second.headers.get("idempotent-replayed") !== "true") fail("confirmation replay stored", `missing idempotent-replayed header (first replay status ${first.status})`);
+  step("confirmation replay stored", true, `first replay status ${first.status}`);
 
   // ---- 7. Cleanup: remove the connection so the real key is not kept at rest after the check ----
   const removed = await deleteStoredConnection();

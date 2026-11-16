@@ -404,3 +404,23 @@
 - Executed: targeted suites green during the stages; `npm run verify` fully green at the end; no provider
   calls, no network beyond localhost, no destructive operations. Committed after owner review.
 
+
+## Phase 11.3 — OpenRouter LIVE ROUNDTRIP: SUCCESS (2026-11-15)
+
+- The previously blocked release requirement is RESOLVED: the full controlled live roundtrip passed
+  19/19 steps against the real OpenRouter API with `baidu/ernie-5.5-flash-preview:free` (free tier,
+  $0.00). Verified end-to-end: key validation, zero-cost proof from provider data, app-catalog free
+  agreement, dedicated-database isolation gate, Persian message analyzed valid on the FIRST attempt,
+  one structured proposal, ActivityEvent + ScoreEntry created, radar updated (8.89), message replay
+  without re-analysis, no duplicate records, confirmation replay stored (idempotent-replayed header),
+  and the stored connection deleted afterwards (no key material at rest).
+- Provider-reported usage for the pipeline chat: 938 input + 1487 output tokens in 8.3 s.
+- Model substitution per the approved fallback plan: `deepseek/deepseek-chat-v3-0324:free` returned
+  404 (delisted from the current free tier of 17 models); `inclusionai/ling-3.2-flash:free` failed the
+  pipeline twice (provider 5xx at the ~30 s gateway window); `ernie-5.5-flash-preview:free` succeeded.
+  Gemma stayed excluded per the owner's standing restriction.
+- Tooling fix: the roundtrip's confirmation-replay assertion now replays with the ORIGINAL successful
+  key — the idempotency middleware intentionally does not cache error responses, so a fresh-key replay
+  of a fully decided turn can never produce the header (script bug, not a product bug).
+- Cleanup: 5 synthetic roundtrip users removed from the dedicated database via test:db:cleanup; the
+  stored connection was deleted by the script; no key material remains at rest.
