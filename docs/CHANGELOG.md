@@ -1,5 +1,33 @@
 # Changelog
 
+## Publishing preparation (2026-12-23)
+
+- **README:** new hero (badges, description, highlights), Quick start (Docker PostgreSQL, required `.env.local`
+  values, Windows `start-dev.cmd`), a Screenshots gallery, a demo video link and a documentation map. All 21
+  required development-reference sections are kept; stale counts were corrected (twelve theme/mode systems,
+  600 contrast pairs, 12/12 browser matrix).
+- **Media:** `docs/screenshots/` (workspace dark and light, daily tasks, chart zoom, guided tour invite and
+  first step, theme picker, 375 px mobile) and `docs/media/demo.webm` (1280x720, ~15 s: workspace, chart zoom,
+  adding and ticking a task). Captured from a local demo account with seeded fields and ten days of activities.
+- **CI:** `.github/workflows/ci.yml` runs on push to `main`, pull requests and manual dispatch with a
+  PostgreSQL 17 service: `npm ci`, docs/tokens/secrets gates, lint, typecheck, `test:db:prepare`, tests,
+  production build and bundle scan. Disposable CI-only secrets live in the workflow env.
+- **Git hygiene:** history rewritten once more with `git filter-repo --replace-text` to drop the local Windows
+  user path from older commits (the launchers now use `%USERPROFILE%`); publishing scan reports 0 findings in
+  tracked files and in the full history. Backup bundles kept outside the repository.
+- **Fixes found while capturing the screenshots:**
+  - Login, registration and sign-out now do a full page load, so the root layout re-renders the signed-in
+    theme attributes (previously the workspace opened in the anonymous login page's colours until a reload).
+  - `GuidedTour` no longer reads `window.innerWidth`/`innerHeight` during render; it uses fixed fallbacks until
+    the measuring effect runs, removing a React hydration mismatch on `/?tour=1` and the dev error badge.
+  - `next.config.ts`: `devIndicators: false` (the floating dev badge covered the tour card and appeared in
+    screenshots).
+  - `docs/SECURITY.md`: ten stray control bytes from broken escapes (`\a`, `\b`, `\r`, `\t`) repaired to the
+    letters they replaced (`auth-spike`, `bundle:scan`, `authed()`, `ai-pure`, `reset-token-hash`, `resetTokenStoredInPlaintext`,
+    `tokens:check`, `theme-matrix-check`, `tests/integration`); git treats the file as text again.
+- **Metadata:** `package.json` gained `homepage`, `repository`, `bugs` and `keywords`; `.gitattributes` marks
+  binaries and keeps `.cmd` launchers CRLF. No license file yet - the owner has to choose one.
+
 ## Daily tasks window (2026-12-23)
 
 - **New table `DailyTask`** (migration `20261223120000_daily_tasks`): userId, localDate, title (<=200), done,

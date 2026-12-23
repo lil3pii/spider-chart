@@ -1,0 +1,85 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify (Node 22, PostgreSQL 17)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: spider
+          POSTGRES_PASSWORD: spider_ci_password
+          POSTGRES_DB: spider_chart
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U spider -d spider_chart"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      # Disposable CI values only: the database lives in this job's service container and the secrets
+      # exist for the length of the job. Real deployments generate their own (see .env.example).
+      DATABASE_URL: postgresql://spider:spider_ci_password@localhost:5432/spider_chart
+      APP_BASE_URL: http://localhost:3000
+      BETTER_AUTH_SECRET: ci-only-better-auth-secret-not-used-in-production-0001
+      APP_ENCRYPTION_KEY: BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=
+      APP_ENCRYPTION_KEY_VERSION: "1"
+      EMAIL_TRANSPORT: outbox
+      NEXT_TELEMETRY_DISABLED: "1"
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        # The postinstall script runs `prisma generate`.
+        run: npm ci
+
+      - name: Static gates (docs, contrast tokens, secret scan)
+        run: |
+          npm run docs:check
+          npm run tokens:check
+          npm run secrets:scan
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Prepare the integration-test database
+        # Creates the dedicated spider_chart_itest_runner database and applies the committed migrations.
+        run: npm run test:db:prepare
+
+      - name: Unit and integration tests
+        run: npm test
+
+      - name: Production build
+        run: npm run build
+
+      - name: Bundle scan
+        run: npm run bundle:scan

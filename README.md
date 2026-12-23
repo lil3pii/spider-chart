@@ -2,8 +2,96 @@
 
 AI-powered lifestyle tracking with transparent scoring, nested radar charts and a multi-provider AI chat.
 
-> This README is the primary development reference. Detailed rules live in `docs/` and are linked below.
-> Source code is never copied here; each file's path, purpose and status is recorded instead.
+![Next.js 16](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white)
+![TypeScript 5](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
+![PostgreSQL 17](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
+![Prisma 7](https://img.shields.io/badge/Prisma-7-2D3748?logo=prisma&logoColor=white)
+![Tests: Vitest](https://img.shields.io/badge/tests-Vitest-6E9F18?logo=vitest&logoColor=white)
+![AI replies: English and Persian](https://img.shields.io/badge/AI%20replies-English%20%26%20Persian-7C3AED)
+
+![Spider Chart workspace: Aurora theme in dark mode, five tracked fields on the radar chart and the AI chat panel](docs/screenshots/workspace-dark.png)
+
+Spider Chart turns a sentence about your day into scored, traceable progress. You write what you did in
+English or Persian; an AI of your choice proposes which fields were affected; **the app's own deterministic
+rules calculate every score** so each point on the radar can be traced back to what you actually said. Fields
+nest into subfields (each with its own radar), daily tasks are a separate unscored checklist, and everything -
+history, scores, memory - stays in your database whichever AI provider you connect.
+
+**Highlights**
+
+- **Transparent scoring:** day score, trend, confidence and weighted contribution, all explained in the UI.
+- **Nested radar charts:** zoom and pan the chart, drill into subfields, see the strengths and weaknesses line.
+- **Bring your own key:** OpenRouter, OpenAI and OpenAI-compatible providers; keys are encrypted server-side
+  (AES-256-GCM, versioned master key) and never shown again.
+- **Memory you control:** AI suggestions stay pending until you confirm them; only confirmed items are sent.
+- **Daily tasks:** a small per-day checklist with animated tick boxes - kept separate from the radar.
+- **Guided tour** and **twelve theme combinations** (six identities, dark and light each).
+- **Persian and English conversations:** the assistant replies in the language set on your profile; the
+  interface itself is English in this version.
+
+## Quick start
+
+Requirements: Node.js 22+, npm, and PostgreSQL 17 (Docker is the easiest way; a native server works too).
+
+```bash
+git clone https://github.com/lil3pii/spider-chart.git
+cd spider-chart
+npm install                # also runs `prisma generate`
+cp .env.example .env.local # then fill in the values below
+npm run db:up              # PostgreSQL 17 in Docker on localhost:5432 (docker-compose.yml)
+npm run db:deploy          # apply the committed migrations
+npm run dev                # http://localhost:3000
+```
+
+The minimum `.env.local` (every variable is documented in [section 18](#18-environment-variables)):
+
+| Variable | Value to use locally |
+|----------|----------------------|
+| `DATABASE_URL` | `postgresql://spider:spider_dev_password@localhost:5432/spider_chart` (matches `docker-compose.yml`) |
+| `APP_BASE_URL` | `http://localhost:3000` |
+| `BETTER_AUTH_SECRET` | 32+ random characters (`openssl rand -base64 32`) |
+| `APP_ENCRYPTION_KEY` | 32 random bytes, base64: `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"` |
+
+Open http://localhost:3000, create an account, and add a few fields (for example Gym, Study, Sleep). The AI
+chat needs your own provider key: add it under **Settings -> AI providers**, pick a model as default, then
+describe your day in the chat and accept the proposals the assistant makes. Everything except the AI call
+works without a key. Optional: `npm run db:seed` creates one login user from `SEED_USER_EMAIL` and
+`SEED_USER_PASSWORD` (12+ characters) in `.env.local`.
+
+On Windows without Docker, `start-dev.cmd` starts a bundled local PostgreSQL from `%USERPROFILE%\pg-local`
+together with the dev server; `stop-dev.cmd` stops both. Production notes (SMTP, reverse proxy, backup and
+restore, CSP) are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
+Useful commands: `npm run verify` runs every gate (docs, contrast tokens, secret scan, lint, typecheck, unit
+and integration tests, production build, bundle scan); `npm test` runs Vitest; `npm run typecheck` and
+`npm run lint` are the quick checks. Integration tests need a prepared test database:
+`npm run test:db:prepare` once after `db:up`. Continuous integration runs the same gates on every push and
+pull request: [.github/workflows/ci.yml](.github/workflows/ci.yml).
+
+## Screenshots
+
+| Workspace (Aurora, dark) | Daily tasks |
+|--------------------------|-------------|
+| ![Workspace in the Aurora dark theme](docs/screenshots/workspace-dark.png) | ![Daily tasks window with ticked tasks](docs/screenshots/daily-tasks.png) |
+| **Chart zoom** | **Guided tour** |
+| ![Radar chart zoomed in with the score ledger below it](docs/screenshots/chart-zoom.png) | ![First step of the guided tour, spotlight on the chart](docs/screenshots/guided-tour-step.png) |
+| **Six theme identities** | **Workspace (light mode)** |
+| ![Theme picker with all six identities](docs/screenshots/themes.png) | ![Workspace in the Aurora light theme](docs/screenshots/workspace-light.png) |
+| **Guided tour invitation** | **Mobile (375 px)** |
+| ![Guided tour invitation anchored on the assistant avatar](docs/screenshots/guided-tour.png) | ![Workspace on a phone-sized viewport](docs/screenshots/mobile.png) |
+
+### Demo video
+
+[Watch the walkthrough (WebM, 1280x720, ~15 s)](docs/media/demo.webm): the workspace, zooming the radar chart,
+and ticking a task in the daily tasks window. Any modern browser plays the file.
+
+## Documentation map
+
+The numbered sections below are the primary development reference: rules live in `docs/` and are linked as
+they come up. Source code is never copied here; each file's path, purpose and status is recorded instead.
+Start with [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/SCORING_RULES.md](docs/SCORING_RULES.md),
+[docs/API_CONTRACTS.md](docs/API_CONTRACTS.md) and [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Changes are
+recorded in [docs/CHANGELOG.md](docs/CHANGELOG.md).
 
 ## 1. Purpose
 
@@ -99,8 +187,8 @@ Target structure (full tree in [ARCHITECTURE.md §5.2](docs/ARCHITECTURE.md)). C
 | `src/components/providers/*`, `src/app/settings/page.tsx` | Key management UI | implemented-unverified |
 | `scripts/scan-bundle.mjs` | Client bundle secret scan: key patterns, server-only identifiers and configured env values (runs after build) | implemented; passes, mutation-checked |
 | `src/lib/theme/appearance.ts`, `src/lib/chart/animation.ts` | Color/contrast math for customization, pure radar morph interpolation | implemented; unit tested (12 tests) |
-| `src/app/tokens.css` (six theme × mode systems), `src/components/settings/ThemePicker.tsx`, `src/components/ui/GitHubFooter.tsx`, `src/components/ui/Drawer.tsx` | Aurora/Ember/Mist design baseline in production: multi-level token systems, theme picker, GitHub footer, mobile drawer | implemented; tokens:check verifies 300 pairs across all six combinations; browser matrix passes |
-| `scripts/theme-matrix-check.mjs` | Playwright check of all six theme/mode combinations: attributes, distinct atmospheres, live numeric WCAG contrast (body text and primary buttons) | implemented; 6/6 pass |
+| `src/app/tokens.css` (twelve theme × mode systems: Aurora, Ember, Mist, Nebula, Sakura, Coast × Dark/Light), `src/components/settings/ThemePicker.tsx`, `src/components/ui/GitHubFooter.tsx`, `src/components/ui/Drawer.tsx` | Theme identities in production: multi-level token systems, theme picker, GitHub footer, mobile drawer | implemented; tokens:check verifies 600 pairs across all 12 combinations; browser matrix passes 12/12 |
+| `scripts/theme-matrix-check.mjs` | Playwright check of all twelve theme/mode combinations: attributes, distinct atmospheres, live numeric WCAG contrast (body text and primary buttons) | implemented; 12/12 pass |
 | `src/components/settings/AppearanceSettings.tsx`, `src/components/ui/Drawer.tsx` | Appearance form (theme, colors, font, motion) and the mobile drawer | implemented; browser-verified |
 | `src/contracts/usage.ts`, `src/lib/services/usage.ts`, `src/app/api/v1/usage/**`, `src/app/usage/page.tsx` | Usage and cost dashboard: records and summary with read-time estimates from the versioned price table (D-71) | implemented; integration tested; page browser-verified (empty state) |
 | `scripts/responsive-check.mjs` | Playwright check of the 375/768/1440 layouts and the reduced-motion paths (uses the local Chrome channel) | implemented; 13 checks pass |
@@ -182,7 +270,7 @@ verified by recorded command output; otherwise it is reported as `implemented-un
 | `npm run db:seed` | optional | Create one login user from `SEED_USER_EMAIL` / `SEED_USER_PASSWORD` |
 | `npm run bundle:scan` | after `npm run build` | Scan the client bundle for secrets and server-only identifiers |
 | `node scripts/responsive-check.mjs` | with `npm run dev` running and a local Chrome | Verify the 375/768/1440 layouts and the reduced-motion paths (screenshots in `.local/responsive/`) |
-| `node scripts/theme-matrix-check.mjs` | with a running server and a local Chrome | Verify all six theme × mode combinations with live numeric contrast |
+| `node scripts/theme-matrix-check.mjs` | with a running server and a local Chrome | Verify all twelve theme × mode combinations with live numeric contrast |
 | `node scripts/e2e-critical-flows.mjs` | with a running server (dev or `next start`) and a local Chrome | 14 critical user flows end to end |
 | `node scripts/openrouter-roundtrip.mjs` | needs `OPENROUTER_API_KEY` + `OPENROUTER_TEST_MODEL` (a `:free` model) in `.env.local` and a running server | One real round trip: prove-free → chat → proposal → confirm → chart → replay without duplicates; minimal provider calls; never prints the key |
 | `npm run dev`, `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build`, `npm run verify` | after `npm install` | Application workflow; `verify` runs every gate |
@@ -193,7 +281,8 @@ verified by recorded command output; otherwise it is reported as `implemented-un
 npm install                  # also runs `prisma generate`
 npm run db:up                # PostgreSQL in Docker
 # .env.local must contain DATABASE_URL, APP_BASE_URL, BETTER_AUTH_SECRET (32+ chars), see .env.example
-npm run db:reset             # development only: drops the database, applies prisma/migrations (baseline + constraints)
+npm run db:reset             # development only: drops the database, applies prisma/migrations (baseline + constraints), then runs prisma/seed.ts
+                             #   (the seed needs SEED_USER_EMAIL and SEED_USER_PASSWORD in .env.local; on a new database without those use `npm run db:deploy`)
 npm run db:status            # should say the database schema is up to date
 npx prisma migrate dev       # must report that the schema is already in sync (drift check)
 npm run verify               # runs every gate, including integration tests and the auth spike
@@ -241,7 +330,7 @@ Vocabulary: not implemented, in progress, complete, affected by bug, implemented
 | Phase 8: chart shape animation, subchart transitions, collapsible sidebar and mobile drawer, theme/font/color customization with persistence, reduced-motion support | implemented and browser-verified (2026-11-11): 13/13 Playwright checks pass at 375/768/1440 px (screenshots in `.local/responsive/`); customization persists after refresh; settings colors are validated server-side for contrast. Chart morph is covered by unit tests and runs on every real data change; frame-by-frame smoothness was not automatically asserted |
 | Phase 9: usage and cost dashboard (`/usage`, `/api/v1/usage/records`, `/api/v1/usage/summary`) | implemented (2026-11-11): records and summary with provider/model/range filters, per-user isolation, actual provider costs vs read-time estimates from the price table labeled separately, unknown when no pricing source exists; integration tested with fixtures; page browser-verified. Rows with real provider-reported costs appear as soon as real AI calls happen (none yet — the live round trip is still pending) |
 | Second official provider adapter (OpenAI, REQ-PRV-01) | implemented (2026-11-11, D-72): connection validation, model listing, chat with structured-output flag kept `unknown` until a real verified round trip, typed error mapping; opt-in live test added. Unit-tested (10 tests); a real OpenAI request still needs an owner-configured key |
-| Phase 10A: Aurora design baseline in production (three themes × Dark/Light, ambient background, radar v3 treatment, typography, GitHub footer) | implemented (2026-11-12); the owner approved the Design Baseline v3 direction and all three identities after reviewing production screenshots; final per-page/responsive visual acceptance is still pending the owner's review of the running app. tokens.css carries six coordinated systems; `tokens:check` verifies 300 contrast pairs; `theme-matrix-check.mjs` 6/6 with live numeric contrast; production-build screenshots at 375/768/1440 in `.local/audit/` |
+| Phase 10A: Aurora design baseline in production (three themes × Dark/Light, ambient background, radar v3 treatment, typography, GitHub footer) | implemented (2026-11-12); the owner approved the Design Baseline v3 direction and all three identities after reviewing production screenshots; final per-page/responsive visual acceptance is still pending the owner's review of the running app. tokens.css now carries twelve coordinated systems (six identities × Dark/Light, see CHANGELOG Rounds 8-11); `tokens:check` verifies 600 contrast pairs; `theme-matrix-check.mjs` 12/12 with live numeric contrast; production-build screenshots at 375/768/1440 in `.local/audit/` |
 | Phase 10 critical-flow E2E (`scripts/e2e-critical-flows.mjs`) | implemented (2026-11-12): registration, UI login, session persistence, protected redirect, field creation, nested navigation, manual logging + score display, theme persistence, reduced motion, usage page, mobile drawer and logout — 14/14 pass against the production build. Found and fixed the settings-save bug, the P2002 lazy-row race and the missing data-font/data-reduced-motion attributes |
 | Phase 10 release readiness: production SMTP email, CSP, backup/restore rehearsal, security classification | implemented (2026-11-12): SMTP transport tested over a real handshake (D-75, 2/2); CSP enforced on every route with E2E green (D-76, inline-script residual documented as CSP-1); pg_dump→pg_restore rehearsal with identical counts, constraints and migrations (DEPLOYMENT §10); SECURITY §11 classifies Critical (none), Release blockers (OpenRouter live only) and Accepted limitations; regression run shows non-test data unchanged around a full verify |
 | Provider-change data preservation (owner-approved test) | implemented (2026-11-12): `provider-switch-preserves-data.test.ts` seeds field + scored activity + conversation + memory, replaces the key and switches the default provider; all rows survive unchanged (1/1, part of `npm run verify`). Closes the verification gap recorded in SECURITY §11.3 |

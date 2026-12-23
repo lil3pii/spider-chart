@@ -1,0 +1,12 @@
+# Normalize text files to LF in the repository; the working tree keeps the platform convention.
+* text=auto
+# Windows launchers must keep CRLF for cmd.exe.
+*.cmd text eol=crlf
+# Binary assets are never converted.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
+*.webm binary
+*.woff2 binary

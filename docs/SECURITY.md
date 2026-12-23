@@ -173,18 +173,18 @@ Verified by executed checks in this repository:
 
 | Control | Evidence |
 |---------|----------|
-| Password hashing (Argon2id) | auth spike: password rows carry the Argon2id prefix; wrong password rejected (uth-spike.test.ts) |
-| Reset tokens hashed at rest (R-05) | eset-token-hash.test.ts: no row contains the raw token, the documented digest is stored, replay + concurrent reuse rejected; spike report records esetTokenStoredInPlaintext: false |
+| Password hashing (Argon2id) | auth spike: password rows carry the Argon2id prefix; wrong password rejected (auth-spike.test.ts) |
+| Reset tokens hashed at rest (R-05) | reset-token-hash.test.ts: no row contains the raw token, the documented digest is stored, replay + concurrent reuse rejected; spike report records resetTokenStoredInPlaintext: false |
 | Tenant isolation | Negative tests across fields, entries, notes, providers, chat, memory, scores, usage: another user's ids return 404 (*-api.test.ts) |
 | Provider keys | AES-256-GCM with per-row AAD; wrong key/AAD, tamper and rotation covered by crypto.test.ts; providers-api.test.ts searches every response and captured logs for a canary key |
-| No secrets in client assets | undle:scan (after build) fails on key-shaped values, server-only identifiers and configured env values; the better-auth env shim is excluded via a client-only stub (D-67) |
-| Origin/CSRF | origin.test.ts plus the uthed() wrapper on every mutating route |
+| No secrets in client assets | bundle:scan (after build) fails on key-shaped values, server-only identifiers and configured env values; the better-auth env shim is excluded via a client-only stub (D-67) |
+| Origin/CSRF | origin.test.ts plus the authed() wrapper on every mutating route |
 | SSRF | No user-supplied base URLs exist; provider base URLs are constants (T6 deferred feature) |
 | AI output validation | AiTurnResultV1 contracts + orchestrator tests (invalid output rejected, at most one repair, never stored as a confirmed score) |
-| Prompt injection fixtures | i-pure.test.ts injection cases are inert: ids are checked per user, no tool/SQL execution |
+| Prompt injection fixtures | ai-pure.test.ts injection cases are inert: ids are checked per user, no tool/SQL execution |
 | Idempotency and concurrency | idempotency.test.ts, confirm-api.test.ts (simultaneous confirmations: one 200 one 409, replay returns stored response), usage-api.test.ts isolation |
 | Production cookies | useSecureCookies follows NODE_ENV === \"production\"; HttpOnly + SameSite=Lax asserted by the spike in development |
-| Contrast (accessibility, all six themes) | 	okens:check: 300 pairs across Aurora/Ember/Mist × Dark/Light; live numeric check in 	heme-matrix-check.mjs |
+| Contrast (accessibility, all six themes) | tokens:check: 300 pairs across Aurora/Ember/Mist × Dark/Light; live numeric check in theme-matrix-check.mjs |
 
 Bugs found and fixed during this review:
 
@@ -238,14 +238,14 @@ Removal path (estimated half a day + regression): (1) add middleware.ts that onl
 and the CSP header (no auth logic), keeping 'unsafe-inline' only in development for HMR; (2) generate
 the nonce with crypto.randomUUID() per request; (3) assert the header and a script 
 once attribute
-in 	heme-matrix-check/E2E; (4) remove 'unsafe-inline' from script-src in production; (5) keep
+in theme-matrix-check/E2E; (4) remove 'unsafe-inline' from script-src in production; (5) keep
 style-src 'unsafe-inline' (inline style attributes are used by the theme system — lower risk,
 tightening it is optional). Risk today is bounded: React escapes all text, the app renders no user
 HTML, and there is no dangerouslySetInnerHTML anywhere in src/.
 
 ### 11.2 SMTP — transport verification vs external delivery
 
-- **Transport verification (done, automated):** 	ests/integration/smtp-transport.test.ts proves the
+- **Transport verification (done, automated):** tests/integration/smtp-transport.test.ts proves the
   full protocol path against a local SMTP server — real TCP handshake, AUTH, envelope and message
   delivery, plus credential-failure hygiene (2/2). 
 pm run build includes nodemailer; env wiring is

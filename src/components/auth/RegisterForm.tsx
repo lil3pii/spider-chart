@@ -1,6 +1,5 @@
 "use client";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { SelectInput, TextInput } from "@/components/ui/Field";
@@ -25,7 +24,6 @@ function failureOf(status: number | undefined, code: string | undefined): Failur
 }
 
 export function RegisterForm() {
-  const router = useRouter();
   const [failure, setFailure] = useState<Failure | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -54,8 +52,9 @@ export function RegisterForm() {
       }),
     }).catch(() => undefined);
     setPending(false);
-    router.push("/");
-    router.refresh();
+    // Full navigation so the root layout re-renders the signed-in theme attributes (see LoginForm).
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a full load is deliberate: only the root layout can rewrite the html theme attributes
+    window.location.assign("/");
   }
 
   return (

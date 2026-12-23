@@ -1,6 +1,5 @@
 "use client";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { TextInput } from "@/components/ui/Field";
@@ -9,7 +8,6 @@ import { authClient } from "@/lib/auth/client";
 import { t } from "@/lib/i18n/t";
 
 export function LoginForm() {
-  const router = useRouter();
   const [error, setError] = useState(false);
   const [pending, setPending] = useState(false);
 
@@ -27,8 +25,11 @@ export function LoginForm() {
       setError(true);
       return;
     }
-    router.push("/");
-    router.refresh();
+    // Full navigation, not router.push: the <html> theme attributes (data-theme, data-mode, data-font, ...)
+    // come from the root layout, and client-side routing never rewrites them — the workspace would open in
+    // the anonymous login page's colours until a reload.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a full load is deliberate: only the root layout can rewrite the html theme attributes
+    window.location.assign("/");
   }
 
   return (

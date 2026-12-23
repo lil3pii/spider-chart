@@ -3,6 +3,23 @@
   "version": "0.1.0",
   "private": true,
   "description": "AI-powered lifestyle tracking with transparent scoring and nested radar charts",
+  "homepage": "https://github.com/lil3pii/spider-chart#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lil3pii/spider-chart.git"
+  },
+  "bugs": {
+    "url": "https://github.com/lil3pii/spider-chart/issues"
+  },
+  "keywords": [
+    "radar-chart",
+    "habit-tracker",
+    "self-tracking",
+    "nextjs",
+    "prisma",
+    "postgresql",
+    "ai"
+  ],
   "engines": {
     "node": ">=22"
   },

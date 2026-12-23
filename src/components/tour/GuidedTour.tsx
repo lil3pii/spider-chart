@@ -199,8 +199,10 @@ export function GuidedTour({ language }: Props) {
 
   if (closed) return null;
 
-  const vw = viewport.w || (typeof window === "undefined" ? 1024 : window.innerWidth);
-  const vh = viewport.h || (typeof window === "undefined" ? 768 : window.innerHeight);
+  // Fixed fallbacks until the effect measures the real window: reading window here would make the first
+  // client render (1440x900) disagree with the server markup (1024x768) and trip React's hydration check.
+  const vw = viewport.w || 1024;
+  const vh = viewport.h || 768;
   const cardW = Math.min(CARD_MAX, vw - 32);
   const height = cardH || 190;
   const maxH = Math.max(160, vh - 24);

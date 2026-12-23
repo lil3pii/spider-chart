@@ -31,6 +31,8 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // No floating dev-tools badge: it covered the tour card's buttons and leaked into screenshots.
+  devIndicators: false,
   // Native module: must not be bundled.
   serverExternalPackages: ["@node-rs/argon2"],
   // Keep the vendor env shim (and the BETTER_AUTH_SECRET identifier inside it) out of client

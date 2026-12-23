@@ -1,11 +1,9 @@
 "use client";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { authClient } from "@/lib/auth/client";
 import { t } from "@/lib/i18n/t";
 
 export function SignOutButton() {
-  const router = useRouter();
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
 
@@ -20,8 +18,9 @@ export function SignOutButton() {
       setFailed(true);
       return;
     }
-    router.push("/login");
-    router.refresh();
+    // Full navigation so the anonymous page re-renders without the signed-in theme attributes.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a full load is deliberate: only the root layout can rewrite the html theme attributes
+    window.location.assign("/login");
   }
 
   return (
