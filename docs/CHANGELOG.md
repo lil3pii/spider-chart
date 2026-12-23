@@ -1,5 +1,25 @@
 # Changelog
 
+## Daily tasks window (2026-12-23)
+
+- **New table `DailyTask`** (migration `20261223120000_daily_tasks`): userId, localDate, title (<=200), done,
+  completedAt; index on (userId, localDate); cascade on user delete. Unscored — separate from fields and the radar.
+- **API:** `GET /api/v1/tasks?date=YYYY-MM-DD` returns `{ date, items }` oldest first; `POST /api/v1/tasks`
+  adds a task to a day; `PATCH /api/v1/tasks/{id}` ticks it done or back (completedAt is set or cleared only when
+  the tick changes), renames it or moves it to another day; `DELETE /api/v1/tasks/{id}` removes it. Owner-only.
+  Strict contracts in `src/contracts/tasks.ts`; service in `src/lib/services/tasks.ts`.
+- **UI:** "Daily tasks" button in the chart header opens a small window (`DailyTasksDialog`) with a day picker,
+  a Today shortcut, the list of that day's tasks and an add form. After a task is added, its checkbox sits in
+  front of it; the checkbox has hover glow, a pressed state, a focus ring and a checked state filled with the
+  theme gradient — the tick draws itself in, the box pops and a ring bursts out (CSS in globals.css, honours
+  reduced motion). Ticking is optimistic; a version counter keeps an in-flight list request from overwriting
+  a mutation that happened meanwhile.
+- **Root fix found on the way:** with a custom primary color the layout stored `--on-primary` as hex, which made
+  every `hsl(var(--on-primary))` invalid (and the tick invisible). It is now stored as an HSL triplet like the
+  theme tokens; the settings preview does the same.
+- **Tests:** `tests/integration/tasks-api.test.ts` (6 tests) covers auth, per-day listing, ordering,
+  validation, tick/untick with completedAt, rename, delete and cross-user isolation.
+
 ## Rounds 8-11 — theme identities, depth, real zoom, guided tour, scoring-v2, auth origins (recovered 2026-12-23)
 
 These changes were lost when an accidental `git filter-repo --force` reset discarded uncommitted edits.

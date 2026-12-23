@@ -165,7 +165,7 @@ export function AppearanceSettings({ settings }: Props) {
         style={
           {
             "--primary": hexToHslTriplet(primary.toLowerCase()),
-            "--on-primary": pickOnColor(primary.toLowerCase()),
+            "--on-primary": hexToHslTriplet(pickOnColor(primary.toLowerCase())),
             "--accent": hexToHslTriplet(secondary.toLowerCase()),
           } as CSSProperties
         }

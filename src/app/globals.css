@@ -456,3 +456,152 @@ body {
   100% { transform: scale(1); opacity: 0.3; }
   50% { transform: scale(1.55); opacity: 0.1; }
 }
+
+/* ---------- Daily tasks: a small floating window and a tick that feels good ---------- */
+.task-window {
+  background:
+    radial-gradient(120% 70% at 50% 0%, hsl(var(--primary) / 0.16), transparent 62%),
+    hsl(var(--surface-solid) / 0.97);
+  -webkit-backdrop-filter: blur(16px) saturate(1.1);
+  box-shadow:
+    0 1px 0 hsl(var(--text) / 0.08) inset,
+    0 30px 70px -30px hsl(var(--bg-deep)),
+    0 0 0 1px hsl(var(--primary) / 0.14),
+    0 0 48px -16px hsl(var(--primary) / 0.5);
+  animation: task-window-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes task-window-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+
+.task-row {
+  animation: task-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition:
+    border-color 0.2s,
+    background-color 0.2s;
+}
+.task-row:hover {
+  border-color: hsl(var(--primary) / 0.4);
+  background: hsl(var(--primary) / 0.05);
+}
+@keyframes task-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+/* The checkbox: idle, hover glow, pressed, focus ring, and a checked state filled with the theme gradient. */
+.task-check {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  border-radius: 0.6rem;
+  border: 1.5px solid hsl(var(--border));
+  background: hsl(var(--surface-solid) / 0.7);
+  cursor: pointer;
+  transition:
+    border-color 0.18s,
+    background-color 0.18s,
+    box-shadow 0.2s,
+    transform 0.12s;
+}
+/* Expands the touch target around the small visual box without changing its size. */
+.task-check::before {
+  content: "";
+  position: absolute;
+  inset: -0.45rem;
+  border-radius: 999px;
+}
+.task-check:hover {
+  border-color: hsl(var(--primary));
+  box-shadow:
+    0 0 0 3px hsl(var(--primary) / 0.15),
+    0 0 14px hsl(var(--primary) / 0.28);
+}
+.task-check:active { transform: scale(0.86); }
+.task-check:focus-visible {
+  outline: 2px solid hsl(var(--focus-ring));
+  outline-offset: 2px;
+}
+.task-check[aria-checked="true"] {
+  border-color: transparent;
+  background: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--accent)));
+  box-shadow:
+    0 0 16px hsl(var(--primary) / 0.5),
+    0 4px 10px -4px hsl(var(--primary) / 0.7);
+  animation: task-pop 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes task-pop {
+  0% { transform: scale(0.78); }
+  55% { transform: scale(1.2); }
+  100% { transform: scale(1); }
+}
+
+/* The tick draws itself in (stroke-dashoffset) the moment the box is checked. */
+.task-check-mark {
+  width: 1.05rem;
+  height: 1.05rem;
+  fill: none;
+  stroke: hsl(var(--on-primary));
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  transition: stroke-dashoffset 0.26s ease 0.05s;
+}
+.task-check[aria-checked="true"] .task-check-mark { stroke-dashoffset: 0; }
+
+/* A single ring bursts out of the box when it is ticked. */
+.task-check[aria-checked="true"]::after {
+  content: "";
+  position: absolute;
+  inset: -0.2rem;
+  border-radius: inherit;
+  border: 2px solid hsl(var(--primary));
+  animation: task-burst 0.55s ease-out forwards;
+  pointer-events: none;
+}
+@keyframes task-burst {
+  from { opacity: 0.95; transform: scale(0.9); }
+  to { opacity: 0; transform: scale(2.1); }
+}
+
+.task-done {
+  color: hsl(var(--text-muted));
+  text-decoration: line-through;
+  text-decoration-color: hsl(var(--primary) / 0.55);
+  text-decoration-thickness: 1.5px;
+  opacity: 0.78;
+  transition:
+    color 0.2s,
+    opacity 0.2s;
+}
+
+.task-close,
+.task-remove {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 999px;
+  color: hsl(var(--text-muted));
+  transition:
+    background-color 0.18s,
+    color 0.18s,
+    transform 0.12s;
+}
+.task-close:hover,
+.task-remove:hover {
+  background: hsl(var(--danger) / 0.14);
+  color: hsl(var(--danger));
+}
+.task-close:active,
+.task-remove:active { transform: scale(0.9); }
+.task-close:focus-visible,
+.task-remove:focus-visible {
+  outline: 2px solid hsl(var(--focus-ring));
+  outline-offset: 2px;
+}

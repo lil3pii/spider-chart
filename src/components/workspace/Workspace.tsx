@@ -14,6 +14,7 @@ import { Drawer } from "@/components/ui/Drawer";
 import { FormMessage } from "@/components/ui/FormMessage";
 import { ChatPanel, type ChatState } from "@/components/chat/ChatPanel";
 import { GuidedTour } from "@/components/tour/GuidedTour";
+import { DailyTasksDialog } from "@/components/tasks/DailyTasksDialog";
 import type { TourLanguage } from "@/lib/tour/copy";
 import type { DetailData } from "@/components/workspace/types";
 import { callApi } from "@/lib/client/api";
@@ -126,7 +127,10 @@ export function Workspace({ fields, radar, parentId, selectedId, granularity, to
         <section data-tour="chart" className="float-panel relative rounded-lg border border-line bg-surface p-4" aria-labelledby="chart-heading">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h2 id="chart-heading" className="text-lg font-semibold">{t("chart.title")}</h2>
-            {pending ? <p role="status" className="text-sm text-fg-muted">{t("status.updating")}</p> : null}
+            <div className="flex flex-wrap items-center gap-2">
+              {pending ? <p role="status" className="text-sm text-fg-muted">{t("status.updating")}</p> : null}
+              <DailyTasksDialog today={today} />
+            </div>
           </div>
 
           <nav aria-label={t("crumb.label")} className="mb-3 flex flex-wrap items-center gap-1 text-sm">

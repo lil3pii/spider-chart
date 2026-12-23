@@ -92,6 +92,8 @@ service → envelope helper) is applied to route handlers.
 | POST | `/api/v1/scores/{id}/reject` and `/flag` | 7 | `scoreActionRequestSchema` | `scoreEntrySchema` | 200 | Rejected and flagged entries stay in the history but stop counting; only a confirmed score can be flagged |
 | GET | `/api/v1/scores/{id}/trace` | 7 | — | `scoreTraceSchema` | 200 | Message, activity and earlier versions of a score, plus its recomputation from the stored row |
 | GET | `/api/v1/usage/summary`, `/api/v1/usage/records` | 9 | `usageQuerySchema` | `usageSummarySchema` / paginated `usageRecordSchema` | 200 | Provider, model, range filters |
+| GET, POST | `/api/v1/tasks` | 10 | `dailyTaskQuerySchema` / `createDailyTaskRequestSchema` | `dailyTaskListSchema` / `dailyTaskSchema` | 200/201 | Daily to-do list, unscored and separate from fields. `?date=YYYY-MM-DD` picks the day; GET returns `{ date, items }` oldest first; titles are trimmed to 1-200 characters; strict contract |
+| PATCH, DELETE | `/api/v1/tasks/{id}` | 10 | `updateDailyTaskRequestSchema` | `dailyTaskSchema` | 200/204 | Tick a task done or back (`done`; `completedAt` is set or cleared only when the tick changes), rename it, or move it to another day; owner-only (404 otherwise) |
 
 ## 4. Rate limits (initial values, tuned in Phase 10)
 

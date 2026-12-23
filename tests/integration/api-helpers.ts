@@ -40,6 +40,10 @@ async function resolve(pathname: string): Promise<{ route: Module; id?: string }
     return { route: await import("@/app/api/v1/memory/[id]/route"), id: parts[1] as string };
   }
   if (parts[0] === "activities") return { route: await import("@/app/api/v1/activities/route") };
+  if (parts[0] === "tasks") {
+    if (parts.length === 1) return { route: await import("@/app/api/v1/tasks/route") };
+    return { route: await import("@/app/api/v1/tasks/[id]/route"), id: parts[1] as string };
+  }
   if (parts[0] === "chart") return { route: await import("@/app/api/v1/chart/radar/route") };
   if (parts[0] === "notes") return { route: await import("@/app/api/v1/notes/[id]/route"), id: parts[1] as string };
   if (parts[0] === "fields" && parts.length === 1) return { route: await import("@/app/api/v1/fields/route") };

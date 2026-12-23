@@ -40,7 +40,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   if (settings && settings.primaryColor !== DEFAULT_PRIMARY) {
     customStyle["--primary"] = hexToHslTriplet(settings.primaryColor);
     customStyle["--primary-deep"] = hexToHslTriplet(settings.primaryColor);
-    customStyle["--on-primary"] = pickOnColor(settings.primaryColor);
+    // Triplet like the theme tokens: every consumer reads it through hsl(var(--on-primary)).
+    customStyle["--on-primary"] = hexToHslTriplet(pickOnColor(settings.primaryColor));
   }
   if (settings && settings.secondaryColor !== DEFAULT_SECONDARY) {
     customStyle["--secondary"] = hexToHslTriplet(settings.secondaryColor);
