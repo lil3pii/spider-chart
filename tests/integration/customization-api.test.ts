@@ -32,6 +32,28 @@ describe.skipIf(!hasDatabase)("Phase 8 customization API", () => {
     expect(res.body?.error?.errors?.some((e) => e.code === "COLOR_UNREADABLE")).toBe(true);
   });
 
+  it("round-trips the daily-task tick style, heart colour and the Cosmos theme", async () => {
+    const { cookie } = await signUpUser();
+    const body = { themeId: "cosmos", taskTickStyle: "bat", taskHeartColor: "#A855F7" };
+    const res = await call("PATCH", "/settings", cookie, body);
+    expect(res.status).toBe(200);
+    expect(res.body?.data).toMatchObject(body);
+    const read = await call("GET", "/settings", cookie);
+    expect(read.body?.data).toMatchObject(body);
+  });
+
+  it("defaults the tick mark to the classic check and rejects unknown styles or bad heart colours", async () => {
+    const { cookie } = await signUpUser();
+    const initial = await call("GET", "/settings", cookie);
+    expect(initial.body?.data).toMatchObject({ taskTickStyle: "check", taskHeartColor: "#F43F5E" });
+    for (const style of ["popcorn", "heart", "spider", "slash", "bomb"]) {
+      expect((await call("PATCH", "/settings", cookie, { taskTickStyle: style })).status).toBe(200);
+    }
+    expect((await call("PATCH", "/settings", cookie, { taskTickStyle: "emoji" })).status).toBe(400);
+    expect((await call("PATCH", "/settings", cookie, { taskHeartColor: "red" })).status).toBe(400);
+    expect((await call("PATCH", "/settings", cookie, { themeId: "galaxy" })).status).toBe(400);
+  });
+
   it("rejects a field color that is unreadable on a surface and accepts a readable custom one", async () => {
     const { cookie } = await signUpUser();
     const bad = await call("POST", "/fields", cookie, { name: "Unreadable", color: "#0b0e14" });

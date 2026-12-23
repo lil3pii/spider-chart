@@ -28,6 +28,8 @@ export function toSettingsDto(row: SettingsRow): Settings {
   return {
     theme: row.theme,
     themeId: row.themeId,
+    taskTickStyle: row.taskTickStyle,
+    taskHeartColor: row.taskHeartColor,
     primaryColor: row.primaryColor,
     secondaryColor: row.secondaryColor,
     fontFamily: row.fontFamily,

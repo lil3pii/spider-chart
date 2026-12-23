@@ -11,6 +11,7 @@ const PASSWORD = process.env.RESPONSIVE_PASSWORD ?? "MatrixPass#2026x";
 const COMBOS = [
   ["aurora", "dark"], ["aurora", "light"], ["ember", "dark"], ["ember", "light"], ["mist", "dark"], ["mist", "light"],
   ["nebula", "dark"], ["nebula", "light"], ["sakura", "dark"], ["sakura", "light"], ["coast", "dark"], ["coast", "light"],
+  ["cosmos", "dark"], ["cosmos", "light"],
 ];
 
 function luminance(rgb) {

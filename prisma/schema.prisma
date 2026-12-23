@@ -34,6 +34,18 @@ enum ThemeId {
   nebula
   sakura
   coast
+  cosmos
+}
+
+/// What lands on the box when a daily task is ticked off (appearance setting, default check).
+enum TaskTickStyle {
+  check
+  popcorn
+  heart
+  bat
+  spider
+  slash
+  bomb
 }
 
 enum FontFamily {
@@ -298,6 +310,9 @@ model UserSettings {
   confirmPolicy  ConfirmPolicy @default(ask_always)
   /// When the guided tour was finished or dismissed. Null means the user has never seen it.
   tourCompletedAt DateTime?    @db.Timestamptz(6)
+  /// Daily tasks: which mark lands on the box when a task is ticked, and the heart colour.
+  taskTickStyle  TaskTickStyle @default(check)
+  taskHeartColor String        @default("#F43F5E") @db.VarChar(7)
   createdAt      DateTime      @default(now()) @db.Timestamptz(6)
   updatedAt      DateTime      @updatedAt @db.Timestamptz(6)
 }

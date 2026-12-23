@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation";
 import { useState, type CSSProperties, type FormEvent } from "react";
 import type { Settings, UpdateSettingsRequest } from "@/contracts/account";
 import { ThemePicker } from "@/components/settings/ThemePicker";
+import { TickStylePicker } from "@/components/settings/TickStylePicker";
 import { Button } from "@/components/ui/Button";
 import { SelectInput, TextInput } from "@/components/ui/Field";
 import { FormMessage } from "@/components/ui/FormMessage";
@@ -81,13 +82,24 @@ export function AppearanceSettings({ settings }: Props) {
   const [secondary, setSecondary] = useState(settings.secondaryColor);
   const [fontFamily, setFontFamily] = useState(settings.fontFamily);
   const [reducedMotion, setReducedMotion] = useState(settings.reducedMotion);
+  const [tickStyle, setTickStyle] = useState(settings.taskTickStyle);
+  const [heartColor, setHeartColor] = useState(settings.taskHeartColor);
   const [primaryCustom, setPrimaryCustom] = useState("");
   const [secondaryCustom, setSecondaryCustom] = useState("");
   const [state, setState] = useState<"idle" | "pending" | "saved" | "error">("idle");
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const body: UpdateSettingsRequest = { themeId, theme, primaryColor: primary, secondaryColor: secondary, fontFamily, reducedMotion };
+    const body: UpdateSettingsRequest = {
+      themeId,
+      theme,
+      primaryColor: primary,
+      secondaryColor: secondary,
+      fontFamily,
+      reducedMotion,
+      taskTickStyle: tickStyle,
+      taskHeartColor: heartColor,
+    };
     setState("pending");
     const result = await callApi<Settings>("/api/v1/settings", jsonInit("PATCH", body));
     if (result.ok) {
@@ -101,7 +113,8 @@ export function AppearanceSettings({ settings }: Props) {
 
   const inputInvalid =
     !(primary === DEFAULT_PRIMARY || (validHex(primary) && isAccessibleOnSurfaces(primary.toLowerCase()))) ||
-    !(secondary === DEFAULT_SECONDARY || (validHex(secondary) && isAccessibleOnSurfaces(secondary.toLowerCase())));
+    !(secondary === DEFAULT_SECONDARY || (validHex(secondary) && isAccessibleOnSurfaces(secondary.toLowerCase()))) ||
+    !validHex(heartColor);
 
   return (
     <form onSubmit={onSubmit} className="space-y-5 rounded-lg border border-line bg-surface p-4" aria-labelledby="appearance-heading">
@@ -158,6 +171,18 @@ export function AppearanceSettings({ settings }: Props) {
         <option value="on">{t("appearance.reducedMotion.on")}</option>
         <option value="off">{t("appearance.reducedMotion.off")}</option>
       </SelectInput>
+
+      <div className="space-y-2 border-t border-line-soft pt-4" data-testid="tick-style-section">
+        <h3 className="text-sm font-semibold uppercase tracking-wider text-fg-faint">{t("tasks.tickStyle.title")}</h3>
+        <p className="text-sm text-fg-muted">{t("tasks.tickStyle.intro")}</p>
+        <TickStylePicker
+          value={tickStyle}
+          onChange={setTickStyle}
+          heartColor={heartColor}
+          onHeartColor={setHeartColor}
+          disabled={state === "pending"}
+        />
+      </div>
 
       {/* Live preview with the exact token pipeline the layout uses (HSL triplets, derived text color). */}
       <div

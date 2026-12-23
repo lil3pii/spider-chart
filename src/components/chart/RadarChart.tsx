@@ -3,6 +3,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { RadarAxis } from "@/contracts/scoring";
 import { interpolateValues, MORPH_MS } from "@/lib/chart/animation";
 import { buildRadarGeometry } from "@/lib/chart/geometry";
+import { GalaxyRing } from "@/components/chart/GalaxyRing";
 import { t } from "@/lib/i18n/t";
 
 type Props = {
@@ -238,6 +239,8 @@ export function RadarChart({ axes, selectedId, onSelect, reducedMotion = "system
     <div>
       {/* The stage: a floating object with its own light, not a rectangle drawn on the page. */}
       <div className="chart-stage">
+        {/* Cosmos identity only (CSS hides it elsewhere): a slow spiral galaxy turning around the plot. */}
+        <GalaxyRing />
         <div className="chart-aura" aria-hidden="true" />
         <div className="chart-orbit" aria-hidden="true" />
 
@@ -250,7 +253,7 @@ export function RadarChart({ axes, selectedId, onSelect, reducedMotion = "system
           </span>
         </div>
 
-        <div className="relative mx-auto w-full overflow-hidden rounded-lg" style={{ maxWidth: "min(100%, 46rem)" }}>
+        <div className="relative z-[1] mx-auto w-full overflow-hidden rounded-lg" style={{ maxWidth: "min(100%, 46rem)" }}>
           <svg
             ref={svgRef}
             viewBox={`${camera.cx - view / 2} ${camera.cy - view / 2} ${view} ${view}`}

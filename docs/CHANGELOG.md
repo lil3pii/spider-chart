@@ -1,5 +1,32 @@
 # Changelog
 
+## Daily tasks tick marks, completion fill, Cosmos theme with a galaxy ring, tour task step (2026-12-23)
+
+- **Tick marks (Settings -> Appearance):** `UserSettings.taskTickStyle` (check, popcorn, heart, bat, spider,
+  slash, bomb; migration `20261223190000_cosmos_theme_task_tick_styles`) and `taskHeartColor`. Every mark is
+  hand-drawn SVG (no emoji) with its own box skin and entrance animation: the classic tick draws in and bursts;
+  popcorn pops out of a striped bucket; a heart beats once in the chosen colour; a bat swoops in against a
+  midnight-moon box; a spider drops on a thread and keeps a slow sway; a bomb drops in with a flickering fuse;
+  `slash` cuts the whole task row in half across the middle and strikes the title through. Animations play only
+  on a fresh tick (`.task-fresh`, 1.5 s) - rows that were already done when the window opens stay still.
+- **Completion fill:** ticking a task runs a soft gradient fill through the row from the start edge with a
+  leading glow and a one-shot sheen; it reverses when a task is unticked.
+- **Settings picker:** `TickStylePicker` shows seven option cards with live vector previews (hover/selected
+  replay the animation), plus six heart-colour swatches and a custom #RRGGBB field.
+- **Cosmos theme (7th identity, Dark + Light):** deep-space palette (starlight periwinkle, violet, galaxy gold)
+  added to `tokens.css`; tokens:check now covers 700 pairs across 14 combinations and the browser matrix 14/14.
+- **Galaxy ring (`GalaxyRing`, Cosmos only):** four spiral arms with bright spines, a blurred dust ring, 52
+  twinkling stars and 6 cross flares, masked to an annulus outside the radar ring and its labels so the plot
+  stays clean; arms turn in 190 s, dust drifts the other way in 320 s; `pointer-events: none`; stops under
+  reduced motion. Hidden in the other six identities; the default dashed orbit is hidden under Cosmos.
+- **Guided tour:** new step 4 of 8 ("Tick something off for today") spotlighting the Daily tasks button;
+  tour copy regenerated (`.local/gen-tour-copy.mjs`).
+- **API/contracts:** `settingsSchema` carries `taskTickStyle` and `taskHeartColor`; `toSettingsDto` returns
+  them; integration tests cover round-trip, defaults and rejection of unknown styles/colours.
+- **Media and docs:** README gallery now shows Cosmos, the tick picker and the heart-ticked task; screenshots
+  `cosmos.png` and `tick-styles.png` added; demo video re-recorded (Cosmos + zoom + heart tick + picking the
+  bomb mark + bomb tick); docs/DESIGN_SYSTEM.md, DATABASE.md and API_CONTRACTS.md updated.
+
 ## Publishing preparation (2026-12-23)
 
 - **README:** new hero (badges, description, highlights), Quick start (Docker PostgreSQL, required `.env.local`

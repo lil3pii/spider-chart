@@ -24,8 +24,11 @@ history, scores, memory - stays in your database whichever AI provider you conne
 - **Bring your own key:** OpenRouter, OpenAI and OpenAI-compatible providers; keys are encrypted server-side
   (AES-256-GCM, versioned master key) and never shown again.
 - **Memory you control:** AI suggestions stay pending until you confirm them; only confirmed items are sent.
-- **Daily tasks:** a small per-day checklist with animated tick boxes - kept separate from the radar.
-- **Guided tour** and **twelve theme combinations** (six identities, dark and light each).
+- **Daily tasks:** a small per-day checklist, kept separate from the radar. Ticking a task fills its row and
+  lands a mark of your choice on the box: classic tick, popcorn, heart (in any colour), bat, spider, a blade
+  slash that cuts the row in half, or a bomb with a burning fuse.
+- **Guided tour** (now including the daily-tasks step) and **fourteen theme combinations** (seven identities,
+  dark and light each), including **Cosmos**: deep space with a slow spiral galaxy turning around the chart.
 - **Persian and English conversations:** the assistant replies in the language set on your profile; the
   interface itself is English in this version.
 
@@ -70,20 +73,23 @@ pull request: [.github/workflows/ci.yml](.github/workflows/ci.yml).
 
 ## Screenshots
 
-| Workspace (Aurora, dark) | Daily tasks |
-|--------------------------|-------------|
-| ![Workspace in the Aurora dark theme](docs/screenshots/workspace-dark.png) | ![Daily tasks window with ticked tasks](docs/screenshots/daily-tasks.png) |
-| **Chart zoom** | **Guided tour** |
-| ![Radar chart zoomed in with the score ledger below it](docs/screenshots/chart-zoom.png) | ![First step of the guided tour, spotlight on the chart](docs/screenshots/guided-tour-step.png) |
-| **Six theme identities** | **Workspace (light mode)** |
-| ![Theme picker with all six identities](docs/screenshots/themes.png) | ![Workspace in the Aurora light theme](docs/screenshots/workspace-light.png) |
+| Workspace (Aurora, dark) | Cosmos: deep space with a galaxy ring |
+|--------------------------|---------------------------------------|
+| ![Workspace in the Aurora dark theme](docs/screenshots/workspace-dark.png) | ![Cosmos theme with the spiral galaxy ring around the radar chart](docs/screenshots/cosmos.png) |
+| **Daily tasks (heart mark)** | **Tick mark picker in Settings** |
+| ![Daily tasks window with a ticked task, a heart mark and the completion fill running through the row](docs/screenshots/daily-tasks.png) | ![Settings: seven tick marks with live previews and the heart colour choices](docs/screenshots/tick-styles.png) |
+| **Chart zoom** | **Guided tour: daily-tasks step** |
+| ![Radar chart zoomed in with the score ledger below it](docs/screenshots/chart-zoom.png) | ![Guided tour step 4 of 8, spotlight on the Daily tasks button](docs/screenshots/guided-tour-step.png) |
+| **Seven theme identities** | **Workspace (light mode)** |
+| ![Theme picker with all seven identities](docs/screenshots/themes.png) | ![Workspace in the Aurora light theme](docs/screenshots/workspace-light.png) |
 | **Guided tour invitation** | **Mobile (375 px)** |
 | ![Guided tour invitation anchored on the assistant avatar](docs/screenshots/guided-tour.png) | ![Workspace on a phone-sized viewport](docs/screenshots/mobile.png) |
 
 ### Demo video
 
-[Watch the walkthrough (WebM, 1280x720, ~15 s)](docs/media/demo.webm): the workspace, zooming the radar chart,
-and ticking a task in the daily tasks window. Any modern browser plays the file.
+[Watch the walkthrough (WebM, 1280x720, ~39 s)](docs/media/demo.webm): the Cosmos workspace and its galaxy
+ring, zooming the radar chart, ticking a task with the heart mark, picking the bomb mark in Settings and
+ticking a task with it. Any modern browser plays the file.
 
 ## Documentation map
 
@@ -187,8 +193,9 @@ Target structure (full tree in [ARCHITECTURE.md §5.2](docs/ARCHITECTURE.md)). C
 | `src/components/providers/*`, `src/app/settings/page.tsx` | Key management UI | implemented-unverified |
 | `scripts/scan-bundle.mjs` | Client bundle secret scan: key patterns, server-only identifiers and configured env values (runs after build) | implemented; passes, mutation-checked |
 | `src/lib/theme/appearance.ts`, `src/lib/chart/animation.ts` | Color/contrast math for customization, pure radar morph interpolation | implemented; unit tested (12 tests) |
-| `src/app/tokens.css` (twelve theme × mode systems: Aurora, Ember, Mist, Nebula, Sakura, Coast × Dark/Light), `src/components/settings/ThemePicker.tsx`, `src/components/ui/GitHubFooter.tsx`, `src/components/ui/Drawer.tsx` | Theme identities in production: multi-level token systems, theme picker, GitHub footer, mobile drawer | implemented; tokens:check verifies 600 pairs across all 12 combinations; browser matrix passes 12/12 |
-| `scripts/theme-matrix-check.mjs` | Playwright check of all twelve theme/mode combinations: attributes, distinct atmospheres, live numeric WCAG contrast (body text and primary buttons) | implemented; 12/12 pass |
+| `src/app/tokens.css` (fourteen theme × mode systems: Aurora, Ember, Mist, Nebula, Sakura, Coast, Cosmos × Dark/Light), `src/components/settings/ThemePicker.tsx`, `src/components/ui/GitHubFooter.tsx`, `src/components/ui/Drawer.tsx` | Theme identities in production: multi-level token systems, theme picker, GitHub footer, mobile drawer | implemented; tokens:check verifies 700 pairs across all 14 combinations; browser matrix passes 14/14 |
+| `src/components/tasks/TickGlyphs.tsx`, `src/components/settings/TickStylePicker.tsx`, `src/components/chart/GalaxyRing.tsx` | Daily-task tick marks (check, popcorn, heart, bat, spider, slash, bomb) with per-style box skins and animations; settings picker with live previews and heart colour; Cosmos galaxy ring around the radar (annulus-masked, animated) | implemented; browser-verified (tick styles, heart colour, galaxy layer, settings save, tour step 4 of 8) |
+| `scripts/theme-matrix-check.mjs` | Playwright check of all fourteen theme/mode combinations: attributes, distinct atmospheres, live numeric WCAG contrast (body text and primary buttons) | implemented; 14/14 pass |
 | `src/components/settings/AppearanceSettings.tsx`, `src/components/ui/Drawer.tsx` | Appearance form (theme, colors, font, motion) and the mobile drawer | implemented; browser-verified |
 | `src/contracts/usage.ts`, `src/lib/services/usage.ts`, `src/app/api/v1/usage/**`, `src/app/usage/page.tsx` | Usage and cost dashboard: records and summary with read-time estimates from the versioned price table (D-71) | implemented; integration tested; page browser-verified (empty state) |
 | `scripts/responsive-check.mjs` | Playwright check of the 375/768/1440 layouts and the reduced-motion paths (uses the local Chrome channel) | implemented; 13 checks pass |
@@ -270,7 +277,7 @@ verified by recorded command output; otherwise it is reported as `implemented-un
 | `npm run db:seed` | optional | Create one login user from `SEED_USER_EMAIL` / `SEED_USER_PASSWORD` |
 | `npm run bundle:scan` | after `npm run build` | Scan the client bundle for secrets and server-only identifiers |
 | `node scripts/responsive-check.mjs` | with `npm run dev` running and a local Chrome | Verify the 375/768/1440 layouts and the reduced-motion paths (screenshots in `.local/responsive/`) |
-| `node scripts/theme-matrix-check.mjs` | with a running server and a local Chrome | Verify all twelve theme × mode combinations with live numeric contrast |
+| `node scripts/theme-matrix-check.mjs` | with a running server and a local Chrome | Verify all fourteen theme × mode combinations with live numeric contrast |
 | `node scripts/e2e-critical-flows.mjs` | with a running server (dev or `next start`) and a local Chrome | 14 critical user flows end to end |
 | `node scripts/openrouter-roundtrip.mjs` | needs `OPENROUTER_API_KEY` + `OPENROUTER_TEST_MODEL` (a `:free` model) in `.env.local` and a running server | One real round trip: prove-free → chat → proposal → confirm → chart → replay without duplicates; minimal provider calls; never prints the key |
 | `npm run dev`, `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build`, `npm run verify` | after `npm install` | Application workflow; `verify` runs every gate |
@@ -330,10 +337,12 @@ Vocabulary: not implemented, in progress, complete, affected by bug, implemented
 | Phase 8: chart shape animation, subchart transitions, collapsible sidebar and mobile drawer, theme/font/color customization with persistence, reduced-motion support | implemented and browser-verified (2026-11-11): 13/13 Playwright checks pass at 375/768/1440 px (screenshots in `.local/responsive/`); customization persists after refresh; settings colors are validated server-side for contrast. Chart morph is covered by unit tests and runs on every real data change; frame-by-frame smoothness was not automatically asserted |
 | Phase 9: usage and cost dashboard (`/usage`, `/api/v1/usage/records`, `/api/v1/usage/summary`) | implemented (2026-11-11): records and summary with provider/model/range filters, per-user isolation, actual provider costs vs read-time estimates from the price table labeled separately, unknown when no pricing source exists; integration tested with fixtures; page browser-verified. Rows with real provider-reported costs appear as soon as real AI calls happen (none yet — the live round trip is still pending) |
 | Second official provider adapter (OpenAI, REQ-PRV-01) | implemented (2026-11-11, D-72): connection validation, model listing, chat with structured-output flag kept `unknown` until a real verified round trip, typed error mapping; opt-in live test added. Unit-tested (10 tests); a real OpenAI request still needs an owner-configured key |
-| Phase 10A: Aurora design baseline in production (three themes × Dark/Light, ambient background, radar v3 treatment, typography, GitHub footer) | implemented (2026-11-12); the owner approved the Design Baseline v3 direction and all three identities after reviewing production screenshots; final per-page/responsive visual acceptance is still pending the owner's review of the running app. tokens.css now carries twelve coordinated systems (six identities × Dark/Light, see CHANGELOG Rounds 8-11); `tokens:check` verifies 600 contrast pairs; `theme-matrix-check.mjs` 12/12 with live numeric contrast; production-build screenshots at 375/768/1440 in `.local/audit/` |
+| Phase 10A: Aurora design baseline in production (three themes × Dark/Light, ambient background, radar v3 treatment, typography, GitHub footer) | implemented (2026-11-12); the owner approved the Design Baseline v3 direction and all three identities after reviewing production screenshots; final per-page/responsive visual acceptance is still pending the owner's review of the running app. tokens.css now carries fourteen coordinated systems (seven identities × Dark/Light, see CHANGELOG); `tokens:check` verifies 700 contrast pairs; `theme-matrix-check.mjs` 14/14 with live numeric contrast; production-build screenshots at 375/768/1440 in `.local/audit/` |
 | Phase 10 critical-flow E2E (`scripts/e2e-critical-flows.mjs`) | implemented (2026-11-12): registration, UI login, session persistence, protected redirect, field creation, nested navigation, manual logging + score display, theme persistence, reduced motion, usage page, mobile drawer and logout — 14/14 pass against the production build. Found and fixed the settings-save bug, the P2002 lazy-row race and the missing data-font/data-reduced-motion attributes |
 | Phase 10 release readiness: production SMTP email, CSP, backup/restore rehearsal, security classification | implemented (2026-11-12): SMTP transport tested over a real handshake (D-75, 2/2); CSP enforced on every route with E2E green (D-76, inline-script residual documented as CSP-1); pg_dump→pg_restore rehearsal with identical counts, constraints and migrations (DEPLOYMENT §10); SECURITY §11 classifies Critical (none), Release blockers (OpenRouter live only) and Accepted limitations; regression run shows non-test data unchanged around a full verify |
 | Provider-change data preservation (owner-approved test) | implemented (2026-11-12): `provider-switch-preserves-data.test.ts` seeds field + scored activity + conversation + memory, replaces the key and switches the default provider; all rows survive unchanged (1/1, part of `npm run verify`). Closes the verification gap recorded in SECURITY §11.3 |
+| Daily-task tick marks, completion fill, Cosmos theme with the galaxy ring, guided-tour tasks step (2026-12-23) | implemented and browser-verified: 89/89 checks covering all seven tick styles, animations only on a fresh tick, row fill, heart colour, galaxy layer visible only in Cosmos with rotation/twinkle, settings save and tour step 4 of 8; `theme-matrix-check.mjs` 14/14; `tokens:check` 700 pairs; settings API integration tests added |
+| Daily-task tick marks, completion fill, Cosmos theme with the galaxy ring, guided-tour tasks step (2026-12-23) | implemented and browser-verified: 89/89 checks covering all seven tick styles, animations only on a fresh tick, row fill, heart colour, galaxy layer visible only in Cosmos with rotation/twinkle, settings save and tour step 4 of 8; `theme-matrix-check.mjs` 14/14; `tokens:check` 700 pairs; settings API integration tests added |
 
 ## 20. Known bugs and decisions
 

@@ -39,14 +39,25 @@ export const updateProfileRequestSchema = profileSchema
   .partial()
   .refine((value) => Object.keys(value).length > 0, { error: "At least one property is required" });
 
+/**
+ * Daily-task tick marks (appearance). `check` is the classic stroke; the others are drawn glyphs that
+ * land on the task box when a task is ticked. `slash` cuts the whole row in half instead of a glyph.
+ */
+export const TASK_TICK_STYLES = ["check", "popcorn", "heart", "bat", "spider", "slash", "bomb"] as const;
+export type TaskTickStyle = (typeof TASK_TICK_STYLES)[number];
+
 export const settingsSchema = z.strictObject({
   theme: z.enum(["light", "dark", "system"]),
   /**
    * Visual identity (Phase 10A). Each identity owns a coordinated Dark and Light system: Aurora
    * (default), Ember, Mist, plus Nebula, Sakura and Coast — deliberately separate palettes rather
-   * than one hue rotated.
+   * than one hue rotated. Cosmos is the deep-space identity whose chart is ringed by a galaxy.
    */
-  themeId: z.enum(["aurora", "ember", "mist", "nebula", "sakura", "coast"]),
+  themeId: z.enum(["aurora", "ember", "mist", "nebula", "sakura", "coast", "cosmos"]),
+  /** What lands on the box when a daily task is ticked. */
+  taskTickStyle: z.enum(TASK_TICK_STYLES),
+  /** Colour of the heart tick (also tints its box glow). */
+  taskHeartColor: colorSchema,
   /** Null until the guided tour is finished or dismissed; then the moment it happened. */
   tourCompletedAt: isoDateTimeSchema.nullable(),
   primaryColor: colorSchema,

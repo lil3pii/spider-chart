@@ -473,6 +473,80 @@
   --accent-soft: 28 78% 34% / .1;
 }
 
+/* ---------- Cosmos Dark — deep space, the galaxy identity ---------- */
+[data-theme="cosmos"] {
+  --bg: 234 46% 4%;
+  --bg-deep: 238 52% 2%;
+  --surface: 234 34% 9% / .82;
+  --surface-solid: 234 34% 9%;
+  --surface-raised: 234 32% 12% / .94;
+  --surface-muted: 234 30% 14% / .85;
+  --surface-inset: 236 40% 6%;
+  --border: 232 26% 27% / .75;
+  --text: 228 36% 96%;
+  --text-muted: 232 16% 70%;
+  --text-faint: 232 16% 74%;
+  --primary: 228 92% 77%;
+  --primary-deep: 232 74% 62%;
+  --on-primary: 236 60% 6%;
+  --primary-100: 228 70% 93%;
+  --primary-300: 228 64% 82%;
+  --primary-500: 228 92% 77%;
+  --primary-700: 232 74% 62%;
+  --primary-900: 234 60% 36%;
+  --secondary: 268 70% 78%;
+  --tertiary: 172 60% 62%;
+  --accent: 32 96% 67%;
+  --success: 152 60% 54%;
+  --warning: 38 92% 62%;
+  --danger: 0 84% 70%;
+  --focus-ring: 196 95% 68%;
+  --chart-1: 228 92% 77%;
+  --chart-2: 196 88% 68%;
+  --chart-3: 172 60% 58%;
+  --chart-4: 268 70% 78%;
+  --chart-5: 330 72% 76%;
+  --chart-6: 32 96% 67%;
+  --accent-soft: 32 96% 67% / .14;
+}
+
+/* ---------- Cosmos Light — the same sky at dawn ---------- */
+[data-theme="cosmos"][data-mode="light"] {
+  --bg: 230 46% 97%;
+  --bg-deep: 232 38% 92%;
+  --surface: 0 0% 100% / .9;
+  --surface-solid: 0 0% 100%;
+  --surface-raised: 230 42% 99% / .96;
+  --surface-muted: 232 36% 93% / .85;
+  --surface-inset: 232 36% 94%;
+  --border: 232 24% 84% / .9;
+  --text: 234 36% 14%;
+  --text-muted: 232 14% 40%;
+  --text-faint: 232 12% 44%;
+  --primary: 230 64% 46%;
+  --primary-deep: 233 68% 38%;
+  --on-primary: 0 0% 100%;
+  --primary-100: 230 72% 94%;
+  --primary-300: 230 58% 82%;
+  --primary-500: 230 64% 46%;
+  --primary-700: 233 68% 38%;
+  --primary-900: 234 60% 27%;
+  --secondary: 268 50% 46%;
+  --tertiary: 172 55% 30%;
+  --accent: 30 82% 38%;
+  --success: 152 55% 29%;
+  --warning: 30 82% 31%;
+  --danger: 0 70% 45%;
+  --focus-ring: 230 85% 36%;
+  --chart-1: 230 64% 46%;
+  --chart-2: 204 72% 40%;
+  --chart-3: 172 55% 32%;
+  --chart-4: 268 50% 48%;
+  --chart-5: 330 58% 46%;
+  --chart-6: 30 82% 38%;
+  --accent-soft: 30 82% 38% / .1;
+}
+
 /* Gradient tokens are full CSS values (not triplets) and are not contrast-checked here;
    the UI classes that consume them are verified in the browser matrix. */
 :root, [data-theme="aurora"] {
@@ -552,6 +626,20 @@
   --grad-edge: linear-gradient(90deg, #11786e66, #1f62843d 45%, transparent 80%);
   --glow-primary: 0 0 0 1px #11786e24;
   --glow-point: 0 0 0 3px #11786e26;
+}
+
+[data-theme="cosmos"] {
+  --grad-score: linear-gradient(90deg, hsl(228 92% 77%), hsl(268 70% 78%) 52%, hsl(32 96% 67%));
+  --grad-edge: linear-gradient(90deg, hsl(228 92% 77% / 0.6), hsl(268 70% 78% / 0.34) 42%, hsl(32 96% 67% / 0.26) 72%, transparent);
+  --glow-primary: 0 0 24px hsl(228 92% 76% / 0.46);
+  --glow-point: 0 0 10px hsl(228 96% 82% / 0.9), 0 0 26px hsl(228 92% 74% / 0.45);
+}
+
+[data-theme="cosmos"][data-mode="light"] {
+  --grad-score: linear-gradient(90deg, hsl(230 64% 46%), hsl(268 50% 48%));
+  --grad-edge: linear-gradient(90deg, hsl(230 64% 46% / 0.4), hsl(204 72% 40% / 0.25) 45%, transparent 80%);
+  --glow-primary: 0 0 0 1px hsl(230 64% 46% / 0.14);
+  --glow-point: 0 0 0 3px hsl(230 64% 46% / 0.15);
 }
 
 /* Ambient lighting, orbital motif, grain — one implementation, themed by the tokens above */

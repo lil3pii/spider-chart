@@ -63,7 +63,7 @@ service → envelope helper) is applied to route handlers.
 |--------|------|-------|----------------|-----------------|---------|-------|
 | GET | `/api/health` | 1 | — | `{ ok, db }` | 200 | Public; no version or secret detail |
 | GET, PATCH | `/api/v1/profile` | 2 | `updateProfileRequestSchema` | `profileSchema` | 200 | Goals text included |
-| GET, PATCH | `/api/v1/settings` | 2/8 | `updateSettingsRequestSchema` | `settingsSchema` | 200 | Theme, colors, font, reduced motion |
+| GET, PATCH | `/api/v1/settings` | 2/8 | `updateSettingsRequestSchema` | `settingsSchema` | 200 | Theme identity (7) and mode, colors, font, reduced motion, `taskTickStyle`, `taskHeartColor` |
 | GET | `/api/v1/fields` | 3 | `listFieldsQuerySchema` | paginated `fieldSchema` | 200 | `includeArchived`, `parentId` filters |
 | POST | `/api/v1/fields` | 3 | `createFieldRequestSchema` | `fieldSchema` | 201 | Depth and count limits enforced |
 | GET | `/api/v1/fields/{id}` | 3/4 | `getFieldQuerySchema` | `fieldDetailSchema` | 200 | `?include=children,settingsHistory` (whitelist, Phase 4) |

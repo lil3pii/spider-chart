@@ -74,7 +74,7 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
     <>
       <h1 className="text-2xl font-semibold">{t("home.title")}</h1>
       <p className="mb-4 text-fg-muted">{t("home.welcome", { email: user.email })}</p>
-      <Workspace fields={fields} radar={radar} parentId={parentId} selectedId={selectedId} granularity={granularity} today={today} detail={detail} chat={chat} reducedMotion={settings.reducedMotion} tourLanguage={tourLanguage} tourPending={tourPending} />
+      <Workspace fields={fields} radar={radar} parentId={parentId} selectedId={selectedId} granularity={granularity} today={today} detail={detail} chat={chat} reducedMotion={settings.reducedMotion} tickStyle={settings.taskTickStyle} heartColor={settings.taskHeartColor} tourLanguage={tourLanguage} tourPending={tourPending} />
     </>
   );
 }

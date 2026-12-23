@@ -22,6 +22,8 @@ const COMBOS = [
   ["Sakura Light", /\[data-theme="sakura"\]\[data-mode="light"\]\s*\{([\s\S]*?)\n\}/],
   ["Coast Dark", /\[data-theme="coast"\]\s*\{([\s\S]*?)\n\}/],
   ["Coast Light", /\[data-theme="coast"\]\[data-mode="light"\]\s*\{([\s\S]*?)\n\}/],
+  ["Cosmos Dark", /\[data-theme="cosmos"\]\s*\{([\s\S]*?)\n\}/],
+  ["Cosmos Light", /\[data-theme="cosmos"\]\[data-mode="light"\]\s*\{([\s\S]*?)\n\}/],
 ];
 
 // Triplets, optionally with "/ alpha" for glass surfaces.

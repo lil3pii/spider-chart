@@ -1,20 +1,26 @@
 "use client";
 // Daily tasks window: a small dialog opened from the chart header. A task is plain text tied to one day;
-// after it is added the checkbox sits in front of it, and ticking it plays the draw-in tick, the pop and
-// the burst ring (see .task-check rules in globals.css).
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+// after it is added the checkbox sits in front of it, and ticking it plays the chosen tick mark (see
+// TickGlyphs.tsx and the "Tick mark styles" rules in globals.css) together with the fill that runs
+// through the row. A row that was already done when the window opens shows the finished state without
+// replaying the animation: only a tick the user just made carries the transient `.task-fresh` class.
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import type { DailyTask, DailyTaskList } from "@/contracts/tasks";
 import { Button } from "@/components/ui/Button";
 import { FormMessage } from "@/components/ui/FormMessage";
+import { TickGlyph, type TaskTickStyle } from "@/components/tasks/TickGlyphs";
 import { callApi, jsonInit } from "@/lib/client/api";
 import { t } from "@/lib/i18n/t";
 
 const inputClass =
   "mt-1 block min-h-11 w-full rounded-md border border-line bg-surface px-3 py-2 text-fg placeholder:text-fg-muted";
 
-type Props = { today: string };
+/** How long `.task-fresh` stays on a just-ticked row: longer than every mark's entrance animation. */
+const FRESH_MS = 1500;
 
-export function DailyTasksDialog({ today }: Props) {
+type Props = { today: string; tickStyle: TaskTickStyle; heartColor: string };
+
+export function DailyTasksDialog({ today, tickStyle, heartColor }: Props) {
   const [open, setOpen] = useState(false);
   const [date, setDate] = useState(today);
   const [items, setItems] = useState<DailyTask[]>([]);
@@ -30,6 +36,25 @@ export function DailyTasksDialog({ today }: Props) {
   const version = useRef(0);
   // Guards a double-click / Enter twice before React re-renders the disabled button: one request, one task.
   const addingRef = useRef(false);
+  // Ids ticked in this session; the transient class that starts the mark's entrance animation.
+  const [fresh, setFresh] = useState<Record<string, true>>({});
+  const freshTimers = useRef<number[]>([]);
+  useEffect(() => () => {
+    for (const timer of freshTimers.current) window.clearTimeout(timer);
+  }, []);
+
+  function markFresh(id: string) {
+    setFresh((current) => ({ ...current, [id]: true }));
+    const timer = window.setTimeout(() => {
+      setFresh((current) => {
+        if (!current[id]) return current;
+        const next = { ...current };
+        delete next[id];
+        return next;
+      });
+    }, FRESH_MS);
+    freshTimers.current.push(timer);
+  }
 
   const load = useCallback(async (forDate: string) => {
     const seq = sequence.current + 1;
@@ -113,6 +138,7 @@ export function DailyTasksDialog({ today }: Props) {
     setItems((current) =>
       current.map((item) => (item.id === task.id ? { ...item, done: next, completedAt: next ? new Date().toISOString() : null } : item)),
     );
+    if (next) markFresh(task.id);
     const result = await callApi<DailyTask>(`/api/v1/tasks/${task.id}`, jsonInit("PATCH", { done: next }));
     if (!result.ok) {
       setItems((current) => current.map((item) => (item.id === task.id ? task : item)));
@@ -137,7 +163,7 @@ export function DailyTasksDialog({ today }: Props) {
 
   return (
     <>
-      <Button variant="secondary" data-testid="tasks-open" onClick={openWindow} className="gap-1.5">
+      <Button variant="secondary" data-testid="tasks-open" data-tour="tasks" onClick={openWindow} className="gap-1.5">
         <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4">
           <path d="M4 7.5 L7 10.5 L12 4.8" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
           <path d="M4 16.5 L7 19.5 L12 13.8" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
@@ -159,6 +185,7 @@ export function DailyTasksDialog({ today }: Props) {
             aria-modal="true"
             aria-labelledby="tasks-dialog-heading"
             className="task-window relative flex max-h-[min(38rem,88vh)] w-full max-w-md flex-col gap-3 rounded-2xl border border-line p-4"
+            style={{ "--tick-heart": heartColor } as CSSProperties}
           >
             <div className="flex items-start justify-between gap-3">
               <div>
@@ -204,33 +231,54 @@ export function DailyTasksDialog({ today }: Props) {
               {loading && items.length === 0 ? <p className="py-2 text-sm text-fg-muted">{t("tasks.loading")}</p> : null}
               {!loading && !loadError && items.length === 0 ? <p className="py-2 text-sm text-fg-muted">{t("tasks.empty")}</p> : null}
               <ul className="space-y-2">
-                {items.map((task) => (
-                  <li key={task.id} className="task-row flex items-center gap-2.5 rounded-xl border border-line/80 bg-surface px-2.5 py-2">
-                    <button
-                      type="button"
-                      role="checkbox"
-                      aria-checked={task.done}
-                      aria-label={t("tasks.toggle", { title: task.title })}
-                      className="task-check shrink-0"
-                      onClick={() => void toggle(task)}
-                    >
-                      <svg className="task-check-mark" viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M5 12.8 L10 17.5 L19 6.8" />
-                      </svg>
-                    </button>
-                    <span className={task.done ? "task-done min-w-0 flex-1 break-words text-sm" : "min-w-0 flex-1 break-words text-sm text-fg"} dir="auto">{task.title}</span>
-                    <button
-                      type="button"
-                      aria-label={t("tasks.delete", { title: task.title })}
-                      className="task-remove shrink-0"
-                      onClick={() => void remove(task)}
-                    >
-                      <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4">
-                        <path d="M6 6 L18 18 M18 6 L6 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-                      </svg>
-                    </button>
-                  </li>
-                ))}
+                {items.map((task) => {
+                  const slashed = task.done && tickStyle === "slash";
+                  const rowClass = [
+                    "task-row flex items-center gap-2.5 rounded-xl border border-line/80 bg-surface px-2.5 py-2",
+                    task.done ? "is-done" : "",
+                    fresh[task.id] ? "task-fresh" : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" ");
+                  return (
+                    <li key={task.id} data-tick={tickStyle} className={rowClass}>
+                      {/* Completion fill: a layer clipped to the row that runs from the start edge to the end. */}
+                      <span className="task-fill-clip" aria-hidden="true">
+                        <span className="task-fill" />
+                      </span>
+                      <button
+                        type="button"
+                        role="checkbox"
+                        aria-checked={task.done}
+                        aria-label={t("tasks.toggle", { title: task.title })}
+                        className="task-check shrink-0"
+                        onClick={() => void toggle(task)}
+                      >
+                        <TickGlyph style={tickStyle} />
+                      </button>
+                      {slashed ? (
+                        <span className="task-slash-text min-w-0 flex-1 break-words text-sm text-fg-muted" dir="auto">
+                          <span className="task-slash-half task-slash-top" aria-hidden="true">{task.title}</span>
+                          <span className="task-slash-half task-slash-bottom" aria-hidden="true">{task.title}</span>
+                          <span className="sr-only">{task.title}</span>
+                        </span>
+                      ) : (
+                        <span className={task.done ? "task-done min-w-0 flex-1 break-words text-sm" : "min-w-0 flex-1 break-words text-sm text-fg"} dir="auto">{task.title}</span>
+                      )}
+                      {slashed ? <span className="task-cut-line" aria-hidden="true" /> : null}
+                      <button
+                        type="button"
+                        aria-label={t("tasks.delete", { title: task.title })}
+                        className="task-remove shrink-0"
+                        onClick={() => void remove(task)}
+                      >
+                        <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4">
+                          <path d="M6 6 L18 18 M18 6 L6 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                        </svg>
+                      </button>
+                    </li>
+                  );
+                })}
               </ul>
             </div>
 

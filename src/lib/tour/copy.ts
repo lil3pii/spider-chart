@@ -30,7 +30,7 @@ export type TourCopy = {
 export const TOUR: Record<TourLanguage, TourCopy> = {
   en:   {
     inviteTitle: "A quick tour?",
-    inviteBody: "I can show you the chart, how to add a field, and how to connect the AI. About a minute.",
+    inviteBody: "I can show you the chart, how to add a field, daily tasks, and how to connect the AI. About a minute.",
     inviteContinue: "Show me",
     inviteSkip: "No thanks",
     skip: "Skip tour",
@@ -57,6 +57,11 @@ export const TOUR: Record<TourLanguage, TourCopy> = {
       target: "[data-tour=\"add-field\"]",
     },
     {
+      title: "Tick something off for today",
+      body: "Daily tasks is a small checklist for today. Add what needs doing and tick it when it is done. The tick mark itself can be swapped in Settings.",
+      target: "[data-tour=\"tasks\"]",
+    },
+    {
       title: "Tell me about your day",
       body: "Write in your own words, like \"I went to the gym and ate fast food\". I suggest what to record and you confirm it.",
       target: "[data-tour=\"chat\"]",
@@ -80,7 +85,7 @@ export const TOUR: Record<TourLanguage, TourCopy> = {
   },
   fa:   {
     inviteTitle: "\u06cc\u06a9 \u062a\u0648\u0631 \u06a9\u0648\u062a\u0627\u0647\u061f",
-    inviteBody: "\u0645\u06cc\u200c\u062a\u0648\u0646\u0645 \u0686\u0627\u0631\u062a\u060c \u0627\u0636\u0627\u0641\u0647\u200c\u06a9\u0631\u062f\u0646 \u0641\u06cc\u0644\u062f \u0648 \u0648\u0635\u0644\u200c\u06a9\u0631\u062f\u0646 \u0647\u0648\u0634 \u0645\u0635\u0646\u0648\u0639\u06cc \u0631\u0648 \u0646\u0634\u0648\u0646\u062a \u0628\u062f\u0645. \u062d\u062f\u0648\u062f \u06cc\u06a9 \u062f\u0642\u06cc\u0642\u0647.",
+    inviteBody: "\u0645\u06cc\u200c\u062a\u0648\u0646\u0645 \u0686\u0627\u0631\u062a\u060c \u0627\u0636\u0627\u0641\u0647\u200c\u06a9\u0631\u062f\u0646 \u0641\u06cc\u0644\u062f\u060c \u062a\u0633\u06a9\u200c\u0647\u0627\u06cc \u0631\u0648\u0632\u0627\u0646\u0647 \u0648 \u0648\u0635\u0644\u200c\u06a9\u0631\u062f\u0646 \u0647\u0648\u0634 \u0645\u0635\u0646\u0648\u0639\u06cc \u0631\u0648 \u0646\u0634\u0648\u0646\u062a \u0628\u062f\u0645. \u062d\u062f\u0648\u062f \u06cc\u06a9 \u062f\u0642\u06cc\u0642\u0647.",
     inviteContinue: "\u0646\u0634\u0648\u0646\u0645 \u0628\u062f\u0647",
     inviteSkip: "\u0646\u0647\u060c \u0645\u0645\u0646\u0648\u0646",
     skip: "\u0631\u062f \u06a9\u0631\u062f\u0646 \u062a\u0648\u0631",
@@ -105,6 +110,11 @@ export const TOUR: Record<TourLanguage, TourCopy> = {
       title: "\u0641\u06cc\u0644\u062f \u062e\u0648\u062f\u062a \u0631\u0648 \u0628\u0633\u0627\u0632",
       body: "\u062f\u06a9\u0645\u0647\u0654 Add field \u0631\u0648 \u0628\u0632\u0646 \u0648 \u0686\u06cc\u0632\u06cc \u06a9\u0647 \u0628\u0631\u0627\u06cc\u062a \u0645\u0647\u0645\u0647 \u0631\u0648 \u0628\u0633\u0627\u0632: \u0628\u0627\u0634\u06af\u0627\u0647\u060c \u062f\u0631\u0633\u060c \u062e\u0648\u0627\u0628. \u0631\u0646\u06af \u0648 \u0633\u062e\u062a\u06cc \u0647\u0645 \u0645\u06cc\u200c\u062a\u0648\u0646\u06cc \u0627\u0646\u062a\u062e\u0627\u0628 \u06a9\u0646\u06cc.",
       target: "[data-tour=\"add-field\"]",
+    },
+    {
+      title: "\u06a9\u0627\u0631\u0647\u0627\u06cc \u0627\u0645\u0631\u0648\u0632\u062a \u0631\u0648 \u062a\u06cc\u06a9 \u0628\u0632\u0646",
+      body: "\u0628\u062e\u0634 Daily tasks \u06cc\u06a9 \u0686\u06a9\u200c\u0644\u06cc\u0633\u062a \u06a9\u0648\u0686\u06cc\u06a9 \u0628\u0631\u0627\u06cc \u0627\u0645\u0631\u0648\u0632\u0647. \u06a9\u0627\u0631\u0647\u0627\u06cc\u06cc \u06a9\u0647 \u0628\u0627\u06cc\u062f \u0627\u0646\u062c\u0627\u0645 \u0628\u062f\u06cc \u0631\u0648 \u0627\u0636\u0627\u0641\u0647 \u06a9\u0646 \u0648 \u0648\u0642\u062a\u06cc \u0627\u0646\u062c\u0627\u0645 \u0634\u062f \u062a\u06cc\u06a9 \u0628\u0632\u0646. \u0634\u06a9\u0644 \u062e\u0648\u062f \u062a\u06cc\u06a9 \u0631\u0648 \u0647\u0645 \u0645\u06cc\u200c\u062a\u0648\u0646\u06cc \u0627\u0632 Settings \u0639\u0648\u0636 \u06a9\u0646\u06cc.",
+      target: "[data-tour=\"tasks\"]",
     },
     {
       title: "\u0627\u0632 \u0631\u0648\u0632\u062a \u0628\u06af\u0648",

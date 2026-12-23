@@ -9,12 +9,13 @@ are superseded by the owner-approved direction.**
 
 ## Tokens
 
-Single source: `src/app/tokens.css` — six coordinated theme × mode systems (Aurora/Ember/Mist × Dark/Light),
-verified by `npm run tokens:check` (300 contrast checks across all six combinations).
+Single source: `src/app/tokens.css` — seven coordinated theme identities, each with a Dark and a Light system
+(Aurora/Ember/Mist/Nebula/Sakura/Coast/Cosmos; 14 combinations), verified by `npm run tokens:check`
+(700 contrast checks across all combinations).
 
 | Group | Rule |
 |-------|------|
-| Themes | Three identities: Aurora (default, dark-first), Ember (dark-first, warm), Mist (light-first). Identity (`data-theme`) and appearance mode (`data-mode`, from UserSettings.theme: system/light/dark) are separate choices; every identity owns coordinated Dark and Light systems |
+| Themes | Seven identities: Aurora (default, dark-first), Ember (dark-first, warm), Mist (light-first), Nebula (violet/cyan), Sakura (plum/rose), Coast (teal/sand), Cosmos (deep space: starlight blue, galaxy-gold core, with a slow spiral galaxy ring around the radar chart). Identity (`data-theme`) and appearance mode (`data-mode`, from UserSettings.theme: system/light/dark) are separate choices; every identity owns coordinated Dark and Light systems |
 | Color | HSL triplets (surfaces may carry alpha for glass); text pairs >= 4.5:1 and graphics >= 3:1 checked separately for every theme and mode |
 | Chart family | `--chart-1` to `--chart-6` per theme: coordinated series colors; differentiation uses stroke style and markers too, never color alone |
 | Scales | `--primary-100..900` tonal scale, `--secondary`, `--tertiary` per theme; gradients (`--grad-score`, `--grad-edge`) and glow tokens (`--glow-primary`, `--glow-point`) |
@@ -29,6 +30,21 @@ verified by `npm run tokens:check` (300 contrast checks across all six combinati
 Aesthetic guardrails that remain: no visual noise, no competing luminous colors, no layout shift from animation,
 no thin light body text, no emoji as functional icons in production. Glass surfaces are purposeful (major
 containers only, with the aurora-edge hairline), never on body text.
+
+## Daily tasks and the Cosmos galaxy
+
+- **Tick marks** (`UserSettings.taskTickStyle`, chosen in Settings → Appearance): `check` (the classic stroke),
+  `popcorn`, `heart` (coloured by `taskHeartColor`), `bat`, `spider`, `slash` and `bomb`. Every mark is a
+  hand-drawn SVG glyph (no emoji) with its own box skin and entrance animation, played once on the tick; a
+  row that was already done when the window opens stays still and only shows the finished state. `slash`
+  cuts the whole task row in half across the middle and strikes the title through.
+- **Completion fill:** when a task is ticked, a soft gradient fill runs through the row from the start edge,
+  with a bright leading edge and a one-shot sheen. Under reduced motion the fill and all marks appear in
+  their final state without animating.
+- **Cosmos galaxy ring** (`GalaxyRing`, shown only when `data-theme="cosmos"`): four spiral arms with bright
+  spines, a blurred dust ring, 52 twinkling stars and 6 four-point flares, masked to an annulus that starts
+  outside the radar's outer ring and its labels — the plot area stays clean. The arms turn slowly (190 s), the
+  dust drifts the other way (320 s); the layer is `pointer-events: none` and stops under reduced motion.
 
 ## Components
 

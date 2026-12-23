@@ -457,7 +457,7 @@ body {
   50% { transform: scale(1.55); opacity: 0.1; }
 }
 
-/* ---------- Daily tasks: a small floating window and a tick that feels good ---------- */
+/* ---------- Daily tasks: a small floating window and tick marks that feel good ---------- */
 .task-window {
   background:
     radial-gradient(120% 70% at 50% 0%, hsl(var(--primary) / 0.16), transparent 62%),
@@ -476,6 +476,8 @@ body {
 }
 
 .task-row {
+  position: relative;
+  isolation: isolate;
   animation: task-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
   transition:
     border-color 0.2s,
@@ -490,7 +492,55 @@ body {
   to { opacity: 1; transform: none; }
 }
 
-/* The checkbox: idle, hover glow, pressed, focus ring, and a checked state filled with the theme gradient. */
+/* Completion fill: a layer clipped to the row that runs from the start edge to the end when a task is
+   ticked off. The bright edge rides the front of the fill and settles at the far side. */
+.task-fill-clip {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+}
+.task-fill {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 0;
+  opacity: 0;
+  background: linear-gradient(90deg, hsl(var(--primary) / 0.26), hsl(var(--accent) / 0.17) 58%, hsl(var(--primary) / 0.05));
+  transition:
+    width 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.3s ease;
+}
+.task-fill::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: 2px;
+  border-radius: 2px;
+  background: hsl(var(--primary) / 0.9);
+  box-shadow: 0 0 12px hsl(var(--primary) / 0.9);
+  opacity: 0;
+  transition: opacity 0.3s ease 0.1s;
+}
+.task-row.is-done .task-fill { width: 100%; opacity: 1; }
+.task-row.is-done .task-fill::after { opacity: 0.45; }
+.task-fresh .task-fill::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 32%, hsl(var(--text) / 0.2) 50%, transparent 68%);
+  transform: translateX(-100%);
+  animation: task-shine 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.18s both;
+}
+@keyframes task-shine {
+  to { transform: translateX(100%); }
+}
+
+/* The checkbox: idle, hover glow, pressed, focus ring, and a checked state painted by the tick style. */
 .task-check {
   position: relative;
   display: grid;
@@ -527,10 +577,12 @@ body {
 }
 .task-check[aria-checked="true"] {
   border-color: transparent;
-  background: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--accent)));
-  box-shadow:
-    0 0 16px hsl(var(--primary) / 0.5),
-    0 4px 10px -4px hsl(var(--primary) / 0.7);
+  background: var(--tick-box-bg, linear-gradient(135deg, hsl(var(--primary)), hsl(var(--accent))));
+  box-shadow: var(--tick-glow, 0 0 16px hsl(var(--primary) / 0.5), 0 4px 10px -4px hsl(var(--primary) / 0.7));
+}
+/* Only a tick the user just made plays the pop and the burst ring; rows that were already done when the
+   window opened stay still. */
+.task-fresh .task-check[aria-checked="true"] {
   animation: task-pop 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 @keyframes task-pop {
@@ -538,8 +590,21 @@ body {
   55% { transform: scale(1.2); }
   100% { transform: scale(1); }
 }
+.task-fresh .task-check[aria-checked="true"]::after {
+  content: "";
+  position: absolute;
+  inset: -0.2rem;
+  border-radius: inherit;
+  border: 2px solid var(--burst-color, hsl(var(--primary)));
+  animation: task-burst 0.55s ease-out forwards;
+  pointer-events: none;
+}
+@keyframes task-burst {
+  from { opacity: 0.95; transform: scale(0.9); }
+  to { opacity: 0; transform: scale(2.1); }
+}
 
-/* The tick draws itself in (stroke-dashoffset) the moment the box is checked. */
+/* The classic tick draws itself in (stroke-dashoffset) the moment the box is checked. */
 .task-check-mark {
   width: 1.05rem;
   height: 1.05rem;
@@ -554,19 +619,281 @@ body {
 }
 .task-check[aria-checked="true"] .task-check-mark { stroke-dashoffset: 0; }
 
-/* A single ring bursts out of the box when it is ticked. */
-.task-check[aria-checked="true"]::after {
-  content: "";
-  position: absolute;
-  inset: -0.2rem;
-  border-radius: inherit;
-  border: 2px solid hsl(var(--primary));
-  animation: task-burst 0.55s ease-out forwards;
-  pointer-events: none;
+/* ---------- Tick mark styles: each style paints the checked box and colours its glyph ---------- */
+[data-tick="check"] {
+  --tick-box-bg: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--accent)));
+  --tick-ink: hsl(var(--on-primary));
+  --burst-color: hsl(var(--primary));
+  --tick-glow: 0 0 16px hsl(var(--primary) / 0.5), 0 4px 10px -4px hsl(var(--primary) / 0.7);
 }
-@keyframes task-burst {
-  from { opacity: 0.95; transform: scale(0.9); }
-  to { opacity: 0; transform: scale(2.1); }
+[data-tick="popcorn"] {
+  --tick-box-bg: linear-gradient(160deg, #e2423f, #ff8d3f);
+  --tick-ink: #fff3dc;
+  --burst-color: #ffb14a;
+  --tick-glow: 0 0 16px rgb(255 140 70 / 0.5), 0 4px 10px -4px rgb(170 50 40 / 0.65);
+}
+[data-tick="heart"] {
+  --tick-box-bg: color-mix(in oklab, var(--tick-heart, #f43f5e) 20%, hsl(var(--surface-solid)));
+  --tick-ink: var(--tick-heart, #f43f5e);
+  --burst-color: var(--tick-heart, #f43f5e);
+  --tick-glow: 0 0 16px color-mix(in oklab, var(--tick-heart, #f43f5e) 55%, transparent),
+    inset 0 0 0 1px color-mix(in oklab, var(--tick-heart, #f43f5e) 70%, transparent);
+}
+[data-tick="bat"] {
+  --tick-box-bg: linear-gradient(160deg, #3d2f82, #151130);
+  --tick-ink: #f0eaff;
+  --burst-color: #a78bfa;
+  --tick-glow: 0 0 16px rgb(139 116 246 / 0.55), inset -6px -4px 0 -3.5px rgb(243 236 255 / 0.36),
+    inset 0 0 0 1px rgb(196 181 253 / 0.22);
+}
+[data-tick="spider"] {
+  --tick-box-bg: linear-gradient(160deg, #3b2f55, #15111f);
+  --tick-ink: #ece7ff;
+  --burst-color: #b7a6ff;
+  --tick-glow: 0 0 14px rgb(150 130 230 / 0.45), inset 0 0 0 1px rgb(220 210 255 / 0.16);
+}
+[data-tick="slash"] {
+  --tick-box-bg: linear-gradient(150deg, #303b4f, #11151e);
+  --tick-ink: #e9f1ff;
+  --burst-color: #9fc4ff;
+  --tick-glow: 0 0 14px rgb(140 180 255 / 0.45), inset 0 0 0 1px rgb(210 226 255 / 0.18);
+}
+[data-tick="bomb"] {
+  --tick-box-bg: linear-gradient(155deg, #5b4a72, #1d1629);
+  --tick-ink: #0b0d14;
+  --burst-color: #ffb347;
+  --tick-glow: 0 0 16px rgb(255 170 70 / 0.4), inset 0 0 0 1px rgb(255 214 140 / 0.18);
+}
+
+/* Glyph shell: tinted by the style, hidden inside the checkbox until it is checked. */
+.tick-glyph {
+  color: var(--tick-ink, hsl(var(--on-primary)));
+  overflow: visible;
+}
+.task-check .tick-glyph:not(.task-check-mark) {
+  width: 1.38rem;
+  height: 1.38rem;
+  opacity: 0;
+  transform: scale(0.55);
+  transition:
+    opacity 0.18s ease,
+    transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.task-check[aria-checked="true"] .tick-glyph:not(.task-check-mark) {
+  opacity: 1;
+  transform: none;
+}
+
+/* Popcorn: a striped bucket whose kernels pop out of it. */
+.tick-popcorn .pop-bucket-body { fill: #e23a48; }
+.tick-popcorn .pop-stripe { fill: #fff3dd; }
+.tick-popcorn .pop-rim { fill: #f04a57; }
+.tick-popcorn .pop-kernel circle { fill: #fff4d6; }
+.tick-popcorn .pop-kernel .pop-butter { fill: #ffd98a; }
+.task-fresh .task-check[aria-checked="true"] .tick-popcorn .pop-bucket,
+.tick-option:hover .tick-preview .tick-popcorn .pop-bucket,
+.tick-option:focus-within .tick-preview .tick-popcorn .pop-bucket,
+.tick-option[data-selected="true"] .tick-preview .tick-popcorn .pop-bucket {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: pop-bucket 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.task-fresh .task-check[aria-checked="true"] .tick-popcorn .pop-kernel,
+.tick-option:hover .tick-preview .tick-popcorn .pop-kernel,
+.tick-option:focus-within .tick-preview .tick-popcorn .pop-kernel,
+.tick-option[data-selected="true"] .tick-preview .tick-popcorn .pop-kernel {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: pop-kernel 0.62s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.task-fresh .task-check[aria-checked="true"] .tick-popcorn .k1,
+.tick-option:hover .tick-preview .tick-popcorn .k1,
+.tick-option[data-selected="true"] .tick-preview .tick-popcorn .k1 { animation-delay: 0.05s; }
+.task-fresh .task-check[aria-checked="true"] .tick-popcorn .k2,
+.tick-option:hover .tick-preview .tick-popcorn .k2,
+.tick-option[data-selected="true"] .tick-preview .tick-popcorn .k2 { animation-delay: 0.13s; }
+.task-fresh .task-check[aria-checked="true"] .tick-popcorn .k3,
+.tick-option:hover .tick-preview .tick-popcorn .k3,
+.tick-option[data-selected="true"] .tick-preview .tick-popcorn .k3 { animation-delay: 0.09s; }
+@keyframes pop-bucket {
+  0% { transform: scale(0.55) translateY(18%); opacity: 0.2; }
+  55% { transform: scale(1.14) translateY(-8%); }
+  78% { transform: scale(0.95) translateY(2%); }
+  100% { transform: none; opacity: 1; }
+}
+@keyframes pop-kernel {
+  0% { transform: translateY(6px) scale(0.2); opacity: 0; }
+  55% { transform: translateY(-3px) scale(1.1); opacity: 1; }
+  80% { transform: translateY(0.8px) scale(0.95); }
+  100% { transform: none; opacity: 1; }
+}
+
+/* Heart: filled with the chosen colour, with a soft glow and one heartbeat. */
+.tick-heart .tick-heart-body { fill: currentColor; }
+.tick-heart .tick-heart-shine { fill: none; stroke: rgb(255 255 255 / 0.62); stroke-width: 1.3; stroke-linecap: round; }
+.tick-heart { filter: drop-shadow(0 0 3px color-mix(in oklab, var(--tick-heart, #f43f5e) 70%, transparent)); }
+.task-fresh .task-check[aria-checked="true"] .tick-heart,
+.tick-option:hover .tick-preview .tick-heart,
+.tick-option:focus-within .tick-preview .tick-heart,
+.tick-option[data-selected="true"] .tick-preview .tick-heart {
+  animation: heart-beat 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes heart-beat {
+  0% { transform: scale(0.25); opacity: 0; }
+  28% { transform: scale(1.28); opacity: 1; }
+  44% { transform: scale(0.92); }
+  60% { transform: scale(1.14); }
+  76% { transform: scale(0.98); }
+  100% { transform: none; opacity: 1; }
+}
+
+/* Bat: a night-sky box with a moonlit rim; the bat swoops in and flaps its wings. */
+.tick-bat .bat-wing,
+.tick-bat .bat-ears,
+.tick-bat .bat-head,
+.tick-bat .bat-body { fill: currentColor; }
+.tick-bat .bat-eye { fill: #2d1f55; }
+.task-fresh .task-check[aria-checked="true"] .tick-bat,
+.tick-option:hover .tick-preview .tick-bat,
+.tick-option:focus-within .tick-preview .tick-bat,
+.tick-option[data-selected="true"] .tick-preview .tick-bat {
+  animation: bat-swoop 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.task-fresh .task-check[aria-checked="true"] .tick-bat .bat-wings,
+.tick-option:hover .tick-preview .tick-bat .bat-wings,
+.tick-option:focus-within .tick-preview .tick-bat .bat-wings,
+.tick-option[data-selected="true"] .tick-preview .tick-bat .bat-wings {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: bat-flap 0.42s ease-in-out 0.12s 2 both;
+}
+@keyframes bat-swoop {
+  0% { transform: translate(-160%, -70%) rotate(-28deg) scale(0.72); opacity: 0; }
+  55% { transform: translate(5%, 5%) rotate(7deg) scale(1.05); opacity: 1; }
+  78% { transform: translate(-2.5%, 0) rotate(-4deg) scale(1); }
+  100% { transform: none; opacity: 1; }
+}
+@keyframes bat-flap {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(0.62); }
+}
+
+/* Spider: drops on its thread when ticked, then keeps a slow, small sway. */
+.tick-spider .spider-legs path { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.tick-spider .spider-abdomen,
+.tick-spider .spider-head { fill: currentColor; }
+.tick-spider .spider-shine { fill: rgb(255 255 255 / 0.26); }
+.tick-spider .spider-thread { stroke: currentColor; stroke-width: 1.15; opacity: 0.65; }
+.tick-spider {
+  transform-box: view-box;
+  transform-origin: 16px 1px;
+  animation: spider-sway 4.6s ease-in-out 1s infinite;
+}
+.task-fresh .task-check[aria-checked="true"] .tick-spider,
+.tick-option:hover .tick-preview .tick-spider,
+.tick-option:focus-within .tick-preview .tick-spider,
+.tick-option[data-selected="true"] .tick-preview .tick-spider {
+  animation:
+    spider-drop 0.95s cubic-bezier(0.22, 1, 0.36, 1) both,
+    spider-sway 4.6s ease-in-out 1s infinite;
+}
+@keyframes spider-drop {
+  0% { transform: translateY(-150%); opacity: 0; }
+  62% { transform: translateY(4%); opacity: 1; }
+  80% { transform: translateY(-1.5%); }
+  100% { transform: none; }
+}
+@keyframes spider-sway {
+  0%, 100% { transform: rotate(-3.5deg); }
+  50% { transform: rotate(3.5deg); }
+}
+
+/* Slash: a blade cuts the task row in half across the middle and strikes the title through. */
+.tick-slash .tick-slash-line,
+.tick-slash .tick-slash-glint {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-dasharray: 26;
+  stroke-dashoffset: 26;
+  transition: stroke-dashoffset 0.34s cubic-bezier(0.22, 1, 0.36, 1) 0.04s;
+}
+.tick-slash .tick-slash-line { stroke-width: 2.8; }
+.tick-slash .tick-slash-glint { stroke-width: 1.1; opacity: 0.32; transition-delay: 0.1s; }
+.task-check[aria-checked="true"] .tick-slash .tick-slash-line,
+.task-check[aria-checked="true"] .tick-slash .tick-slash-glint,
+.tick-preview .tick-slash .tick-slash-line,
+.tick-preview .tick-slash .tick-slash-glint { stroke-dashoffset: 0; }
+.task-slash-text {
+  position: relative;
+  display: inline-block;
+  vertical-align: top;
+}
+.task-slash-half { display: block; }
+.task-slash-top {
+  clip-path: inset(0 0 50% 0);
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1) 0.16s;
+}
+.task-slash-bottom {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(50% 0 0 0);
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1) 0.16s;
+}
+.task-row.is-done .task-slash-top { transform: translateY(-1.5px); }
+.task-row.is-done .task-slash-bottom { transform: translateY(1.5px); }
+.task-cut-line {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  top: 50%;
+  height: 2px;
+  margin-top: -1px;
+  z-index: 3;
+  border-radius: 2px;
+  pointer-events: none;
+  background: linear-gradient(90deg, hsl(var(--text) / 0), hsl(var(--text) / 0.9) 12%, hsl(var(--text) / 0.9) 88%, hsl(var(--text) / 0));
+  box-shadow: 0 0 10px hsl(var(--primary) / 0.55);
+  transform: scaleX(0);
+  transform-origin: left center;
+  opacity: 0;
+  transition:
+    transform 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.02s,
+    opacity 0.12s linear;
+}
+.task-row.is-done .task-cut-line {
+  transform: scaleX(1);
+  opacity: 1;
+}
+
+/* Bomb: drops in on a smoky box; its fuse spark keeps flickering while the task is done. */
+.tick-bomb .bomb-body { fill: currentColor; stroke: rgb(176 186 216 / 0.55); stroke-width: 0.9; }
+.tick-bomb .bomb-rim { fill: none; stroke: rgb(255 255 255 / 0.35); stroke-width: 1.3; stroke-linecap: round; }
+.tick-bomb .bomb-cap { fill: #3d4457; }
+.tick-bomb .bomb-fuse { fill: none; stroke: #c8b28a; stroke-width: 1.4; stroke-linecap: round; }
+.tick-bomb .bomb-glow { fill: #ffb347; opacity: 0.4; }
+.tick-bomb .bomb-star { fill: #ffd35a; }
+.tick-bomb .bomb-spark {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: bomb-spark 0.7s ease-in-out infinite;
+}
+.task-fresh .task-check[aria-checked="true"] .tick-bomb,
+.tick-option:hover .tick-preview .tick-bomb,
+.tick-option:focus-within .tick-preview .tick-bomb,
+.tick-option[data-selected="true"] .tick-preview .tick-bomb {
+  animation: bomb-drop 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes bomb-drop {
+  0% { transform: translateY(-150%) rotate(-16deg); opacity: 0; }
+  58% { transform: translateY(5%) rotate(3deg) scaleY(0.9); opacity: 1; }
+  74% { transform: translateY(-3%) scaleY(1.05); }
+  88% { transform: translateY(1%); }
+  100% { transform: none; }
+}
+@keyframes bomb-spark {
+  0%, 100% { transform: scale(0.72) rotate(0deg); opacity: 0.65; }
+  50% { transform: scale(1.22) rotate(24deg); opacity: 1; }
 }
 
 .task-done {
@@ -604,4 +931,141 @@ body {
 .task-remove:focus-visible {
   outline: 2px solid hsl(var(--focus-ring));
   outline-offset: 2px;
+}
+
+/* ---------- Tick style picker (Settings): live previews of every mark ---------- */
+.tick-option {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.7rem 0.8rem;
+  border-radius: 0.75rem;
+  border: 1px solid hsl(var(--border));
+  background: hsl(var(--surface-solid) / 0.55);
+  cursor: pointer;
+  transition:
+    border-color 0.18s,
+    background-color 0.18s,
+    box-shadow 0.2s;
+}
+.tick-option:hover {
+  border-color: hsl(var(--primary) / 0.55);
+  background: hsl(var(--primary) / 0.06);
+}
+.tick-option:has(input:focus-visible) {
+  outline: 2px solid hsl(var(--focus-ring));
+  outline-offset: 2px;
+}
+.tick-option[data-selected="true"] {
+  border-color: hsl(var(--primary));
+  background: hsl(var(--primary) / 0.09);
+  box-shadow:
+    0 0 0 1px hsl(var(--primary) / 0.4),
+    0 10px 24px -18px hsl(var(--primary) / 0.9);
+}
+.tick-preview {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 0.75rem;
+  border: 1.5px solid transparent;
+  background: var(--tick-box-bg, linear-gradient(135deg, hsl(var(--primary)), hsl(var(--accent))));
+  box-shadow: var(--tick-glow, 0 0 16px hsl(var(--primary) / 0.5));
+  color: var(--tick-ink, hsl(var(--on-primary)));
+}
+.tick-preview .tick-glyph {
+  width: 1.45rem;
+  height: 1.45rem;
+  opacity: 1;
+  transform: none;
+}
+.tick-preview .task-check-mark {
+  width: 1.3rem;
+  height: 1.3rem;
+  stroke-dashoffset: 0;
+}
+:is(.tick-option:hover, .tick-option:focus-within, .tick-option[data-selected="true"]) .tick-preview .task-check-mark {
+  animation: tick-draw 0.34s ease both;
+}
+@keyframes tick-draw {
+  from { stroke-dashoffset: 24; }
+  to { stroke-dashoffset: 0; }
+}
+.tick-heart-swatch {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 999px;
+  border: 2px solid hsl(var(--surface-solid));
+  box-shadow: 0 0 0 1px hsl(var(--border));
+}
+.tick-heart-swatch .tick-glyph {
+  width: 1rem;
+  height: 1rem;
+  color: #fff;
+  filter: none;
+}
+
+/* ---------- Galaxy ring (Cosmos): a slow spiral turning around the chart ---------- */
+.chart-galaxy {
+  display: none;
+  position: absolute;
+  inset: 0.25rem;
+  z-index: 0;
+  justify-content: center;
+  align-items: flex-start;
+  pointer-events: none;
+}
+[data-theme="cosmos"] .chart-galaxy { display: flex; }
+[data-theme="cosmos"] .chart-orbit { display: none; }
+.galaxy-arena {
+  position: relative;
+  width: min(100%, 46rem);
+  aspect-ratio: 1;
+}
+.galaxy-svg {
+  position: absolute;
+  left: -7%;
+  top: -7%;
+  width: 114%;
+  height: 114%;
+  overflow: visible;
+  pointer-events: none;
+}
+[data-mode="light"] .galaxy-svg { opacity: 0.55; }
+.gx-spin {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+  animation: gx-turn 190s linear infinite;
+}
+.gx-drift {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+  animation: gx-turn 320s linear infinite reverse;
+}
+@keyframes gx-turn {
+  to { transform: rotate(360deg); }
+}
+.gx-star {
+  fill: hsl(var(--text) / 0.92);
+  animation: gx-twinkle 3.2s ease-in-out infinite;
+}
+@keyframes gx-twinkle {
+  0%, 100% { opacity: calc(var(--gx-o, 0.8) * 0.3); }
+  50% { opacity: var(--gx-o, 0.8); }
+}
+.gx-bigstar {
+  fill: hsl(var(--accent));
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: gx-flare 5.4s ease-in-out infinite;
+}
+@keyframes gx-flare {
+  0%, 100% { opacity: 0.55; transform: scale(0.82) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1.12) rotate(18deg); }
 }

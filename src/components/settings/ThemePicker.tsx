@@ -1,7 +1,7 @@
 "use client";
 import { t } from "@/lib/i18n/t";
 
-export type ThemeId = "aurora" | "ember" | "mist" | "nebula" | "sakura" | "coast";
+export type ThemeId = "aurora" | "ember" | "mist" | "nebula" | "sakura" | "coast" | "cosmos";
 
 const THEMES: { id: ThemeId; mode: "dark" | "light"; swatches: string[] }[] = [
   { id: "aurora", mode: "dark", swatches: ["--chart-1", "--chart-2", "--chart-3", "--chart-4", "--chart-5", "--chart-6", "--primary-500", "--tertiary"] },
@@ -10,12 +10,13 @@ const THEMES: { id: ThemeId; mode: "dark" | "light"; swatches: string[] }[] = [
   { id: "nebula", mode: "dark", swatches: ["--chart-1", "--chart-2", "--chart-3", "--chart-4", "--chart-5", "--chart-6", "--primary-500", "--tertiary"] },
   { id: "sakura", mode: "dark", swatches: ["--chart-1", "--chart-2", "--chart-3", "--chart-4", "--chart-5", "--chart-6", "--primary-500", "--tertiary"] },
   { id: "coast", mode: "dark", swatches: ["--chart-1", "--chart-2", "--chart-3", "--chart-4", "--chart-5", "--chart-6", "--primary-500", "--tertiary"] },
+  { id: "cosmos", mode: "dark", swatches: ["--chart-1", "--chart-2", "--chart-3", "--chart-4", "--chart-5", "--chart-6", "--primary-500", "--tertiary"] },
 ];
 
 type Props = { value: ThemeId; onChange: (themeId: ThemeId) => void; disabled?: boolean };
 
 /**
- * Theme identity picker (Phase 10A, extended with Nebula / Sakura / Coast). One card per theme,
+ * Theme identity picker (Phase 10A, extended with Nebula / Sakura / Coast / Cosmos). One card per theme,
  * previewed in its signature mode with the real token palette — each card carries its own
  * `data-theme`, so the swatches and the sample controls are painted by that theme's actual tokens
  * rather than a hard-coded approximation.

@@ -2,6 +2,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import type { Field } from "@/contracts/fields";
+import type { TaskTickStyle } from "@/contracts/account";
 import type { RadarResponse } from "@/contracts/scoring";
 import { RadarChart } from "@/components/chart/RadarChart";
 import { StrengthsWeaknesses } from "@/components/chart/StrengthsWeaknesses";
@@ -35,6 +36,9 @@ type Props = {
   detail: DetailData | null;
   chat: ChatState;
   reducedMotion: "system" | "on" | "off";
+  /** Daily-tasks appearance: the tick mark that lands on the box and the heart colour. */
+  tickStyle: TaskTickStyle;
+  heartColor: string;
   /** Language of the guided tour, and whether it still needs to be offered. */
   tourLanguage: TourLanguage;
   tourPending: boolean;
@@ -56,7 +60,7 @@ function ancestorsOf(fields: Field[], id: string | null): Field[] {
  * component holds only transient UI state (the open form, the mobile panel). After a change it asks the server
  * to re-render. Below md the sidebar and chat live in a Drawer; from md up they render inline (Phase 8).
  */
-export function Workspace({ fields, radar, parentId, selectedId, granularity, today, detail, chat, reducedMotion, tourLanguage, tourPending }: Props) {
+export function Workspace({ fields, radar, parentId, selectedId, granularity, today, detail, chat, reducedMotion, tickStyle, heartColor, tourLanguage, tourPending }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [form, setForm] = useState<FormState>(null);
@@ -129,7 +133,7 @@ export function Workspace({ fields, radar, parentId, selectedId, granularity, to
             <h2 id="chart-heading" className="text-lg font-semibold">{t("chart.title")}</h2>
             <div className="flex flex-wrap items-center gap-2">
               {pending ? <p role="status" className="text-sm text-fg-muted">{t("status.updating")}</p> : null}
-              <DailyTasksDialog today={today} />
+              <DailyTasksDialog today={today} tickStyle={tickStyle} heartColor={heartColor} />
             </div>
           </div>
 
