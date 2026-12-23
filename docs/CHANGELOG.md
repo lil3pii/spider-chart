@@ -1,5 +1,37 @@
 # Changelog
 
+## Rounds 8-11 — theme identities, depth, real zoom, guided tour, scoring-v2, auth origins (recovered 2026-12-23)
+
+These changes were lost when an accidental `git filter-repo --force` reset discarded uncommitted edits.
+The code was restored from the pre-reset build's source maps and compiled stylesheet; the scoring oracle
+and fixtures were regenerated and the tests realigned to the recovered rules.
+
+- **Three more theme identities:** `nebula`, `sakura` and `coast` (Dark + Light each — 12 combinations), each
+  with its own palette, gradient ramp and glow. `tokens:check` (600 pairs / 12 combinations) and the browser
+  theme matrix (12/12) pass.
+- **Depth, colour and motion:** `.float-panel` suspension carried by light (halo + floor pool, no drifting
+  container), chart stage aura and orbit, radar glow and draw-in, `.lift`, `.sheen`, `.reveal`,
+  sticky `.quick-bar` chips for jumping to a field, sticky composer.
+- **Assistant avatar:** the face above the chat composer; white sclera, pupils that follow the pointer,
+  a slow blink, and a rest gaze for touch and reduced motion.
+- **Chart camera:** zoom and pan change the `viewBox` (a true re-render, not a CSS scale); wheel zoom,
+  pointer-drag pan with a move guard, reset. One ring per point on the 0..10 scale; fields without data
+  sit on the neutral baseline as hollow markers; the score table became a clickable ledger list.
+- **Guided tour:** invite anchored on the chat avatar, four blur panes with a spotlight ring, keyboard
+  navigation, non-blocking (page controls stay clickable), persisted in `UserSettings.tourCompletedAt`
+  through `POST /api/v1/tour/complete`; replay from Settings via `/?tour=1`.
+- **scoring-v2:** neutral baseline 5, settling weight (`SETTLING_DAYS = 5`), the 1.5 daily drop cap, and
+  the chart scale opening only when every drawn value is pinned at the top; a user-stated miss counts even
+  when nothing was scheduled (manual log, correction, accepted proposal); prompt v3 with dated assessments
+  and "misses are real scores"; the Python oracle, the fixtures and `docs/SCORING_RULES.md` updated.
+- **Auth origins:** the server also trusts the loopback hosts on the port it actually serves (`PORT`), so a
+  dev server on another port no longer gets `INVALID_ORIGIN` on sign-up/sign-out; specific sign-up error
+  messages (exists / weak / blocked) and a visible sign-out failure.
+- **Development CSP:** `'unsafe-eval'` is added to `script-src` only in development builds.
+- **Verification:** unit and integration suites, lint, typecheck, build, `tokens:check`, `docs:check`,
+  `secrets:scan`, `bundle:scan`, responsive checks, theme matrix, tour sweep, critical-flow E2E, and the
+  port-3001 sign-up/sign-out regression all pass.
+
 ## Phase 10 — release readiness: email, CSP, backup rehearsal, security classification (2026-11-12)
 
 - **Production email (R-03 resolved, D-75):** nodemailer SMTP transport configured only by env vars;
