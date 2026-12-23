@@ -1,24 +1,28 @@
 "use client";
 import { t } from "@/lib/i18n/t";
 
-type ThemeId = "aurora" | "ember" | "mist";
+export type ThemeId = "aurora" | "ember" | "mist" | "nebula" | "sakura" | "coast";
 
 const THEMES: { id: ThemeId; mode: "dark" | "light"; swatches: string[] }[] = [
   { id: "aurora", mode: "dark", swatches: ["--chart-1", "--chart-2", "--chart-3", "--chart-4", "--chart-5", "--chart-6", "--primary-500", "--tertiary"] },
   { id: "ember", mode: "dark", swatches: ["--chart-1", "--chart-2", "--chart-3", "--chart-4", "--chart-5", "--chart-6", "--primary-500", "--tertiary"] },
   { id: "mist", mode: "light", swatches: ["--chart-1", "--chart-2", "--chart-3", "--chart-4", "--chart-5", "--chart-6", "--primary-500", "--tertiary"] },
+  { id: "nebula", mode: "dark", swatches: ["--chart-1", "--chart-2", "--chart-3", "--chart-4", "--chart-5", "--chart-6", "--primary-500", "--tertiary"] },
+  { id: "sakura", mode: "dark", swatches: ["--chart-1", "--chart-2", "--chart-3", "--chart-4", "--chart-5", "--chart-6", "--primary-500", "--tertiary"] },
+  { id: "coast", mode: "dark", swatches: ["--chart-1", "--chart-2", "--chart-3", "--chart-4", "--chart-5", "--chart-6", "--primary-500", "--tertiary"] },
 ];
 
 type Props = { value: ThemeId; onChange: (themeId: ThemeId) => void; disabled?: boolean };
 
 /**
- * Phase 10A theme identity picker (Design Baseline v3): one card per theme, previewed in its
- * signature mode with the real token palette, real component samples and the aurora edge.
- * Theme identity and the appearance mode stay two separate choices — mode is the Theme select.
+ * Theme identity picker (Phase 10A, extended with Nebula / Sakura / Coast). One card per theme,
+ * previewed in its signature mode with the real token palette — each card carries its own
+ * `data-theme`, so the swatches and the sample controls are painted by that theme's actual tokens
+ * rather than a hard-coded approximation.
  */
 export function ThemePicker({ value, onChange, disabled = false }: Props) {
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-3" role="radiogroup" aria-label={t("themes.title")}>
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3" role="radiogroup" aria-label={t("themes.title")}>
       {THEMES.map((theme) => {
         const selected = value === theme.id;
         return (
@@ -26,7 +30,7 @@ export function ThemePicker({ value, onChange, disabled = false }: Props) {
             key={theme.id}
             data-theme={theme.id}
             data-mode={theme.mode}
-            className={`panel-edge relative rounded-lg border p-3 ${selected ? "border-primary" : "border-line-soft"}`}
+            className={`panel-edge lift relative rounded-lg border p-3 ${selected ? "border-primary" : "border-line-soft"}`}
             style={selected ? { boxShadow: "var(--glow-primary), var(--shadow-card)" } : undefined}
           >
             {selected ? (
@@ -64,7 +68,7 @@ export function ThemePicker({ value, onChange, disabled = false }: Props) {
                 disabled={disabled}
                 className="accent-[hsl(var(--primary))]"
               />
-              {t("themes.select", { theme: theme.id })}
+              {t("themes.select", { theme: t(`themes.${theme.id}Name` as const) })}
             </label>
           </div>
         );

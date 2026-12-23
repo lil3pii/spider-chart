@@ -5,7 +5,9 @@ import type { RadarResponse } from "@/contracts/scoring";
 import { getDb } from "@/lib/db/client";
 import { HttpError } from "@/lib/http/errors";
 import {
+  NEUTRAL_BASELINE,
   RULES_VERSION,
+  chartScale,
   effectiveTrend,
   resolveSelfWeight,
   rollupTree,
@@ -41,6 +43,7 @@ export async function getRadar(userId: string, query: { parentId?: string | unde
       raw: row.rawTrendScore,
       confidence: row.confidence,
       capped: row.trendScore > row.rawTrendScore + 1e-12,
+      atCeiling: row.trendScore >= 10 - 1e-9,
       observationCount: row.observationCount,
     });
     snapshotsByField.set(row.fieldId, list);
@@ -98,6 +101,31 @@ export async function getRadar(userId: string, query: { parentId?: string | unde
   const parentResult = parentField ? results.get(parentField.id) : undefined;
   const parentSettings = parentField ? settings.get(parentField.id) : undefined;
   const axesFields = childrenOf.get(query.parentId ?? null) ?? [];
+  const axes = axesFields.map((f) => {
+    const result = results.get(f.id);
+    const summary = summarize(f.id);
+    return {
+      fieldId: f.id,
+      name: f.name,
+      color: f.color,
+      rollupScore: result?.rollup ?? null,
+      selfTrendScore: own.get(f.id)?.value ?? null,
+      confidence: result?.confidence ?? 0,
+      stale: result?.allContributorsStale ?? false,
+      hasStaleContributor: result?.hasStaleContributor ?? false,
+      allContributorsStale: result?.allContributorsStale ?? false,
+      hasChildren: (childrenOf.get(f.id) ?? []).length > 0,
+      observationCount: summary.observationCount,
+      lastObservedOn: summary.lastObservedOn,
+      contributionToParent: query.parentId ? result?.contributionToParent ?? null : null,
+    };
+  });
+
+  // The scale opens up past 10 only when every drawn value is already pinned at the top.
+  const scale = chartScale([parentResult?.rollup ?? null, ...axes.map((axis) => axis.rollupScore)]);
+  const allAtCeiling = scale.atCeiling;
+  const scaleMax = scale.max;
+
   return {
     date,
     parentId: query.parentId ?? null,
@@ -111,26 +139,10 @@ export async function getRadar(userId: string, query: { parentId?: string | unde
           selfWeight: resolveSelfWeight(parentSettings?.selfWeight ?? parentField.selfWeight),
         }
       : null,
-    scaleMax: 10,
+    scaleMax,
+    baseline: NEUTRAL_BASELINE,
+    scaleAtCeiling: allAtCeiling,
     rulesVersion: RULES_VERSION,
-    axes: axesFields.map((f) => {
-      const result = results.get(f.id);
-      const summary = summarize(f.id);
-      return {
-        fieldId: f.id,
-        name: f.name,
-        color: f.color,
-        rollupScore: result?.rollup ?? null,
-        selfTrendScore: own.get(f.id)?.value ?? null,
-        confidence: result?.confidence ?? 0,
-        stale: result?.allContributorsStale ?? false,
-        hasStaleContributor: result?.hasStaleContributor ?? false,
-        allContributorsStale: result?.allContributorsStale ?? false,
-        hasChildren: (childrenOf.get(f.id) ?? []).length > 0,
-        observationCount: summary.observationCount,
-        lastObservedOn: summary.lastObservedOn,
-        contributionToParent: query.parentId ? result?.contributionToParent ?? null : null,
-      };
-    }),
+    axes,
   };
 }

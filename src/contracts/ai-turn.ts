@@ -42,6 +42,11 @@ export const proposedScoreSchema = z
   .strictObject({
     fieldId: idSchema,
     activityKey: activityKeySchema,
+    /**
+     * The day THIS assessment belongs to. Each proposed score carries its own date (the activity-level date
+     * cannot express "yesterday's gym was skipped, today's gym happened"), and the backend resolves it.
+     */
+    localDate: localDateSchema.optional(),
     ...assessmentShape,
     evidence: evidenceSchema,
     reasoning: reasoningSchema,

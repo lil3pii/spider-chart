@@ -32,7 +32,9 @@ export type HardenedRequestOptions = {
 export type HardenedResponseLike = {
   statusCode?: number;
   headers: Record<string, string | string[] | undefined>;
-  on(event: string, cb: (chunk?: unknown) => void): void;
+  on(event: string, cb: (arg?: unknown) => void): void;
+  end(): void;
+  write(chunk: string): void;
   destroy(error?: Error): void;
 };
 
@@ -47,6 +49,8 @@ export type HardenedRequestFn = (options: HardenedRequestOptions) => HardenedRes
 
 const MAX_REDIRECTS = 3;
 const MAX_BODY_BYTES = 8_000_000;
+/** Hard deadline for one request hop (connect + first byte + full body). */
+const REQUEST_TIMEOUT_MS = 20_000;
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 
 export class HardenedSecurityError extends AdapterError {
@@ -96,10 +100,15 @@ export function createHardenedFetch(deps: HardenedFetchDeps = {}): (input: strin
       const allowed = addresses[0]!.address;
 
       // Pinned lookup: the socket connects to the validated address only; SNI/Host keep the hostname.
-      const pinnedLookup: LookupFunction = (host: string, options: unknown, callback: (error: Error | null, address: string, family?: number) => void) => {
+      // Node may call this with `{ all: true }` (autoSelectFamily is on by default on Windows), and then
+      // the callback MUST receive an array — returning a string makes Node throw
+      // "Invalid IP address: undefined" and every provider call fails.
+      const pinnedLookup: LookupFunction = ((host: string, options: { all?: boolean } | undefined, callback: (...args: unknown[]) => void) => {
         const address = host === currentUrl.hostname ? allowed : addresses[0]!.address;
-        callback(null, address, address.includes(":") ? 6 : 4);
-      };
+        const family = address.includes(":") ? 6 : 4;
+        if (options?.all) callback(null, [{ address, family }]);
+        else callback(null, address, family);
+      }) as unknown as LookupFunction;
 
       const response = await new Promise<HardenedResponse>((resolve, reject) => {
         const req = requestFn({
@@ -114,40 +123,86 @@ export function createHardenedFetch(deps: HardenedFetchDeps = {}): (input: strin
           signal: init?.signal,
           lookup: pinnedLookup,
         });
-        const chunks: Buffer[] = [];
-        let total = 0;
         let settled = false;
         const finish = (fn: () => void) => {
           if (settled) return;
           settled = true;
           fn();
         };
-        req.on("data", (chunk: unknown) => {
-          const buffer = chunk as Buffer;
-          total += buffer.length;
-          if (total > MAX_BODY_BYTES) {
-            const sizeError = new HardenedSecurityError("The provider response exceeded the size limit");
-            req.destroy(sizeError);
-            finish(() => reject(sizeError));
-          }
-          chunks.push(buffer);
-        });
-        const complete = () =>
-          finish(() => {
-            const raw = Buffer.concat(chunks).toString("utf8");
-            resolve({
-              status: req.statusCode ?? 0,
-              ok: (req.statusCode ?? 0) >= 200 && (req.statusCode ?? 0) < 300,
-              headers: { get: (name: string) => (req.headers[name.toLowerCase()] as string | string[] | undefined)?.toString() ?? null },
-              text: async () => raw,
+
+        // Hard deadline: the socket timeout alone does not cover a server that accepts the connection
+        // and then never answers, and the caller's AbortSignal is not forwarded to node:https here.
+        const deadline = setTimeout(() => {
+          const timeoutError = new HardenedSecurityError("The provider did not answer in time");
+          req.destroy(timeoutError);
+          finish(() => reject(timeoutError));
+        }, REQUEST_TIMEOUT_MS);
+        const cleanup = () => clearTimeout(deadline);
+
+        const onAbort = () => {
+          const abortError = new HardenedSecurityError("The request was cancelled");
+          req.destroy(abortError);
+          finish(() => reject(abortError));
+        };
+        if (init?.signal) {
+          if (init.signal.aborted) onAbort();
+          else init.signal.addEventListener("abort", onAbort, { once: true });
+        }
+
+        // node:https delivers status, headers and the body on the RESPONSE object, never on the request.
+        // Listening on the request left every call waiting for events that never fire — which is exactly
+        // the "The provider could not be reached" failure — and the request was never ended.
+        req.on("response", (incoming) => {
+          const res = incoming as HardenedResponseLike;
+          const chunks: Buffer[] = [];
+          let total = 0;
+          const complete = () =>
+            finish(() => {
+              cleanup();
+              init?.signal?.removeEventListener?.("abort", onAbort);
+              const raw = Buffer.concat(chunks).toString("utf8");
+              resolve({
+                status: res.statusCode ?? 0,
+                ok: (res.statusCode ?? 0) >= 200 && (res.statusCode ?? 0) < 300,
+                headers: { get: (name: string) => (res.headers[name.toLowerCase()] as string | string[] | undefined)?.toString() ?? null },
+                text: async () => raw,
+              });
             });
+          res.on("data", (chunk: unknown) => {
+            const buffer = chunk as Buffer;
+            total += buffer.length;
+            if (total > MAX_BODY_BYTES) {
+              const sizeError = new HardenedSecurityError("The provider response exceeded the size limit");
+              req.destroy(sizeError);
+              finish(() => reject(sizeError));
+              return;
+            }
+            chunks.push(buffer);
           });
-        req.on("end", complete);
-        req.on("close", () => {
-          // "end" normally fires before "close"; the settled guard makes this a no-op when it did.
-          complete();
+          res.on("end", complete);
+          res.on("error", (error: unknown) =>
+            finish(() => {
+              cleanup();
+              init?.signal?.removeEventListener?.("abort", onAbort);
+              reject(error instanceof Error ? error : new AdapterError("network_error", true));
+            }),
+          );
         });
-        req.on("error", (error: unknown) => finish(() => reject(error instanceof Error ? error : new AdapterError("network_error", true))));
+
+        req.on("error", (error: unknown) =>
+          finish(() => {
+            cleanup();
+            init?.signal?.removeEventListener?.("abort", onAbort);
+            reject(error instanceof Error ? error : new AdapterError("network_error", true));
+          }),
+        );
+
+        if (body !== undefined) {
+          const stream = req as unknown as { write?: (chunk: string) => void };
+          stream.write?.(body);
+        }
+        // A node:https request is only sent on end().
+        (req as unknown as { end?: () => void }).end?.();
       });
 
       const isRedirect = REDIRECT_STATUSES.has(response.status);

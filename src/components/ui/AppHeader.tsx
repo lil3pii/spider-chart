@@ -26,10 +26,10 @@ export async function AppHeader() {
           {user ? (
             <>
               <Link href="/" className={linkClass}>{t("nav.workspace")}</Link>
-              <Link href="/memory" className={linkClass}>{t("nav.memory")}</Link>
+              <Link href="/memory" data-tour="memory" className={linkClass}>{t("nav.memory")}</Link>
               <Link href="/usage" className={linkClass}>{t("nav.usage")}</Link>
               <Link href="/profile" className={linkClass}>{t("nav.profile")}</Link>
-              <Link href="/settings" className={linkClass}>{t("nav.settings")}</Link>
+              <Link href="/settings" data-tour="settings" className={linkClass}>{t("nav.settings")}</Link>
               <SignOutButton />
             </>
           ) : (

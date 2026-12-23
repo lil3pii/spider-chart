@@ -30,7 +30,7 @@ describe.skipIf(!hasDatabase)("manual activity logging (REQ-SCR-05..07, REQ-CHAT
 
     const { getRadar } = await import("@/lib/services/radar");
     const radar = await getRadar(userId, { date: MONDAY });
-    expect(radar.axes[0]?.rollupScore).toBeCloseTo(8.8889, 3);
+    expect(radar.axes[0]?.rollupScore).toBeCloseTo(5.7778, 3); // scoring-v2 settling: one good day reads 5.7778
   });
 
   it("replays safely: same key and body returns the stored response, a different body conflicts", async () => {
@@ -51,17 +51,13 @@ describe.skipIf(!hasDatabase)("manual activity logging (REQ-SCR-05..07, REQ-CHAT
     expect(conflict.body?.error?.type).toBe("idempotency-conflict");
   });
 
-  it("does not count a miss when nothing was expected, and rejects a request where everything is skipped", async () => {
+  it("counts a manually stated miss even when nothing was scheduled", async () => {
     const { cookie } = await signUpUser();
     const field = await createField(cookie, "Reading");
     const res = await logActivity(cookie, { localDate: MONDAY, description: "Did not read", items: [{ fieldId: field, completion: "missed" }] });
-    expect(res.status).toBe(400);
-    expect(res.body?.error?.errors?.[0]?.code).toBe("NO_EXPECTATION");
-
-    const other = await createField(cookie, "Walking");
-    const mixed = await logActivity(cookie, { localDate: MONDAY, description: "Walked, skipped reading", items: [{ fieldId: field, completion: "missed" }, { fieldId: other, completion: "complete" }] });
-    expect(mixed.status).toBe(201);
-    expect(mixed.body?.data.skipped).toEqual([{ fieldId: field, reason: "no_expectation" }]);
+    expect(res.status).toBe(201);
+    const entry = (res.body?.data.entries as { computedScore: number; completion: string; expectation: string }[])[0];
+    expect(entry).toMatchObject({ computedScore: 0, completion: "missed", expectation: "none" });
   });
 
   it("counts a scheduled miss as zero, but never a rest-day miss", async () => {
@@ -99,8 +95,9 @@ describe.skipIf(!hasDatabase)("manual activity logging (REQ-SCR-05..07, REQ-CHAT
     await call("PATCH", `/fields/${gym}`, cookie, { schedule: { weekly: [{ weekday: 1, kind: "expected", sessionPlan: "pull" }], sessionPlans: [{ name: "pull", fieldIds: [back] }] } });
     const res = await logActivity(cookie, { localDate: MONDAY, description: "Pull day, tired", items: [{ fieldId: back, completion: "missed", excuseCategory: "fatigue" }, { fieldId: biceps, completion: "missed" }] });
     expect(res.status).toBe(201);
-    expect((res.body?.data.entries as { fieldId: string; computedScore: number }[]).map((e) => [e.fieldId, e.computedScore])).toEqual([[back, 0]]);
-    expect(res.body?.data.skipped).toEqual([{ fieldId: biceps, reason: "no_expectation" }]);
+    // A stated miss is the user's own statement, so both subfields count (back was planned, biceps was not).
+    expect((res.body?.data.entries as { fieldId: string; computedScore: number }[]).map((e) => [e.fieldId, e.computedScore])).toEqual([[back, 0], [biceps, 0]]);
+    expect(res.body?.data.skipped).toEqual([]);
   });
 
   it("merges a re-report of the same activity: the old entry is superseded and the day uses the new one", async () => {
@@ -114,7 +111,8 @@ describe.skipIf(!hasDatabase)("manual activity logging (REQ-SCR-05..07, REQ-CHAT
     expect(entries[1]?.supersedesId).toBe(entries[0]?.id);
     expect(await getDb().activityEvent.count({ where: { userId } })).toBe(1);
     const snapshot = await getDb().dailySnapshot.findFirst({ where: { userId, fieldId: field } });
-    expect(snapshot?.trendScore).toBeCloseTo(8.8889, 3);
+    // scoring-v2: one 8.8889 day settles at the neutral baseline 5 -> 5 + (3.8889 / 5) * 5 * (1 / 5) = 5.7778.
+    expect(snapshot?.trendScore).toBeCloseTo(5.7778, 3);
   });
 
   it("rejects future days, duplicate fields and fields of other users", async () => {

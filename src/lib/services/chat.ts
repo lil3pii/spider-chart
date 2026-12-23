@@ -8,7 +8,7 @@ import { scheduleSchema } from "@/contracts/fields";
 import type { Message as MessageRow, ProviderConnection, AiTurn as AiTurnRow, Prisma } from "@/generated/prisma/client";
 import { getAdapterForConnection, isConnectionProviderUsable } from "@/lib/ai/adapters/registry";
 import { AdapterError } from "@/lib/ai/errors";
-import { buildContext, type ContextBreadth, type ContextField } from "@/lib/ai/context";
+import { buildContext, type ContextBreadth, type ContextEntry, type ContextField } from "@/lib/ai/context";
 import { runTurn, type CallRecord, type TurnOutcome } from "@/lib/ai/orchestrator";
 import { AI_PROMPT_VERSION, buildSystemPrompt } from "@/lib/ai/prompt";
 import { buildProposals, type ProposalField } from "@/lib/ai/proposals";
@@ -191,10 +191,18 @@ export async function sendMessage(userId: string, input: SendMessageRequest): Pr
 
   const trends = new Map<string, number>();
   let memory: { category: string; content: string }[] = [];
-  let recentEntries: { localDate: string; fieldId: string; completion: string; score: number | null }[] = [];
+  let recentEntries: ContextEntry[] = [];
   if (breadth !== "current_conversation") {
     memory = (await db.memoryItem.findMany({ where: { userId, status: "confirmed" }, orderBy: { updatedAt: "desc" }, take: 30 })).map((m) => ({ category: m.category, content: m.content }));
   }
+  // What is already on record for today and yesterday, at every breadth. The model must not propose a second
+  // entry for a session it already logged, and must not move today's session back onto yesterday.
+  const recordedRows = await db.scoreEntry.findMany({
+    where: { userId, status: { in: ["confirmed", "excused"] }, localDate: { gte: new Date(`${addDays(today, -2)}T00:00:00Z`), lte: new Date(`${today}T00:00:00Z`) } },
+    orderBy: { localDate: "desc" },
+    take: 24,
+  });
+  const alreadyRecorded: ContextEntry[] = recordedRows.map((e) => ({ localDate: e.localDate.toISOString().slice(0, 10), fieldId: e.fieldId, completion: e.completion, score: e.computedScore }));
   if (breadth === "broader_relevant") {
     const entries = await db.scoreEntry.findMany({ where: { userId, status: "confirmed", localDate: { gte: new Date(`${addDays(today, -30)}T00:00:00Z`) } }, orderBy: { localDate: "desc" }, take: 40 });
     recentEntries = entries.map((e) => ({ localDate: e.localDate.toISOString().slice(0, 10), fieldId: e.fieldId, completion: e.completion, score: e.computedScore }));
@@ -209,7 +217,7 @@ export async function sendMessage(userId: string, input: SendMessageRequest): Pr
   const context = buildContext({
     breadth, today, weekday, timezone, fields: contextFields,
     profile: profile && { displayName: profile.displayName, aboutMe: profile.aboutMe, mainPurpose: profile.mainPurpose, shortTermGoals: profile.shortTermGoals, longTermGoals: profile.longTermGoals, habitsToStrengthen: profile.habitsToStrengthen, areasToChange: profile.areasToChange },
-    memory, recentEntries,
+    memory, recentEntries, alreadyRecorded,
   });
 
   const prior = await db.message.findMany({ where: { conversationId, id: { not: userMessage.id }, createdAt: { lt: userMessage.createdAt } }, orderBy: { createdAt: "desc" }, take: HISTORY_MESSAGES });

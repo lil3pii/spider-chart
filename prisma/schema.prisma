@@ -31,6 +31,9 @@ enum ThemeId {
   aurora
   ember
   mist
+  nebula
+  sakura
+  coast
 }
 
 enum FontFamily {
@@ -292,6 +295,8 @@ model UserSettings {
   fontFamily     FontFamily    @default(system)
   reducedMotion  ReducedMotion @default(system)
   confirmPolicy  ConfirmPolicy @default(ask_always)
+  /// When the guided tour was finished or dismissed. Null means the user has never seen it.
+  tourCompletedAt DateTime?    @db.Timestamptz(6)
   createdAt      DateTime      @default(now()) @db.Timestamptz(6)
   updatedAt      DateTime      @updatedAt @db.Timestamptz(6)
 }

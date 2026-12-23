@@ -18,7 +18,7 @@ const banImports = (modules, message) => ({
 export default defineConfig([
   ...nextVitals,
   ...nextTs,
-  globalIgnores([".next/**", "out/**", "build/**", "coverage/**", "next-env.d.ts", "scripts/**", "src/generated/**", "prisma/migrations/**"]),
+  globalIgnores([".next/**", "out/**", "build/**", "coverage/**", "next-env.d.ts", "scripts/**", "src/generated/**", "prisma/migrations/**", ".zwork/**", ".local/**"]),
   {
     // The scoring core is pure: no database, AI, HTTP or framework imports.
     files: ["src/lib/scoring/**"],

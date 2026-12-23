@@ -16,6 +16,12 @@ const COMBOS = [
   ["Ember Light", /\[data-theme="ember"\]\[data-mode="light"\]\s*\{([\s\S]*?)\n\}/],
   ["Mist Light", /\[data-theme="mist"\]\s*\{([\s\S]*?)\n\}/],
   ["Mist Dark", /\[data-theme="mist"\]\[data-mode="dark"\]\s*\{([\s\S]*?)\n\}/],
+  ["Nebula Dark", /\[data-theme="nebula"\]\s*\{([\s\S]*?)\n\}/],
+  ["Nebula Light", /\[data-theme="nebula"\]\[data-mode="light"\]\s*\{([\s\S]*?)\n\}/],
+  ["Sakura Dark", /\[data-theme="sakura"\]\s*\{([\s\S]*?)\n\}/],
+  ["Sakura Light", /\[data-theme="sakura"\]\[data-mode="light"\]\s*\{([\s\S]*?)\n\}/],
+  ["Coast Dark", /\[data-theme="coast"\]\s*\{([\s\S]*?)\n\}/],
+  ["Coast Light", /\[data-theme="coast"\]\[data-mode="light"\]\s*\{([\s\S]*?)\n\}/],
 ];
 
 // Triplets, optionally with "/ alpha" for glass surfaces.

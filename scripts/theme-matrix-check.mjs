@@ -1,4 +1,4 @@
-// Phase 10A acceptance: verifies all six theme × mode combinations in a real browser —
+// Phase 10A acceptance: verifies all twelve theme × mode combinations in a real browser —
 // html attributes, distinct atmospheres, and LIVE numeric WCAG contrast of body text and
 // primary buttons. Screenshots land in .local/audit/theme-matrix/.
 import { mkdir } from "node:fs/promises";
@@ -10,6 +10,7 @@ const EMAIL = process.env.RESPONSIVE_EMAIL ?? "itest-matrix@example.test";
 const PASSWORD = process.env.RESPONSIVE_PASSWORD ?? "MatrixPass#2026x";
 const COMBOS = [
   ["aurora", "dark"], ["aurora", "light"], ["ember", "dark"], ["ember", "light"], ["mist", "dark"], ["mist", "light"],
+  ["nebula", "dark"], ["nebula", "light"], ["sakura", "dark"], ["sakura", "light"], ["coast", "dark"], ["coast", "light"],
 ];
 
 function luminance(rgb) {

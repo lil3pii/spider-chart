@@ -65,7 +65,7 @@ describe.skipIf(!hasDatabase)("confirming AI proposals", () => {
 
     const radar = await call("GET", "/chart/radar", cookie);
     const axis = (radar.body?.data.axes as { fieldId: string; rollupScore: number }[]).find((x) => x.fieldId === study);
-    expect(axis?.rollupScore).toBeCloseTo(9.3333, 3);
+    expect(axis?.rollupScore).toBeCloseTo(5.8667, 3); // scoring-v2 settling: one 9.3333 day reads 5.8667
 
     const list = await call("GET", `/conversations/${sent.conversationId}/messages`, cookie);
     const userMessage = (list.body?.data.items as { role: string; turn: { proposals: { decision: string }[] } }[]).find((m) => m.role === "user");
@@ -141,7 +141,7 @@ describe.skipIf(!hasDatabase)("confirming AI proposals", () => {
     expect(out.entries[0]?.computedScore).toBeCloseTo(8.4444, 3); // 10 * (0.8 + 0.2 * 2/9)
   });
 
-  it("does not record a proposal whose schedule changed or whose field was archived, and says why", async () => {
+  it("re-checks the schedule at confirm time: an archived field is skipped, a stated miss still counts", async () => {
     const { cookie, userId } = await signUpUser();
     const gym = await createField(cookie, "Gym", { schedule: { weekly: [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({ weekday, kind: "expected" })), sessionPlans: [] } });
     const reading = await createField(cookie, "Reading");
@@ -152,12 +152,14 @@ describe.skipIf(!hasDatabase)("confirming AI proposals", () => {
     await call("DELETE", `/fields/${reading}?mode=archive`, cookie);
     const res = await confirm(cookie, sent.turnId, sent.proposals.map((p) => p.proposalId));
     const out = body(res);
-    expect(out.entries).toHaveLength(0);
-    expect(out.skipped.map((s) => s.reason).sort()).toEqual(["field_unavailable", "no_expectation"]);
+    // The user pressed Accept, so the miss is their own statement and counts even without a schedule.
+    expect(out.entries).toHaveLength(1);
+    expect(out.entries[0]).toMatchObject({ fieldId: gym, completion: "missed", computedScore: 0 });
+    expect(out.skipped.map((s) => s.reason)).toEqual(["field_unavailable"]);
     const { getDb } = await import("@/lib/db/client");
-    expect(await getDb().scoreEntry.count({ where: { userId } })).toBe(0);
+    expect(await getDb().scoreEntry.count({ where: { userId } })).toBe(1);
     const again = await confirm(cookie, sent.turnId, [sent.proposals[0]!.proposalId]);
-    expect(again.status).toBe(409); // skipped proposals count as decided
+    expect(again.status).toBe(409); // decided proposals can never be decided again
   });
 
   it("is atomic: a failure in the middle writes nothing, and the same decision can be retried (fault injection)", async () => {
@@ -198,7 +200,8 @@ describe.skipIf(!hasDatabase)("confirming AI proposals", () => {
     expect(rows.map((r) => r.status)).toEqual(["superseded", "confirmed"]);
     expect(await getDb().activityEvent.count({ where: { userId } })).toBe(1);
     const snapshot = await getDb().dailySnapshot.findFirstOrThrow({ where: { userId } });
-    expect(snapshot.trendScore).toBeCloseTo(8.8889, 3);
+    // scoring-v2: one 8.8889 day settles at 5 + (3.8889 / 5) * 5 * (1 / 5) = 5.7778.
+    expect(snapshot.trendScore).toBeCloseTo(5.7778, 3);
   });
 
   it("refuses to confirm an analysis whose output was invalid", async () => {

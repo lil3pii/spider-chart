@@ -14,6 +14,8 @@ const envSchema = z.object({
   SMTP_SECURE: z.enum(["true", "false"]).optional(),
   EMAIL_FROM: z.string().optional(),
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  /** The port this process serves; Next.js sets PORT when it is overridden. Used to trust the real origin. */
+  PORT: z.coerce.number().int().min(1).max(65535).optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;

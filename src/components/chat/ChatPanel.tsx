@@ -6,6 +6,7 @@ import type { MessageWithTurn, SendMessageResponse, TurnSummary } from "@/contra
 import { Button } from "@/components/ui/Button";
 import { TextArea } from "@/components/ui/Field";
 import { FormMessage } from "@/components/ui/FormMessage";
+import { AssistantAvatar } from "@/components/chat/AssistantAvatar";
 import { callApi, jsonInit } from "@/lib/client/api";
 import { t } from "@/lib/i18n/t";
 
@@ -194,9 +195,10 @@ export function ChatPanel({ chat }: { chat: ChatState }) {
   }
 
   return (
-    <section className="panel-edge glass rounded-lg border border-line bg-surface p-4" aria-labelledby="chat-heading">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="chat-heading" className="text-lg font-semibold">{t("chat.title")}</h2>
+    <section className="panel-edge glass relative flex max-h-[calc(100dvh-1.5rem)] flex-col rounded-lg border border-line bg-surface p-4" aria-labelledby="chat-heading">
+      <div className="flex flex-wrap items-center gap-3">
+        <AssistantAvatar label={t("avatar.label")} />
+        <h2 id="chat-heading" className="me-auto text-lg font-semibold">{t("chat.title")}</h2>
         {chat.conversationId ? <Button variant="secondary" onClick={newConversation}>{t("chat.new")}</Button> : null}
       </div>
       {conversations.length > 1 ? (
@@ -224,7 +226,7 @@ export function ChatPanel({ chat }: { chat: ChatState }) {
         <p className="mt-1 text-sm text-fg-muted">{t("chat.using", { label: chat.providerLabel ?? "", model: chat.modelId ?? "" })}</p>
       )}
 
-      <div role="log" aria-live="polite" className="mt-3 max-h-[28rem] space-y-3 overflow-y-auto">
+      <div role="log" aria-live="polite" className="mt-3 min-h-0 flex-1 space-y-3 overflow-y-auto pe-1">
         {chat.messages.length === 0 ? <p className="text-fg-muted">{t("chat.empty")}</p> : null}
         {chat.messages.map((m) => (
           <div key={m.id} className={`rounded-md p-3 ${m.role === "user" ? "bubble-user" : "panel-edge border border-line-soft bg-surface-raised"}`}>
@@ -245,11 +247,11 @@ export function ChatPanel({ chat }: { chat: ChatState }) {
         </div>
       ) : null}
 
-      <form onSubmit={send} className="mt-3 space-y-2">
+      <form onSubmit={send} className="composer mt-3 shrink-0 space-y-2">
         <TextArea id="chat-input" label={t("chat.input")} value={text} onChange={(e) => { idRef.current = null; setText(e.target.value); }} maxLength={4000} disabled={!chat.ready} dir="auto" />
         {state === "error" ? <FormMessage kind="error">{error}</FormMessage> : null}
         {state === "sending" ? <p role="status" className="text-fg-muted">{t("chat.sending")}</p> : null}
-        <Button type="submit" disabled={!chat.ready || state === "sending" || text.trim() === ""}>{t("chat.send")}</Button>
+        <Button type="submit" className="sheen w-full" disabled={!chat.ready || state === "sending" || text.trim() === ""}>{t("chat.send")}</Button>
       </form>
     </section>
   );

@@ -43,7 +43,7 @@ export async function correctEntry(userId: string, id: string, input: CorrectSco
   const expectation = deriveExpectation(field.id, expectationFields, toLocalDateString(entry.localDate));
 
   // Same rules as every other path; the field's current difficulty applies to the new entry and is stored on it.
-  const outcome = planAssessment({ difficulty: field.difficulty, expectation, assessment: { completion: input.completion, partialRatio: input.partialRatio, excuseCategory: input.excuseCategory } });
+  const outcome = planAssessment({ difficulty: field.difficulty, expectation, assessment: { completion: input.completion, partialRatio: input.partialRatio, excuseCategory: input.excuseCategory }, source: "user" });
   if (outcome.kind === "invalid") throw new HttpError("validation-error", "Only illness, injury or an emergency can excuse a miss", [{ field: "excuseCategory", message: "Not an excusing reason", code: outcome.code }]);
   if (outcome.kind === "skip") {
     const [code, message] = SKIP_MESSAGE[outcome.reason];

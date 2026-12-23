@@ -33,7 +33,7 @@ export function FieldSidebar({ fields, selectedId, onSelect, onAdd, onEdit, onAr
           >
             {collapsed ? t("sidebar.expand") : t("sidebar.collapse")}
           </button>
-          <button type="button" onClick={() => onAdd(null)} className="inline-flex min-h-11 items-center rounded-md bg-primary px-3 font-medium text-on-primary hover:opacity-90">
+          <button type="button" data-tour="add-field" onClick={() => onAdd(null)} className="inline-flex min-h-11 items-center rounded-md bg-primary px-3 font-medium text-on-primary hover:opacity-90">
             {t("fields.add")}
           </button>
         </div>
@@ -51,27 +51,30 @@ export function FieldSidebar({ fields, selectedId, onSelect, onAdd, onEdit, onAr
                 className={`rounded-md ${selectedId === field.id ? "border-s-4 bg-surface-muted" : "border-s-4 border-transparent"}`}
                 style={selectedId === field.id ? { borderInlineStartColor: "hsl(var(--accent))", paddingInlineStart: `${depth * 16}px` } : { paddingInlineStart: `${depth * 16}px` }}
               >
-                <div className="flex flex-wrap items-center gap-1">
+                <div className="flex flex-col gap-0.5 py-0.5">
                   <button
                     type="button"
                     onClick={() => onSelect(field.id)}
                     aria-label={t("fields.select", { name: field.name })}
                     aria-pressed={selectedId === field.id}
-                    className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-md px-2 text-start hover:bg-surface-muted"
+                    className="flex min-h-9 w-full min-w-0 items-center gap-2 rounded-md px-2 text-start hover:bg-surface-muted"
                   >
                     <span aria-hidden="true" className="h-3 w-3 shrink-0 rounded-sm" style={{ background: field.color }} />
-                    <span className="truncate">{field.name}</span>
+                    <span className="min-w-0 flex-1 truncate">{field.name}</span>
                     <span className="shrink-0 text-xs text-fg-muted">{t("fields.difficultyBadge", { value: field.difficulty })}</span>
                   </button>
-                  <button type="button" className={actionClass} onClick={() => onAdd(field.id)} aria-label={t("fields.addChild", { name: field.name })}>
-                    {t("action.addChild")}
-                  </button>
-                  <button type="button" className={actionClass} onClick={() => onEdit(field)} aria-label={t("fields.edit", { name: field.name })}>
-                    {t("action.edit")}
-                  </button>
-                  <button type="button" className={actionClass} onClick={() => onArchive(field)} aria-label={t("fields.archive", { name: field.name })}>
-                    {t("action.archive")}
-                  </button>
+                  {/* Actions wrap onto their own line instead of overlapping the name on narrow sidebars. */}
+                  <div className="flex flex-wrap items-center gap-0.5 ps-1">
+                    <button type="button" className={`${actionClass} min-h-8 px-1.5 text-xs`} onClick={() => onAdd(field.id)} aria-label={t("fields.addChild", { name: field.name })}>
+                      {t("action.addChild")}
+                    </button>
+                    <button type="button" className={`${actionClass} min-h-8 px-1.5 text-xs`} onClick={() => onEdit(field)} aria-label={t("fields.edit", { name: field.name })}>
+                      {t("action.edit")}
+                    </button>
+                    <button type="button" className={`${actionClass} min-h-8 px-1.5 text-xs`} onClick={() => onArchive(field)} aria-label={t("fields.archive", { name: field.name })}>
+                      {t("action.archive")}
+                    </button>
+                  </div>
                 </div>
               </li>
             ))}

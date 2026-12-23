@@ -6,6 +6,7 @@ import { nextCookies } from "better-auth/next-js";
 import { getDb } from "@/lib/db/client";
 import { getEmailTransport } from "@/lib/email/transport";
 import { getEnv } from "@/lib/env";
+import { trustedOriginsFor } from "./trusted-origins";
 import { hashPassword, verifyPassword } from "./password";
 
 export const PASSWORD_MIN_LENGTH = 12;
@@ -20,7 +21,10 @@ function createAuth() {
   return betterAuth({
     baseURL: env.APP_BASE_URL,
     secret: env.BETTER_AUTH_SECRET,
-    trustedOrigins: [env.APP_BASE_URL],
+    // APP_BASE_URL names one origin, so a server started on another port rejected every mutating auth call
+    // with INVALID_ORIGIN — which surfaced as "log out does nothing" and "the account could not be created".
+    // The list is therefore static and includes the loopback hosts on the port this process really serves.
+    trustedOrigins: trustedOriginsFor({ appBaseUrl: env.APP_BASE_URL, port: env.PORT ? String(env.PORT) : undefined }),
     database: prismaAdapter(getDb(), { provider: "postgresql" }),
     emailAndPassword: {
       enabled: true,

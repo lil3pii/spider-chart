@@ -24,7 +24,9 @@ export function ConnectionCard({ connection, hasOtherDefault, onChanged }: Props
     setMessage(null);
     const result = await callApi<TestResult>(`/api/v1/providers/connections/${connection.id}/test`, { method: "POST" });
     setBusy(false);
-    if (!result.ok) return setMessage({ kind: "error", text: t("connection.testFailed") });
+    // Show the server's own reason when there is one: a generic "the test could not be run" hides whether the
+    // request was rejected (CSRF/origin), rate limited, or the provider itself failed.
+    if (!result.ok) return setMessage({ kind: "error", text: result.detail || t("connection.testFailed") });
     onChanged();
   }
 

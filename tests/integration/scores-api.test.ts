@@ -35,7 +35,7 @@ describe.skipIf(!hasDatabase)("reviewing recorded scores", () => {
     const { cookie, userId } = await signUpUser();
     const study = await createField(cookie, "Study", { difficulty: 5 });
     const original = await logged(cookie, study);
-    expect((await axisOf(cookie, study))?.rollupScore).toBeCloseTo(8.8889, 3);
+    expect((await axisOf(cookie, study))?.rollupScore).toBeCloseTo(5.7778, 3);
 
     const res = await call("PATCH", `/scores/${original.id}`, cookie, { completion: "partial", partialRatio: 0.5, reason: "I only studied half the time" });
     expect(res.status).toBe(200);
@@ -45,7 +45,7 @@ describe.skipIf(!hasDatabase)("reviewing recorded scores", () => {
 
     const { getDb } = await import("@/lib/db/client");
     expect((await getDb().scoreEntry.findUniqueOrThrow({ where: { id: original.id } })).status).toBe("superseded");
-    expect((await axisOf(cookie, study))?.rollupScore).toBeCloseTo(4.4444, 3);
+    expect((await axisOf(cookie, study))?.rollupScore).toBeCloseTo(4.8889, 3);
     expect(await getDb().auditEvent.count({ where: { actorId: userId, action: "score.corrected" } })).toBe(1);
   });
 
@@ -55,8 +55,9 @@ describe.skipIf(!hasDatabase)("reviewing recorded scores", () => {
     const gym = await createField(cookie, "Gym", { schedule: { weekly: [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({ weekday, kind: "expected" })), sessionPlans: [] } });
     const a = await logged(cookie, study);
     const noExpectation = await call("PATCH", `/scores/${a.id}`, cookie, { completion: "missed", reason: "I did not study" });
-    expect(noExpectation.status).toBe(400);
-    expect(noExpectation.body?.error?.errors?.[0]?.code).toBe("NO_EXPECTATION");
+    // A correction is the user's own statement: a stated miss counts even without a schedule.
+    expect(noExpectation.status).toBe(200);
+    expect(entry(noExpectation).computedScore).toBe(0);
 
     const b = await logged(cookie, gym);
     const tired = await call("PATCH", `/scores/${b.id}`, cookie, { completion: "excused", excuseCategory: "fatigue", reason: "tired" });
@@ -93,7 +94,7 @@ describe.skipIf(!hasDatabase)("reviewing recorded scores", () => {
 
     const again = await logged(cookie, study); // same description and day: a new live entry is allowed
     expect(again.status).toBe("confirmed");
-    expect((await axisOf(cookie, study))?.rollupScore).toBeCloseTo(8.8889, 3);
+    expect((await axisOf(cookie, study))?.rollupScore).toBeCloseTo(5.7778, 3);
   });
 
   it("a flagged score stops counting until it is corrected or rejected", async () => {
@@ -105,7 +106,7 @@ describe.skipIf(!hasDatabase)("reviewing recorded scores", () => {
     expect((await call("POST", `/scores/${e.id}/flag`, cookie, {})).status).toBe(409);
     const fixed = await call("PATCH", `/scores/${e.id}`, cookie, { completion: "complete", reason: "reviewed, it was right" });
     expect(entry(fixed).status).toBe("confirmed");
-    expect((await axisOf(cookie, study))?.rollupScore).toBeCloseTo(8.8889, 3);
+    expect((await axisOf(cookie, study))?.rollupScore).toBeCloseTo(5.7778, 3);
   });
 
   it("keeps the trend equal to a clean recomputation after corrections (path-dependent cap included)", async () => {
@@ -180,7 +181,7 @@ describe.skipIf(!hasDatabase)("reviewing recorded scores", () => {
       const recomputed = scoreFromAssessment({ difficulty: row.difficultyApplied, completion: row.completion, partialRatio: row.partialRatio ?? undefined });
       if (recomputed === null) expect(row.computedScore).toBeNull();
       else expect(row.computedScore).toBeCloseTo(recomputed, 9);
-      expect(row.rulesVersion).toBe("scoring-v1");
+      expect(row.rulesVersion).toBe("scoring-v2");
     }
   });
 });

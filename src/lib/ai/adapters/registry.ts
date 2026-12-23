@@ -18,13 +18,18 @@ for (const entry of PROVIDER_CATALOG) {
 
 const overrides = new Map<ProviderId, AIProviderAdapter>();
 
-/** Providers a user can connect today. Others in the contract enum are planned (docs/API_PROVIDERS.md section 2). */
+/**
+ * Providers a user can connect today. `custom` is always offered: it has no fixed adapter because its
+ * adapter is built per connection from the user's own base URL (getAdapterForConnection, D-82).
+ */
 export function supportedProviders(): ProviderId[] {
-  return (Object.keys(builtIn) as ProviderId[]).filter((id) => builtIn[id] !== undefined);
+  const builtIns = PROVIDER_CATALOG.map((entry) => entry.id).filter((id) => builtIn[id] !== undefined);
+  return [...builtIns, "custom"];
 }
 
+/** Whether a provider can serve calls. `custom` always can: its adapter is built from the connection's base URL. */
 export function isProviderSupported(id: ProviderId): boolean {
-  return overrides.has(id) || builtIn[id] !== undefined;
+  return id === "custom" || overrides.has(id) || builtIn[id] !== undefined;
 }
 
 export function getAdapter(id: ProviderId): AIProviderAdapter {

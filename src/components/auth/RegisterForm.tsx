@@ -8,17 +8,32 @@ import { FormMessage } from "@/components/ui/FormMessage";
 import { authClient } from "@/lib/auth/client";
 import { t } from "@/lib/i18n/t";
 
+/** The failure the user actually hit, instead of one generic sentence for every cause. */
+type Failure = "error" | "exists" | "weak" | "blocked";
+
+/**
+ * Maps a sign-up failure to something the user can act on. The generic message is kept for a duplicate
+ * address (it must not confirm which emails are registered), but a rejected origin or a short password is
+ * reported as itself: those are configuration and input problems, and hiding them cost real debugging time.
+ */
+function failureOf(status: number | undefined, code: string | undefined): Failure {
+  if (code === "USER_ALREADY_EXISTS" || code === "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL") return "exists";
+  if (code === "PASSWORD_TOO_SHORT" || code === "PASSWORD_TOO_LONG") return "weak";
+  if (status === 403 || status === 401) return "blocked";
+  if (code === "INVALID_ORIGIN" || code === "INVALID_CALLBACK_URL") return "blocked";
+  return "error";
+}
+
 export function RegisterForm() {
   const router = useRouter();
-  const [error, setError] = useState(false);
+  const [failure, setFailure] = useState<Failure | null>(null);
   const [pending, setPending] = useState(false);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     setPending(true);
-    setError(false);
-    // Generic failure message on purpose: it must not reveal whether an email is already registered.
+    setFailure(null);
     const result = await authClient.signUp.email({
       name: String(data.get("name") ?? ""),
       email: String(data.get("email") ?? ""),
@@ -26,7 +41,7 @@ export function RegisterForm() {
     });
     if (result.error) {
       setPending(false);
-      setError(true);
+      setFailure(failureOf(result.error.status, result.error.code));
       return;
     }
     // Store language and time zone; failure here must not block the new account.
@@ -62,7 +77,18 @@ export function RegisterForm() {
         <option value="en">{t("language.en")}</option>
         <option value="fa">{t("language.fa")}</option>
       </SelectInput>
-      {error ? <FormMessage kind="error">{t("auth.register.error")}</FormMessage> : null}
+      {failure ? (
+        <FormMessage kind="error">
+          {t(
+            ({
+              error: "auth.register.error",
+              exists: "auth.register.errorExists",
+              weak: "auth.register.errorWeak",
+              blocked: "auth.register.errorBlocked",
+            } as const)[failure],
+          )}
+        </FormMessage>
+      ) : null}
       <Button type="submit" disabled={pending}>
         {pending ? t("auth.register.pending") : t("auth.register.submit")}
       </Button>

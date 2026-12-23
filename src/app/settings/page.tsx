@@ -1,4 +1,5 @@
 import { AppearanceSettings } from "@/components/settings/AppearanceSettings";
+import { TourSettings } from "@/components/settings/TourSettings";
 import { ProviderSettings } from "@/components/providers/ProviderSettings";
 import { supportedProviders } from "@/lib/ai/adapters/registry";
 import { requireUserOrRedirect } from "@/lib/auth/session";
@@ -16,6 +17,7 @@ export default async function SettingsPage() {
       <h1 className="text-2xl font-semibold">{t("providers.title")}</h1>
       <AppearanceSettings settings={settings} />
       <ProviderSettings connections={connections.items} providers={supportedProviders()} />
+      <TourSettings />
     </div>
   );
 }

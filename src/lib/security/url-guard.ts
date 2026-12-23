@@ -36,5 +36,11 @@ export function validateCustomProviderBaseUrl(raw: string): string {
   if (parsed.username || parsed.password) {
     throw new InvalidBaseUrlError("The base URL must not contain embedded credentials");
   }
-  return parsed.toString().replace(/\/+$/, "");
+  // Every OpenAI-compatible provider serves the API under a version prefix. A bare origin would make the
+  // adapter call `https://host/models` instead of `https://host/v1/models`, which fails with a 404 that reads
+  // to the user as "the provider could not be reached". Only a completely empty path is filled in: an
+  // explicit path is always respected.
+  const path = parsed.pathname.replace(/\/+$/, "");
+  const normalizedPath = path === "" ? "/v1" : path;
+  return `${parsed.origin}${normalizedPath}${parsed.search}`;
 }

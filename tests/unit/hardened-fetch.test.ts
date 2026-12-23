@@ -38,14 +38,40 @@ function makeHarness(opts: {
       entry.calls.push({ lookupHost: options.host, pinnedAddress: error ? `ERROR:${error.message}` : address });
     });
     const spec = opts.request?.(options, calls.length - 1) ?? { statusCode: 200, headers: {}, body: JSON.stringify(PUBLIC_BODY) };
-    return {
+
+    // A transport-level failure (statusCode 0) surfaces as an error on the REQUEST object.
+    if (spec.statusCode === 0) {
+      return {
+        headers: {},
+        on(event: string, cb: (arg?: unknown) => void) {
+          if (event === "error") setTimeout(() => cb(new Error("timeout-error")), 20);
+        },
+        end() {},
+        write() {},
+        destroy() {},
+      };
+    }
+
+    // Normal delivery: status, headers and body arrive on the RESPONSE object (node:https behaviour).
+    const incoming: HardenedResponseLike = {
       statusCode: spec.statusCode,
       headers: spec.headers ?? {},
-      on(event: string, cb: (chunk?: unknown) => void) {
+      on(event: string, cb: (arg?: unknown) => void) {
         if (event === "data" && spec.body !== undefined) cb(Buffer.from(spec.body));
-        if (event === "end" && spec.statusCode !== 0) cb();
-        if (event === "error" && spec.statusCode === 0) setTimeout(() => cb(new Error("timeout-error")), 20);
+        if (event === "end") cb();
       },
+      end() {},
+      write() {},
+      destroy() {},
+    };
+
+    return {
+      headers: {},
+      on(event: string, cb: (arg?: unknown) => void) {
+        if (event === "response") setTimeout(() => cb(incoming), 0);
+      },
+      end() {},
+      write() {},
       destroy() {},
     };
   };

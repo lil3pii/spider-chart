@@ -66,6 +66,8 @@ export async function logManualActivity(userId: string, input: ManualActivityReq
       difficulty: field.difficulty,
       expectation,
       assessment: { completion: item.completion, partialRatio: item.partialRatio, excuseCategory: item.excuseCategory },
+      // Manual logging is the user's own statement, so an explicit miss counts without a schedule.
+      source: "user",
     });
     if (outcome.kind === "skip") return void skipped.push({ fieldId: field.id, reason: outcome.reason });
     if (outcome.kind === "invalid") {

@@ -1,10 +1,10 @@
-# Scoring Rules (`scoring-v1`)
+# Scoring Rules (`scoring-v2`)
 
 Principle (Master Prompt §6): **the AI interprets events and proposes an assessment; deterministic,
 testable backend code calculates the score.** The model never supplies a number that is stored.
 
 All constants live in one module, `src/lib/scoring/constants.ts` (Phase 3). The same version string,
-`scoring-v1`, is stored on every `ScoreEntry` and `DailySnapshot` so that rules can change later
+`scoring-v2`, is stored on every `ScoreEntry` and `DailySnapshot` so that rules can change later
 without silently rewriting history.
 
 An independent oracle, `scripts/oracle/reference_scoring.py`, implements these rules in a second
@@ -62,7 +62,8 @@ Which entries exist for a field-day:
 |-----------|----------------|-----|
 | `complete` or `partial`, any expectation | Yes | per formula (credit even if not expected) |
 | `missed` and expectation `scheduled` or `committed` | Yes | 0 |
-| `missed` and expectation `none` | **No** | — nothing was expected |
+| `missed` and expectation `none`, **stated by the user** (manual log, correction, or an accepted AI proposal) | Yes | 0 — the user's own statement counts |
+| `missed` and expectation `none`, inferred by the model only | **No** | — nothing was expected |
 | `planned_rest`, user rested | **No** | — |
 | `unknown` | **No**; the question goes to `missing_information` | — |
 | `excused` (`illness`, `injury`, `emergency`) with expectation and **user confirmation** | Entry stored with status `excused`, **excluded** from trend | — |
@@ -74,16 +75,27 @@ day, and two sessions never inflate or dilute each other.
 
 ## 4. Trend score
 
-Half-life weighted mean of the field's daily observations, with a daily-drop cap (owner decision on OQ-01):
+A field with no data sits on the **neutral baseline** of 5. Each observation contributes a signed surplus
+relative to that baseline; the decayed average surplus is damped by how much history stands behind it
+("settling"), and a daily-drop cap limits how fast a stored trend can fall (owner decision on OQ-01):
 
 ```
-weight_i = 2 ^ ( − age_i / 7 )        age_i = whole local days between observation i and the snapshot day
-window   = observations with age ≤ 60 days
-raw_d    = Σ weight_i × S_i / Σ weight_i                 over observations up to and including day d
-T_d      = raw_d                                         for the first observation
-T_d      = max( raw_d , T_prev − 1.5 )                   afterwards (MAX_DAILY_DROP = 1.5)
+delta_i   = ( S_i − 5 ) / 5                              signed surplus vs the baseline 5, within −1..+1
+weight_i  = 2 ^ ( − age_i / 7 )                          age_i = whole local days between observation i and the snapshot day
+window    = observations with age ≤ 60 days
+avg_d     = Σ weight_i × delta_i / Σ weight_i           over observations up to and including day d
+settle_d  = min( 1, Σ weight_i / 5 )                     SETTLING_DAYS = 5
+raw_d     = clamp( 5 + avg_d × 5 × settle_d , 0 , 10 )   before the drop cap (stored as rawTrendScore)
+T_d       = raw_d                                        for the first observation
+T_d       = max( raw_d , T_prev − 1.5 )                  afterwards (MAX_DAILY_DROP = 1.5)
 confidence = min(1, Σ weight_i / 3)
 ```
+
+Why the baseline and settling: one good day out of a month must not read as a month of progress. A single
+fresh observation weighs 1, so it moves the line by only a fifth of the available range; a field approaches
+its real level after roughly `SETTLING_DAYS` observations, and a perfect history still converges to the
+field's difficulty ceiling. A good day moves the line above 5, a miss moves it below 5, so the chart always
+has room to move in both directions.
 
 Snapshots exist on observation days. `T_prev` is the previous stored snapshot of the same field, so the
 computation is sequential: after a correction, snapshots are rebuilt forward from the corrected day. The
@@ -91,9 +103,12 @@ cap limits **falls only**; rises are not limited. Both `T_d` and `raw_d` are sto
 capped day is visible and explainable. The trend at a later date is the latest snapshot at or before it.
 
 Properties (each is a unit or property test):
-- `T` is always within 0–10 and the scale never changes (REQ-SCR-04).
+- `T` and `raw` are always within 0–10.
 - Days without an observation are **absent**, not zero: they do not enter the mean and do not lower `T`.
-- `T` is undefined (no data) when the window has no observation. Charts show a gap, not zero (REQ-SID-02).
+- `T` is undefined (no data) when the window has no observation. Charts draw the field at the neutral
+  baseline as a hollow marker, never as a zero (REQ-SID-02).
+- Chart scale (`chartScale`): it stays at 10 while any axis has room, and opens up by whole steps of 10 only
+  once every drawn value is already pinned at the top.
 - A field whose newest observation is older than 14 days is flagged `stale`; the number is not changed. After 60 days with no observation the trend is undefined (no data).
 - One observation can lower a stored trend by at most 1.5 points (`MAX_DAILY_DROP`), whatever the amount of history.
 - One new observation with weight 1 changes `T` by at most `|S − T_prev| / (1 + W_prev)` where `W_prev` is the prior total weight. More history means more resistance to any single day.
@@ -104,7 +119,7 @@ Properties (each is a unit or property test):
 |---|------|-----------|
 | R1 | A completed activity is scored by its criteria | F2, F7 |
 | R2 | Partial completion is scored above a miss and below complete | F2, F3 |
-| R3 | A miss counts only when the activity was scheduled or committed | F1 (back), F9 |
+| R3 | A miss counts when the activity was scheduled or committed, or when the user states the miss (manual log, correction, accepted proposal) | F1 (back), F9 |
 | R4 | No penalty for activities with no goal or expectation | F1 (not planned counterfactual), F9 |
 | R5 | A planned rest day is never a failure | F4 |
 | R6 | Unknown stays unknown: no entry, a question is asked | F1 (lats), F3 clarification step |
@@ -162,9 +177,9 @@ Fields: Gym D=6 (selfWeight 0.4), Biceps D=5, Back D=5, Lats D=5, all importance
 | Lats | not mentioned → `unknown` | scheduled | **no entry**, question asked |
 | All other fields | — | — | untouched |
 
-Resulting trends: Gym 9.11, Biceps 8.89, Lats 6.67 (one earlier observation), Back 7.92 → **6.42**. The uncapped trend would be 5.17, so the 1.5-point cap applies (`backCapApplied`); confidence 0.96.
-Gym rollup = 0.4 × 9.11 + 0.6 × mean(8.89, 6.42, 6.67) = **8.04**.
-Counterfactual: if Back was **not** in the plan, no entry is created, Back stays 7.92 and Gym rollup is **8.34**.
+Resulting trends: Gym 7.50, Biceps 6.17, Lats 5.33 (one earlier observation), Back 6.34 → **5.10**. The drop cap does not bind on that day (`backCapApplied` false); confidence 0.96.
+Gym rollup = 0.4 × 7.50 + 0.6 × mean(6.17, 5.10, 5.33) = **6.32**.
+Counterfactual: if Back was **not** in the plan the model would not propose a miss, Back stays 6.34 and Gym rollup is **6.57**.
 The positive Gym score is not erased, no other field is touched.
 
 | Case | Setup | Expected |
@@ -177,20 +192,22 @@ The positive Gym score is not erased, no other field is touched.
 | F7 Ceilings | complete at D=1 / 5 / 10 | 8.00 / 8.89 / 10.00 |
 | F8 Learning rollup | parent without own goal; Python importance 2 @ 8.0, TypeScript importance 1 @ 5.0 | 7.00 |
 | F9 Walking | D=2, no schedule, complete | 8.22 |
-| F10 One miss | three 9.0 days then one 0.0 day | raw 5.88, stored 9.00 → **7.50** (cap) |
-| F11 Recovery | a 0.0 day then a 9.0 day | 5.80, no cap on rises |
-| F12 Repeated misses | 9.0 then two consecutive 0.0 observation days | 6.00 (falls 1.5 per observation day at most; raw would be 2.43) |
+| F10 One miss | three 9.0 days then one 0.0 day | before 6.84 → raw and stored **5.51** (drop 1.33; cap not needed) |
+| F11 Recovery | a 0.0 day then a 9.0 day | 5.25, no cap on rises |
+| F12 Repeated misses | 9.0 then two consecutive 0.0 observation days | 3.72 (raw 3.72; settling spreads the fall) |
 
 ## 9. Constants (single module)
 
 | Constant | Value |
 |----------|-------|
-| `RULES_VERSION` | `scoring-v1` |
+| `RULES_VERSION` | `scoring-v2` |
 | `HALF_LIFE_DAYS` | 7 |
 | `WINDOW_DAYS` | 60 |
 | `STALE_DAYS` | 14 |
 | `CONFIDENCE_FULL_WEIGHT` | 3 |
 | `MAX_DAILY_DROP` | 1.5 |
+| `NEUTRAL_BASELINE` | 5 |
+| `SETTLING_DAYS` | 5 |
 | `DIFFICULTY_FLOOR` | 0.80 |
 | `PARTIAL_BUCKETS` | 0.25, 0.5, 0.75 |
 | `DEFAULT_SELF_WEIGHT` | 0.4 (0 without own goal) |
@@ -199,8 +216,8 @@ The positive Gym score is not erased, no other field is touched.
 ## 10. Known limitations and open questions for the owner
 
 - **OQ-01 RESOLVED (owner, 2026-10-17):** a per-observation drop cap of 1.5 points is adopted (`MAX_DAILY_DROP`). Cost accepted: snapshots are path-dependent and are rebuilt sequentially after corrections. Residual concern: repeated misses still fall 1.5 per observation day (F12), which is the intended behavior.
-- **OQ-02 Difficulty can be inflated by the user** (setting every field to 10 raises ceilings). Mitigation in v1: difficulty changes are logged and marked on charts. A difficulty "budget" is deferred.
-- **OQ-03 Numeric goals** (hours slept, minutes studied) are mapped by the model to a partial bucket in v1. A `measured` value computed by the backend is a candidate for `scoring-v2`.
+- **OQ-02 Difficulty can be inflated by the user** (setting every field to 10 raises ceilings). Mitigation in the current rules: difficulty changes are logged and marked on charts. A difficulty "budget" is deferred.
+- **OQ-03 Numeric goals** (hours slept, minutes studied) are mapped by the model to a partial bucket in v1. A `measured` value computed by the backend is a candidate for a later rules version.
 - **OQ-04 Streaks and consistency bonuses** are not modelled in v1.
 
 ## 11. Implementation map
@@ -229,7 +246,7 @@ by `src/lib/fields/expectation.ts` from the weekly schedule and session plans, n
 | `missed` | scheduled | Entry with score 0; reason is kept |
 | `missed` + illness, injury or emergency | scheduled | Entry `excused`, no score, not in the trend |
 | `missed` + fatigue or other | scheduled | Entry with score 0 (not excused) |
-| `missed` | none | Skipped (`no_expectation`): nothing was expected |
+| `missed` | none | Entry with score 0 — manual logging is the user's own statement |
 | `missed` | planned rest | Skipped (`planned_rest`) |
 | `excused` without an excusing category | any | Rejected with `NOT_EXCUSABLE` |
 | `unknown` | any | Skipped (`unknown`) |

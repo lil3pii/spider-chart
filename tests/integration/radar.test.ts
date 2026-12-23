@@ -118,8 +118,8 @@ describe.skipIf(!hasDatabase)("radar from stored entries (REQ-CHT-01, REQ-SCR-03
     await rebuildAll();
     await rebuildAll();
     expect(await db.dailySnapshot.count({ where: { userId } })).toBe(before);
-    const capped = await db.dailySnapshot.findFirst({ where: { userId, trendScore: { gt: 6.4, lt: 6.45 } } });
-    expect(capped?.rawTrendScore).toBeCloseTo(f1.trend.backAfterRaw, 2);
+    const looked = await db.dailySnapshot.findFirst({ where: { userId, trendScore: { gt: f1.trend.backAfter - 0.01, lt: f1.trend.backAfter + 0.01 } } });
+    expect(looked?.rawTrendScore).toBeCloseTo(f1.trend.backAfterRaw, 2);
   });
 
   it("flags stale data after 14 days and reports no data after 60", async () => {

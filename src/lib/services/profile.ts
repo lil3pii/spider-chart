@@ -33,6 +33,7 @@ export function toSettingsDto(row: SettingsRow): Settings {
     fontFamily: row.fontFamily,
     reducedMotion: row.reducedMotion,
     confirmPolicy: row.confirmPolicy,
+    tourCompletedAt: row.tourCompletedAt ? row.tourCompletedAt.toISOString() : null,
     updatedAt: row.updatedAt.toISOString(),
   };
 }

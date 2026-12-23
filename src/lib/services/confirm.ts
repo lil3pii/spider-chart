@@ -73,6 +73,10 @@ export async function confirmTurn(userId: string, turnId: string, input: Confirm
         difficulty: field.difficulty,
         expectation,
         assessment: { completion: proposal.completion, partialRatio: proposal.partialRatio ?? undefined, excuseCategory: proposal.excuseCategory ?? undefined },
+        // The user pressed Accept on this assessment, so it is their statement: an explicit miss counts even
+        // with no schedule. Without this the same proposal that passed in buildProposals was silently
+        // dropped here, which is the second half of "the AI never gives a negative score".
+        source: "user",
       });
       if (outcome.kind === "skip") {
         skipped.push({ proposalId: id, reason: outcome.reason });

@@ -1,4 +1,4 @@
-// Scoring vocabulary and score-related contracts. Rules: docs/SCORING_RULES.md (scoring-v1).
+// Scoring vocabulary and score-related contracts. Rules: docs/SCORING_RULES.md (scoring-v2).
 // The model never supplies a stored number: it proposes an assessment; backend code computes the score.
 import { z } from "zod";
 import {
@@ -11,7 +11,7 @@ import {
   scoreSchema,
 } from "./common";
 
-export const RULES_VERSION = "scoring-v1" as const;
+export const RULES_VERSION = "scoring-v2" as const;
 
 export const completionSchema = z.enum(["complete", "partial", "missed", "unknown", "excused"]);
 /** Only these ratios are valid; anything else is rejected rather than rounded. */
@@ -128,7 +128,12 @@ export const radarResponseSchema = z.strictObject({
   date: localDateSchema,
   parentId: idSchema.nullable(),
   parent: radarParentSchema.nullable(),
-  scaleMax: z.literal(10),
+  /** Top of the chart scale: 10 while there is room, higher only when every field is pinned at it. */
+  scaleMax: z.number().positive(),
+  /** The neutral baseline drawn in the middle of the chart (5 in scoring-v2). */
+  baseline: z.number().min(0).max(10),
+  /** Every drawn axis sits at the top of the current scale (the chart is waiting to grow). */
+  scaleAtCeiling: z.boolean(),
   rulesVersion: z.string(),
   axes: z.array(radarAxisSchema),
 });

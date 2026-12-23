@@ -4,6 +4,22 @@ import { getSessionUserFromRequest } from "@/lib/auth/session";
 import { getEnv } from "@/lib/env";
 import { HttpError, validationError } from "./errors";
 import { isAllowedOrigin } from "./origin";
+
+/**
+ * The origin the browser actually addressed: built from the Host header, not from configuration. Behind a
+ * proxy the forwarded protocol wins, because the browser saw HTTPS even though the hop here is plain HTTP.
+ */
+function requestOrigin(request: Request): string | null {
+  const host = request.headers.get("host");
+  if (!host) return null;
+  const forwarded = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim().toLowerCase();
+  const protocol = forwarded === "https" || forwarded === "http" ? forwarded : new URL(request.url).protocol.replace(":", "");
+  try {
+    return new URL(`${protocol}://${host}`).origin;
+  } catch {
+    return null;
+  }
+}
 import { rateLimiter } from "./rate-limit";
 import { fail, resolveTraceId } from "./respond";
 
@@ -22,6 +38,7 @@ export function authed<P = Record<string, never>>(handler: (context: AuthedConte
         origin: request.headers.get("origin"),
         secFetchSite: request.headers.get("sec-fetch-site"),
         allowedOrigin: new URL(getEnv().APP_BASE_URL).origin,
+        requestOrigin: requestOrigin(request),
       });
       if (!originOk) return fail("forbidden", traceId, "Cross-origin request rejected");
 

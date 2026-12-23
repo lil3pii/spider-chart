@@ -7,11 +7,14 @@ import { RadarChart } from "@/components/chart/RadarChart";
 import { StrengthsWeaknesses } from "@/components/chart/StrengthsWeaknesses";
 import { FieldDetailPanel } from "@/components/fields/FieldDetailPanel";
 import { FieldForm } from "@/components/fields/FieldForm";
+import { FieldQuickBar } from "@/components/fields/FieldQuickBar";
 import { FieldSidebar } from "@/components/fields/FieldSidebar";
 import { Button } from "@/components/ui/Button";
 import { Drawer } from "@/components/ui/Drawer";
 import { FormMessage } from "@/components/ui/FormMessage";
 import { ChatPanel, type ChatState } from "@/components/chat/ChatPanel";
+import { GuidedTour } from "@/components/tour/GuidedTour";
+import type { TourLanguage } from "@/lib/tour/copy";
 import type { DetailData } from "@/components/workspace/types";
 import { callApi } from "@/lib/client/api";
 import { t } from "@/lib/i18n/t";
@@ -31,6 +34,9 @@ type Props = {
   detail: DetailData | null;
   chat: ChatState;
   reducedMotion: "system" | "on" | "off";
+  /** Language of the guided tour, and whether it still needs to be offered. */
+  tourLanguage: TourLanguage;
+  tourPending: boolean;
 };
 
 function ancestorsOf(fields: Field[], id: string | null): Field[] {
@@ -49,7 +55,7 @@ function ancestorsOf(fields: Field[], id: string | null): Field[] {
  * component holds only transient UI state (the open form, the mobile panel). After a change it asks the server
  * to re-render. Below md the sidebar and chat live in a Drawer; from md up they render inline (Phase 8).
  */
-export function Workspace({ fields, radar, parentId, selectedId, granularity, today, detail, chat, reducedMotion }: Props) {
+export function Workspace({ fields, radar, parentId, selectedId, granularity, today, detail, chat, reducedMotion, tourLanguage, tourPending }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [form, setForm] = useState<FormState>(null);
@@ -109,9 +115,15 @@ export function Workspace({ fields, radar, parentId, selectedId, granularity, to
   );
 
   return (
-    <div className="grid grid-cols-1 gap-4 pb-16 md:pb-0 md:grid-cols-[1fr_20rem] xl:grid-cols-[22rem_1fr_24rem]" aria-busy={pending}>
+    <div className="grid grid-cols-1 gap-4 pb-16 md:pb-0 md:grid-cols-[1fr_18rem] xl:grid-cols-[17rem_minmax(0,1fr)_19rem]" aria-busy={pending}>
+      {/* Offered once, on first arrival. It is skipped entirely for an explicit conversation link, so a
+          returning user opening a specific chat is never interrupted. */}
+      {tourPending ? <GuidedTour language={tourLanguage} /> : null}
       <div className="space-y-4 md:col-span-2 xl:order-2 xl:col-span-1">
-        <section className="rounded-lg border border-line bg-surface p-4" aria-labelledby="chart-heading">
+        {/* Jump-to-field strip: sticky, so the chart never has to be scrolled to before a field is opened. */}
+        <FieldQuickBar fields={fields} selectedId={selectedId} onSelect={select} />
+
+        <section data-tour="chart" className="float-panel relative rounded-lg border border-line bg-surface p-4" aria-labelledby="chart-heading">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h2 id="chart-heading" className="text-lg font-semibold">{t("chart.title")}</h2>
             {pending ? <p role="status" className="text-sm text-fg-muted">{t("status.updating")}</p> : null}
@@ -147,13 +159,21 @@ export function Workspace({ fields, radar, parentId, selectedId, granularity, to
             <div key={levelKey} className="animate-level">
               {radar.axes.length < 3 ? <p className="mb-2 text-fg-muted">{t("chart.fewAxes")}</p> : null}
               {radar.axes.every((axis) => axis.rollupScore === null) ? <p className="mb-2 text-fg-muted">{t("chart.noScores")}</p> : null}
+              <RadarChart
+                axes={radar.axes}
+                selectedId={selectedId}
+                onSelect={select}
+                reducedMotion={reducedMotion}
+                scaleMax={radar.scaleMax}
+                baseline={radar.baseline}
+              />
               {radar.axes.length > 1 ? <StrengthsWeaknesses axes={radar.axes} /> : null}
-              <RadarChart axes={radar.axes} selectedId={selectedId} onSelect={select} reducedMotion={reducedMotion} />
             </div>
           )}
         </section>
 
         {detail ? (
+          <div className="reveal">
           <FieldDetailPanel
             key={detail.field.id}
             detail={detail}
@@ -167,6 +187,7 @@ export function Workspace({ fields, radar, parentId, selectedId, granularity, to
             onClose={() => go({ field: null })}
             onChanged={refresh}
           />
+          </div>
         ) : null}
       </div>
 
@@ -175,8 +196,10 @@ export function Workspace({ fields, radar, parentId, selectedId, granularity, to
         {sidebar}
       </div>
 
-      <div className="hidden md:block xl:order-3">
-        <ChatPanel chat={chat} />
+      <div data-tour="chat" className="hidden md:block xl:order-3">
+        <div className="sticky top-2">
+          <ChatPanel chat={chat} />
+        </div>
       </div>
 
       {/* Mobile panel switcher (Phase 8): the sidebar and the chat live in a Drawer below md. */}

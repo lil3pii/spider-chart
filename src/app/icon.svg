@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 26 26">
+  <!-- Same mark as the header: a radar with three field nodes and a centre. Rendered as the app icon so
+       browsers stop requesting a missing /favicon.ico (which showed up as a console 404). -->
+  <rect width="26" height="26" rx="6" fill="#0a0d18" />
+  <g transform="translate(0.6 0.6) scale(0.955)">
+    <circle cx="13" cy="13" r="9" fill="none" stroke="#b98df5" stroke-width="1.4" opacity="0.6" />
+    <circle cx="13" cy="13" r="5" fill="none" stroke="#b98df5" stroke-width="1.4" opacity="0.6" />
+    <circle cx="22" cy="13" r="2.2" fill="#b98df5" />
+    <circle cx="5.5" cy="8" r="1.8" fill="#b98df5" />
+    <circle cx="9" cy="21" r="1.8" fill="#b98df5" />
+    <circle cx="13" cy="13" r="2.6" fill="#f5a05a" />
+  </g>
+</svg>

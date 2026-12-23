@@ -41,8 +41,14 @@ export const updateProfileRequestSchema = profileSchema
 
 export const settingsSchema = z.strictObject({
   theme: z.enum(["light", "dark", "system"]),
-  /** Visual identity (Phase 10A): Aurora (default), Ember, Mist — each with coordinated Dark/Light. */
-  themeId: z.enum(["aurora", "ember", "mist"]),
+  /**
+   * Visual identity (Phase 10A). Each identity owns a coordinated Dark and Light system: Aurora
+   * (default), Ember, Mist, plus Nebula, Sakura and Coast — deliberately separate palettes rather
+   * than one hue rotated.
+   */
+  themeId: z.enum(["aurora", "ember", "mist", "nebula", "sakura", "coast"]),
+  /** Null until the guided tour is finished or dismissed; then the moment it happened. */
+  tourCompletedAt: isoDateTimeSchema.nullable(),
   primaryColor: colorSchema,
   secondaryColor: colorSchema,
   /** Keys map to licensed font stacks defined in Phase 8. */

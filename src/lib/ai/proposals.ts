@@ -35,28 +35,34 @@ export function buildProposals(input: { turn: AiTurnResultV1; fields: readonly P
       warnings.push({ code: "field_not_found", message: "A proposal referred to a field that does not exist and was ignored." });
       continue;
     }
-    const duplicate = `${p.fieldId}|${p.activityKey}`;
-    if (seen.has(duplicate)) continue;
-    seen.add(duplicate);
-
-    const stated = turn.detectedActivities.find((a) => a.key === p.activityKey)?.localDate;
-    if (stated !== undefined && (stated > today || daysBetween(stated, today) > MAX_BACKDATE_DAYS)) {
+    // The date belongs to the ASSESSMENT, not to the activity: one message can say "yesterday I skipped the gym"
+    // and "today I trained", and both share the activity key. Falling back to the activity's date before today
+    // is what made today's session land on yesterday.
+    const stated = p.localDate ?? turn.detectedActivities.find((a) => a.key === p.activityKey)?.localDate;
+    const localDate = stated ?? today;
+    if (localDate > today || daysBetween(localDate, today) > MAX_BACKDATE_DAYS) {
       warnings.push({ code: "date_unclear", message: `${field.name}: the day is in the future or more than ${MAX_BACKDATE_DAYS} days back, so it was ignored.` });
       continue;
     }
-    const localDate = stated ?? today;
+    const duplicate = `${p.fieldId}|${p.activityKey}|${localDate}`;
+    if (seen.has(duplicate)) continue;
+    seen.add(duplicate);
     const expectation = deriveExpectation(field.id, input.fields, localDate);
 
     const assessment: Assessment = { completion: p.completion, partialRatio: p.partialRatio, excuseCategory: p.excuseCategory };
-    let outcome = planAssessment({ difficulty: field.difficulty, expectation, assessment });
+    // A proposal only becomes an entry once the user accepts it, so a stated miss is the user's own statement:
+    // it counts even when no schedule exists for that day. Dropping it here is why no negative score ever
+    // appeared for a field without a weekly schedule.
+    let outcome = planAssessment({ difficulty: field.difficulty, expectation, assessment, source: "user" });
     if (outcome.kind === "invalid") {
       // "excused" with a reason that cannot excuse: it is a plain miss (the reason stays in the reasoning).
       warnings.push({ code: "other", message: `${field.name}: only illness, injury or an emergency excuses a miss, so it is counted as a miss.` });
-      outcome = planAssessment({ difficulty: field.difficulty, expectation, assessment: { ...assessment, completion: "missed" } });
+      outcome = planAssessment({ difficulty: field.difficulty, expectation, assessment: { ...assessment, completion: "missed" }, source: "user" });
     }
     if (outcome.kind === "invalid") continue; // unreachable: a plain "missed" can never be invalid; narrows the type for the code below
     if (outcome.kind === "skip") {
       if (outcome.reason === "no_expectation") warnings.push({ code: "other", message: `${field.name}: nothing was expected that day, so a miss is not counted.` });
+      // Kept for completeness: with user authority a stated miss is only skipped on a planned rest day.
       if (outcome.reason === "planned_rest") warnings.push({ code: "other", message: `${field.name}: it was a planned rest day, so a miss is not counted.` });
       continue; // "unknown" is silent: the reply or missingInformation already asks
     }

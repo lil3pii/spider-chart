@@ -1,5 +1,5 @@
 {
-  "rulesVersion": "scoring-v1",
+  "rulesVersion": "scoring-v2",
   "tolerance": 0.01,
   "maxDailyDrop": 1.5,
   "cases": [
@@ -14,17 +14,17 @@
           "lats": null
         },
         "trend": {
-          "gym": 9.1111,
-          "biceps": 8.8889,
-          "backBefore": 7.9206,
-          "backAfter": 6.4206,
-          "backAfterRaw": 5.173,
-          "backCapApplied": true,
-          "lats": 6.6667
+          "gym": 7.5039,
+          "biceps": 6.1667,
+          "backBefore": 6.3406,
+          "backAfter": 5.0997,
+          "backAfterRaw": 5.0997,
+          "backCapApplied": false,
+          "lats": 5.3333
         },
         "backConfidenceAfter": 0.9609,
-        "gymRollup": 8.0397,
-        "gymRollupIfBackNotPlanned": 8.3397
+        "gymRollup": 6.3215,
+        "gymRollupIfBackNotPlanned": 6.5697
       }
     },
     {
@@ -93,19 +93,19 @@
       "id": "F10-single-miss-cap",
       "description": "Three 9.0 days then one 0.0 day",
       "expected": {
-        "before": 9.0,
-        "afterRaw": 5.8779,
-        "after": 7.5,
-        "drop": 1.5,
-        "capApplied": true
+        "before": 6.836,
+        "afterRaw": 5.5062,
+        "after": 5.5062,
+        "drop": 1.3299,
+        "capApplied": false
       }
     },
     {
       "id": "F11-recovery-not-capped",
       "description": "A 0.0 day then a 9.0 day",
       "expected": {
-        "trend": 5.7988,
-        "raw": 5.7988,
+        "trend": 5.248,
+        "raw": 5.248,
         "capApplied": false
       }
     },
@@ -113,8 +113,8 @@
       "id": "F12-repeated-misses",
       "description": "9.0 then two consecutive 0.0 observation days",
       "expected": {
-        "after": 6.0,
-        "raw": 2.4291
+        "after": 3.718,
+        "raw": 3.718
       }
     }
   ]

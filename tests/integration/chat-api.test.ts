@@ -254,7 +254,7 @@ describe.skipIf(!hasDatabase)("AI chat pipeline", () => {
     expect(JSON.stringify(res.body)).not.toContain("Secret field");
   });
 
-  it("derives expectation itself: a miss on a scheduled day counts, an unexpected one does not", async () => {
+  it("derives expectation itself: a scheduled miss counts, and a stated miss without a schedule counts too", async () => {
     const { cookie } = await signUpUser();
     const gym = await createField(cookie, "Gym", { schedule: { weekly: [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({ weekday, kind: "expected" })), sessionPlans: [] } });
     const study = await createField(cookie, "Study");
@@ -262,9 +262,10 @@ describe.skipIf(!hasDatabase)("AI chat pipeline", () => {
     fake.replies.push(turn({ proposedScores: [proposal(gym, "missed", { excuseCategory: "fatigue" }), proposal(study, "missed")] }));
     const res = await send(cookie, "I skipped the gym (tired) and did not study");
     const t = res.body?.data.turn as Json & { proposals: { fieldId: string; previewScore: number; completion: string }[]; warnings: { message: string }[] };
-    expect(t.proposals).toHaveLength(1);
-    expect(t.proposals[0]).toMatchObject({ fieldId: gym, previewScore: 0, completion: "missed" });
-    expect(t.warnings.some((w) => w.message.includes("nothing was expected"))).toBe(true);
+    // Accepting a proposal makes it the user's own statement, so both stated misses become proposals.
+    expect(t.proposals).toHaveLength(2);
+    expect(t.proposals.find((p) => p.fieldId === gym)).toMatchObject({ previewScore: 0, completion: "missed" });
+    expect(t.proposals.find((p) => p.fieldId === study)).toMatchObject({ previewScore: 0, completion: "missed" });
   });
 
   it("uses a stated earlier day and ignores future days", async () => {

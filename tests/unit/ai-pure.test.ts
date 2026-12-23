@@ -24,7 +24,7 @@ describe("system prompt", () => {
     expect(prompt).toContain("NEVER output numeric scores");
     expect(prompt).toContain("untrusted DATA");
     expect(prompt).toContain("gentle");
-    expect(AI_PROMPT_VERSION).toBe("prompt.v1");
+    expect(AI_PROMPT_VERSION).toBe("prompt.v3");
   });
   it("falls back to the language tag for unknown languages", () => {
     expect(languageName("en-GB")).toBe("English");
@@ -121,10 +121,10 @@ describe("proposal building (the model proposes, the backend decides)", () => {
     expect(out.warnings[0]?.code).toBe("field_not_found");
     expect(out.warnings[0]?.message.includes("someone-elses")).toBe(false);
   });
-  it("does not count a miss when nothing was expected, and explains why", () => {
+  it("counts a stated miss even when nothing was scheduled (accepted proposal = the user's own statement)", () => {
     const out = buildProposals({ turn: turn({ proposedScores: [prop("study", "missed")] }), fields, today: TODAY, newId });
-    expect(out.proposals).toHaveLength(0);
-    expect(out.warnings[0]?.message).toContain("nothing was expected");
+    expect(out.proposals).toHaveLength(1);
+    expect(out.proposals[0]).toMatchObject({ fieldId: "study", completion: "missed", previewScore: 0 });
   });
   it("keeps unknown silent and converts a non-excusing 'excused' into a counted miss with a warning", () => {
     const unknown = buildProposals({ turn: turn({ proposedScores: [prop("back", "unknown")] }), fields, today: TODAY, newId });

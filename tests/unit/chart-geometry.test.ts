@@ -24,22 +24,25 @@ describe("radar geometry", () => {
     expect(g.path?.startsWith("M200 100")).toBe(true);
     expect(g.path?.endsWith("Z")).toBe(true);
   });
-  it("leaves a gap for no data and never plots it as zero", () => {
+  it("sits a field with no data on the neutral baseline and never plots it as zero", () => {
     const g = buildRadarGeometry({ values: [8, null, 6, 7], center, radius: 100 });
-    expect(g.points[1]).toBeNull();
+    expect(g.points[1]?.hasData).toBe(false);
+    expect(g.points[1]?.point).toEqual(pointAt(center, 50, axisAngle(1, 4))); // baseline 5 on the 0..10 scale
     expect(g.shape).toBe("polygon");
     expect(g.path?.split("L").length).toBe(3); // three plotted points: one M and two L
     const zeroPlotted = buildRadarGeometry({ values: [8, 0, 6, 7], center, radius: 100 });
-    expect(zeroPlotted.points[1]).not.toBeNull();
+    expect(zeroPlotted.points[1]?.hasData).toBe(true);
+    expect(zeroPlotted.points[1]?.point).toEqual(center); // a real zero goes to the centre
   });
   it("falls back to a line, a single point, or nothing when there is too little data", () => {
     expect(buildRadarGeometry({ values: [5, 6, null, null], center, radius: 100 }).shape).toBe("line");
     expect(buildRadarGeometry({ values: [5, null, null], center, radius: 100 }).shape).toBe("points");
     expect(buildRadarGeometry({ values: [null, null, null], center, radius: 100 }).shape).toBe("none");
   });
-  it("produces five rings and one axis per value, with sensible label anchors", () => {
+  it("produces one ring per point and one axis per value, with sensible label anchors", () => {
     const g = buildRadarGeometry({ values: [1, 2, 3, 4], center, radius: 100 });
-    expect(g.rings).toHaveLength(5);
+    expect(g.rings).toHaveLength(10);
+    expect(g.rings.filter((r) => r.isBaseline).map((r) => r.value)).toEqual([5]);
     expect(g.axes).toHaveLength(4);
     expect(g.axes.map((a) => a.anchor)).toEqual(["middle", "start", "middle", "end"]);
   });

@@ -1,16 +1,21 @@
 #!/usr/bin/env python3
-"""Independent reference implementation of docs/SCORING_RULES.md (scoring-v1).
+"""Independent reference implementation of docs/SCORING_RULES.md (scoring-v2).
 
 Purpose: act as an oracle. The TypeScript scoring core (Phase 3/4) must reproduce the fixture values
 written to docs/fixtures/scoring-fixtures.json within +/-0.01. Keeping the oracle in a different
 language prevents the implementation and its tests from sharing the same bug.
+
+scoring-v2: the chart's neutral baseline is 5.0 (a field with no data sits there, and a day can move
+the line up or down). Each observation contributes a signed surplus relative to that baseline; the
+decayed average surplus is damped by how much history stands behind it ("settling"), and the stored
+trend can fall at most MAX_DAILY_DROP per observation day.
 
 Usage: python3 scripts/oracle/reference_scoring.py > docs/fixtures/scoring-fixtures.json
 """
 import json
 import sys
 
-RULES_VERSION = "scoring-v1"
+RULES_VERSION = "scoring-v2"
 HALF_LIFE_DAYS = 7.0
 WINDOW_DAYS = 60
 STALE_DAYS = 14
@@ -19,6 +24,8 @@ DIFFICULTY_FLOOR = 0.80
 PARTIAL_BUCKETS = (0.25, 0.5, 0.75)
 DEFAULT_SELF_WEIGHT = 0.4
 MAX_DAILY_DROP = 1.5  # owner decision on OQ-01: one observation can lower the trend by at most this much
+NEUTRAL_BASELINE = 5.0  # scoring-v2: a field with no data sits here, with room to move both ways
+SETTLING_DAYS = 5.0  # scoring-v2: decayed evidence needed before the trend reads at full strength
 
 
 def difficulty_factor(difficulty: int) -> float:
@@ -46,33 +53,53 @@ def day_score(entry_scores):
     return max(entry_scores) if entry_scores else None
 
 
-def trend(observations):
-    """observations: list of (age_days, score). Returns (trend, confidence) or (None, 0.0)."""
-    used = [(2.0 ** (-age / HALF_LIFE_DAYS), s) for age, s in observations if 0 <= age <= WINDOW_DAYS]
-    if not used:
-        return None, 0.0
-    total_w = sum(w for w, _ in used)
-    value = sum(w * s for w, s in used) / total_w
-    return value, min(1.0, total_w / CONFIDENCE_FULL_WEIGHT)
+def delta_of(score: float) -> float:
+    """Signed strength of one observation relative to the neutral baseline, within -1..1."""
+    if score > NEUTRAL_BASELINE:
+        return (score - NEUTRAL_BASELINE) / (10.0 - NEUTRAL_BASELINE)
+    if score < NEUTRAL_BASELINE:
+        return (score - NEUTRAL_BASELINE) / NEUTRAL_BASELINE
+    return 0.0
+
+
+def settling(weight_sum: float) -> float:
+    """Damping by how much history stands behind the balance."""
+    full = 1.0 if SETTLING_DAYS == 0 else min(1.0, weight_sum / SETTLING_DAYS)
+    return full
 
 
 def trend_series(observations):
-    """Sequential trend with the daily-drop cap. observations: list of (age_days, score) relative to today.
+    """Sequential trend with settling and the daily-drop cap.
 
-    Snapshots exist on observation days only. For each observation day (oldest first) the raw trend uses
-    observations up to and including that day; the stored trend may fall at most MAX_DAILY_DROP below the
-    previous stored trend. Rises are not capped. Returns dict with trend, raw, confidence of the latest day.
+    observations: list of (age_days, score) relative to today. Snapshots exist on observation days
+    only. For each observation day (oldest first) the raw trend uses observations up to and including
+    that day; the stored trend may fall at most MAX_DAILY_DROP below the previous stored trend.
+    Returns the latest snapshot: trend, raw, confidence, capped.
     """
     ordered = sorted(observations, key=lambda o: -o[0])  # oldest first
     prev = None
     last = None
-    for age_i, _ in ordered:
-        visible = [(a - age_i, sc) for a, sc in ordered if a >= age_i]
-        raw, conf = trend(visible)
+    for i, (age_i, _) in enumerate(ordered):
+        weight_sum = 0.0
+        weighted_delta = 0.0
+        count = 0
+        for j in range(i + 1):
+            age_j, score_j = ordered[j]
+            age = age_j - age_i  # days between that past observation and this one
+            if age > WINDOW_DAYS:
+                continue
+            w = 2.0 ** (-age / HALF_LIFE_DAYS)
+            weight_sum += w
+            weighted_delta += w * delta_of(score_j)
+            count += 1
+        average_surplus = weighted_delta / weight_sum
+        raw = NEUTRAL_BASELINE + average_surplus * (10.0 - NEUTRAL_BASELINE) * settling(weight_sum)
+        raw = min(max(raw, 0.0), 10.0)
         stored = raw if prev is None else max(raw, prev - MAX_DAILY_DROP)
-        last = {"trend": stored, "raw": raw, "confidence": conf, "capped": stored != raw}
+        last = {"trend": stored, "raw": raw, "confidence": min(1.0, weight_sum / CONFIDENCE_FULL_WEIGHT),
+                "capped": stored > raw + 1e-12, "count": count}
         prev = stored
-    return last
+    return last if last is not None else {"trend": None, "raw": None, "confidence": 0.0, "capped": False, "count": 0}
 
 
 def rollup(self_trend, self_weight, children):
@@ -134,7 +161,7 @@ def fixtures():
                          "expected": {"rollup": r(rollup(None, 0.0, [(2, 8.0), (1, 5.0)]))}})
     out["cases"].append({"id": "F9-walking-no-expectation", "description": "Difficulty 2, complete, no schedule",
                          "expected": {"entryScore": r(entry_score(2, C))}})
-    # F10: single miss after three good days: raw trend would drop 3.12; the cap limits it to 1.5.
+    # F10: single miss after three good days: the raw trend would fall further; the cap limits it to 1.5.
     before = trend_series([(8, 9.0), (5, 9.0), (2, 9.0)])
     after = trend_series([(8, 9.0), (5, 9.0), (2, 9.0), (0, 0.0)])
     out["cases"].append({"id": "F10-single-miss-cap", "description": "Three 9.0 days then one 0.0 day",

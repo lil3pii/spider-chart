@@ -257,6 +257,222 @@
   --accent-soft: 258 45% 68% / 0.12;
 }
 
+[data-theme="nebula"] {
+  --bg: 250 42% 5%;
+  --bg-deep: 252 46% 3%;
+  --surface: 250 36% 10% / .82;
+  --surface-solid: 250 36% 10%;
+  --surface-raised: 250 34% 13% / .94;
+  --surface-muted: 250 32% 15% / .85;
+  --surface-inset: 251 38% 7%;
+  --border: 248 30% 28% / .75;
+  --text: 250 40% 96%;
+  --text-muted: 250 16% 69%;
+  --text-faint: 250 16% 73%;
+  --primary: 284 88% 76%;
+  --primary-deep: 286 72% 62%;
+  --on-primary: 252 60% 6%;
+  --primary-100: 286 60% 94%;
+  --primary-300: 286 60% 83%;
+  --primary-500: 284 88% 76%;
+  --primary-700: 286 72% 62%;
+  --primary-900: 288 64% 36%;
+  --secondary: 210 85% 74%;
+  --tertiary: 168 60% 60%;
+  --accent: 191 92% 64%;
+  --success: 152 60% 54%;
+  --warning: 38 92% 62%;
+  --danger: 0 84% 70%;
+  --focus-ring: 191 95% 66%;
+  --chart-1: 284 88% 76%;
+  --chart-2: 210 85% 74%;
+  --chart-3: 168 60% 60%;
+  --chart-4: 320 70% 78%;
+  --chart-5: 240 70% 76%;
+  --chart-6: 191 92% 64%;
+  --accent-soft: 191 92% 64% / .14;
+}
+
+[data-theme="nebula"][data-mode="light"] {
+  --bg: 252 40% 97%;
+  --bg-deep: 250 36% 92%;
+  --surface: 0 0% 100% / .9;
+  --surface-solid: 0 0% 100%;
+  --surface-raised: 252 40% 99% / .96;
+  --surface-muted: 250 36% 93% / .85;
+  --surface-inset: 250 36% 94%;
+  --border: 250 24% 84% / .9;
+  --text: 252 32% 14%;
+  --text-muted: 251 14% 39%;
+  --text-faint: 251 12% 43%;
+  --primary: 284 58% 43%;
+  --primary-deep: 286 62% 35%;
+  --on-primary: 0 0% 100%;
+  --primary-100: 286 70% 94%;
+  --primary-300: 286 55% 82%;
+  --primary-500: 284 58% 43%;
+  --primary-700: 286 62% 35%;
+  --primary-900: 288 60% 25%;
+  --secondary: 210 65% 38%;
+  --tertiary: 168 55% 27%;
+  --accent: 191 80% 29%;
+  --success: 152 55% 29%;
+  --warning: 30 82% 31%;
+  --danger: 0 70% 45%;
+  --focus-ring: 191 85% 30%;
+  --chart-1: 284 58% 43%;
+  --chart-2: 210 65% 38%;
+  --chart-3: 168 55% 30%;
+  --chart-4: 320 50% 45%;
+  --chart-5: 240 55% 45%;
+  --chart-6: 191 80% 31%;
+  --accent-soft: 191 80% 29% / .1;
+}
+
+[data-theme="sakura"] {
+  --bg: 330 24% 6%;
+  --bg-deep: 334 28% 4%;
+  --surface: 332 20% 11% / .84;
+  --surface-solid: 332 20% 11%;
+  --surface-raised: 332 18% 14% / .94;
+  --surface-muted: 332 18% 16% / .85;
+  --surface-inset: 332 22% 8%;
+  --border: 332 18% 28% / .75;
+  --text: 340 24% 95%;
+  --text-muted: 336 12% 69%;
+  --text-faint: 336 12% 73%;
+  --primary: 344 88% 76%;
+  --primary-deep: 346 74% 64%;
+  --on-primary: 334 50% 8%;
+  --primary-100: 344 70% 94%;
+  --primary-300: 344 70% 83%;
+  --primary-500: 344 88% 76%;
+  --primary-700: 346 74% 64%;
+  --primary-900: 348 60% 38%;
+  --secondary: 300 60% 76%;
+  --tertiary: 20 70% 64%;
+  --accent: 20 90% 66%;
+  --success: 150 45% 56%;
+  --warning: 42 90% 62%;
+  --danger: 0 84% 72%;
+  --focus-ring: 20 95% 68%;
+  --chart-1: 344 88% 76%;
+  --chart-2: 300 60% 76%;
+  --chart-3: 20 90% 66%;
+  --chart-4: 268 50% 76%;
+  --chart-5: 190 60% 66%;
+  --chart-6: 350 80% 70%;
+  --accent-soft: 20 90% 66% / .14;
+}
+
+[data-theme="sakura"][data-mode="light"] {
+  --bg: 340 48% 97%;
+  --bg-deep: 340 40% 92%;
+  --surface: 0 0% 100% / .9;
+  --surface-solid: 0 0% 100%;
+  --surface-raised: 340 50% 99% / .96;
+  --surface-muted: 340 40% 94% / .85;
+  --surface-inset: 340 40% 94%;
+  --border: 338 24% 85% / .9;
+  --text: 338 30% 15%;
+  --text-muted: 336 12% 39%;
+  --text-faint: 336 10% 43%;
+  --primary: 344 60% 41%;
+  --primary-deep: 346 66% 34%;
+  --on-primary: 0 0% 100%;
+  --primary-100: 344 75% 94%;
+  --primary-300: 344 60% 83%;
+  --primary-500: 344 60% 41%;
+  --primary-700: 346 66% 34%;
+  --primary-900: 348 55% 25%;
+  --secondary: 300 42% 44%;
+  --tertiary: 20 62% 34%;
+  --accent: 20 75% 37%;
+  --success: 150 50% 29%;
+  --warning: 30 80% 31%;
+  --danger: 0 68% 45%;
+  --focus-ring: 20 85% 36%;
+  --chart-1: 344 60% 41%;
+  --chart-2: 300 42% 44%;
+  --chart-3: 20 75% 38%;
+  --chart-4: 268 40% 46%;
+  --chart-5: 190 55% 32%;
+  --chart-6: 350 62% 43%;
+  --accent-soft: 20 75% 37% / .1;
+}
+
+[data-theme="coast"] {
+  --bg: 200 32% 6%;
+  --bg-deep: 202 36% 4%;
+  --surface: 200 26% 11% / .82;
+  --surface-solid: 200 26% 11%;
+  --surface-raised: 200 24% 14% / .94;
+  --surface-muted: 200 24% 16% / .85;
+  --surface-inset: 201 30% 8%;
+  --border: 199 22% 27% / .75;
+  --text: 195 30% 95%;
+  --text-muted: 198 14% 68%;
+  --text-faint: 198 14% 72%;
+  --primary: 172 62% 56%;
+  --primary-deep: 174 70% 45%;
+  --on-primary: 200 50% 6%;
+  --primary-100: 172 60% 91%;
+  --primary-300: 172 55% 77%;
+  --primary-500: 172 62% 56%;
+  --primary-700: 174 70% 45%;
+  --primary-900: 176 65% 28%;
+  --secondary: 200 70% 68%;
+  --tertiary: 36 70% 64%;
+  --accent: 36 92% 64%;
+  --success: 152 55% 54%;
+  --warning: 40 90% 62%;
+  --danger: 2 80% 70%;
+  --focus-ring: 172 90% 60%;
+  --chart-1: 172 62% 56%;
+  --chart-2: 200 70% 68%;
+  --chart-3: 36 92% 64%;
+  --chart-4: 258 60% 74%;
+  --chart-5: 190 62% 60%;
+  --chart-6: 340 60% 70%;
+  --accent-soft: 36 92% 64% / .14;
+}
+
+[data-theme="coast"][data-mode="light"] {
+  --bg: 195 40% 96%;
+  --bg-deep: 196 32% 91%;
+  --surface: 0 0% 100% / .9;
+  --surface-solid: 0 0% 100%;
+  --surface-raised: 195 45% 99% / .96;
+  --surface-muted: 196 35% 93% / .85;
+  --surface-inset: 196 35% 93%;
+  --border: 197 22% 82% / .9;
+  --text: 200 32% 14%;
+  --text-muted: 199 14% 39%;
+  --text-faint: 199 12% 43%;
+  --primary: 174 75% 26%;
+  --primary-deep: 176 80% 20%;
+  --on-primary: 0 0% 100%;
+  --primary-100: 174 60% 92%;
+  --primary-300: 174 55% 80%;
+  --primary-500: 174 75% 26%;
+  --primary-700: 176 80% 20%;
+  --primary-900: 178 75% 15%;
+  --secondary: 200 62% 32%;
+  --tertiary: 28 68% 32%;
+  --accent: 28 78% 34%;
+  --success: 152 50% 27%;
+  --warning: 30 80% 29%;
+  --danger: 0 66% 43%;
+  --focus-ring: 174 90% 24%;
+  --chart-1: 174 75% 27%;
+  --chart-2: 200 62% 32%;
+  --chart-3: 28 78% 35%;
+  --chart-4: 258 45% 44%;
+  --chart-5: 190 60% 29%;
+  --chart-6: 340 50% 42%;
+  --accent-soft: 28 78% 34% / .1;
+}
+
 /* Gradient tokens are full CSS values (not triplets) and are not contrast-checked here;
    the UI classes that consume them are verified in the browser matrix. */
 :root, [data-theme="aurora"] {
@@ -294,6 +510,48 @@
   --grad-edge: linear-gradient(90deg, hsl(200 62% 64% / 0.45), hsl(258 45% 68% / 0.25) 45%, transparent 80%);
   --glow-primary: 0 0 20px hsl(200 62% 64% / 0.3);
   --glow-point: 0 0 10px hsl(200 65% 68% / 0.8), 0 0 24px hsl(200 62% 64% / 0.4);
+}
+
+[data-theme="nebula"] {
+  --grad-score: linear-gradient(90deg, #db8cf8, #4fd9f8);
+  --grad-edge: linear-gradient(90deg, #d882f78c, #7bb8f44d 45%, #4fd9f833 75%, transparent);
+  --glow-primary: 0 0 24px #d882f761;
+  --glow-point: 0 0 10px #e19efae6, 0 0 26px #d981f873;
+}
+
+[data-theme="nebula"][data-mode="light"] {
+  --grad-score: linear-gradient(90deg, #8b2ead, #2261a0);
+  --grad-edge: linear-gradient(90deg, #8b2ead66, #10778e40 45%, transparent 80%);
+  --glow-primary: 0 0 0 1px #8b2ead24;
+  --glow-point: 0 0 0 3px #8b2ead26;
+}
+
+[data-theme="sakura"] {
+  --grad-score: linear-gradient(90deg, #f88ca9, #f68e5a);
+  --grad-edge: linear-gradient(90deg, #f782a18c, #e495e447 45%, #f68e5a33 75%, transparent);
+  --glow-primary: 0 0 24px #f782a15c;
+  --glow-point: 0 0 10px #fa9eb7e6, 0 0 26px #f881a173;
+}
+
+[data-theme="sakura"][data-mode="light"] {
+  --grad-score: linear-gradient(90deg, #a72a4b, #a54718);
+  --grad-edge: linear-gradient(90deg, #a72a4b66, #9f419f3d 45%, transparent 80%);
+  --glow-primary: 0 0 0 1px #a72a4b24;
+  --glow-point: 0 0 0 3px #a72a4b26;
+}
+
+[data-theme="coast"] {
+  --grad-score: linear-gradient(90deg, #49d4c2, #f8b44f);
+  --grad-edge: linear-gradient(90deg, #49d4c280, #6cbde547 45%, #f8b44f33 75%, transparent);
+  --glow-primary: 0 0 24px #49d4c252;
+  --glow-point: 0 0 10px #63e3d2d9, 0 0 26px #49d4c266;
+}
+
+[data-theme="coast"][data-mode="light"] {
+  --grad-score: linear-gradient(90deg, #11786e, #9f5514);
+  --grad-edge: linear-gradient(90deg, #11786e66, #1f62843d 45%, transparent 80%);
+  --glow-primary: 0 0 0 1px #11786e24;
+  --glow-point: 0 0 0 3px #11786e26;
 }
 
 /* Ambient lighting, orbital motif, grain — one implementation, themed by the tokens above */

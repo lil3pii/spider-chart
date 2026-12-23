@@ -124,7 +124,7 @@ describe("trend with the daily drop cap (OQ-01)", () => {
   it("days without observations are absent, not zero", () => {
     const snaps = buildTrendSnapshots(series([[30, 8], [0, 8]]));
     expect(snaps).toHaveLength(2);
-    close(snaps[1]!.trend, 8);
+    close(snaps[1]!.trend, 5.63);
   });
   it("rejects duplicate days and out-of-range scores", () => {
     expect(() => buildTrendSnapshots([{ localDate: TODAY, score: 5 }, { localDate: TODAY, score: 6 }])).toThrow(RangeError);
@@ -135,7 +135,7 @@ describe("trend with the daily drop cap (OQ-01)", () => {
   it("ignores observations older than the 60-day window", () => {
     const last = buildTrendSnapshots(series([[100, 0], [0, 9]])).at(-1)!;
     expect(last.observationCount).toBe(1);
-    close(last.raw, 9);
+    close(last.raw, 5.8);
   });
 
   it("property: trend stays on the 0-10 scale and obeys the cap, for random histories", () => {
@@ -175,7 +175,7 @@ describe("trend lookup, staleness and expiry", () => {
   const snaps = buildTrendSnapshots([{ localDate: "2026-09-01", score: 7 }]);
   it("finds the latest snapshot at or before a date", () => {
     expect(trendAsOf(snaps, "2026-08-31").snapshot).toBeNull();
-    expect(trendAsOf(snaps, "2026-09-01").snapshot?.trend).toBe(7);
+    close(trendAsOf(snaps, "2026-09-01").snapshot?.trend ?? null, 5.4);
   });
   it("flags stale after 14 days and expired after 60, and never invents a zero", () => {
     expect(trendAsOf(snaps, addDays("2026-09-01", 14)).stale).toBe(false);

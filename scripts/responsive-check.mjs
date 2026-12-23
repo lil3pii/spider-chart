@@ -43,7 +43,7 @@ await visitWorkspace(375, 812);
   check("375px: mobile panel switcher is visible", await switcher.isVisible());
   const sidebarSection = page.getByRole("region", { name: "Fields", exact: true });
   check("375px: inline field sidebar is hidden", !(await sidebarSection.isVisible()));
-  const svg = page.locator("svg").first();
+  const svg = page.getByRole("group", { name: /Radar chart/i });
   const box = await svg.boundingBox();
   check("375px: radar chart fits the viewport", box !== null && box.width <= 375, box ? `${Math.round(box.width)}px wide` : "");
   await switcher.click();
@@ -100,7 +100,7 @@ await page.request.patch(`${BASE}/api/v1/settings`, { data: { reducedMotion: "of
 // ---- Custom colors reach the page -------------------------------------------------------------
 await page.request.patch(`${BASE}/api/v1/settings`, { data: { primaryColor: "#148a63", secondaryColor: "#9c711c" } });
 await page.goto(`${BASE}/settings`);
-await page.getByRole("heading", { name: "Appearance" }).waitFor();
+await page.getByRole("heading", { name: "Appearance", exact: true }).waitFor();
 const applied = await page.evaluate(() => ({
   primary: getComputedStyle(document.documentElement).getPropertyValue("--primary").trim(),
   accent: getComputedStyle(document.documentElement).getPropertyValue("--accent").trim(),

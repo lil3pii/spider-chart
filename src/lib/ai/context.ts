@@ -14,11 +14,18 @@ export type ContextProfile = {
   displayName: string | null; aboutMe: string | null; mainPurpose: string | null; shortTermGoals: string | null;
   longTermGoals: string | null; habitsToStrengthen: string | null; areasToChange: string | null;
 };
+export type ContextEntry = { localDate: string; fieldId: string; completion: string; score: number | null };
 export type ContextInput = {
   breadth: ContextBreadth; today: string; weekday: string; timezone: string;
   fields: ContextField[]; profile: ContextProfile | null;
   memory: { category: string; content: string }[];
-  recentEntries: { localDate: string; fieldId: string; completion: string; score: number | null }[];
+  recentEntries: ContextEntry[];
+  /**
+   * Entries already recorded for the last few days, at every breadth. Without this the model cannot tell
+   * "I already logged today's gym" from "this is new", so it re-proposes the same session — and re-proposing
+   * it for yesterday is exactly how a recorded day gets duplicated.
+   */
+  alreadyRecorded?: ContextEntry[];
 };
 export type BuiltContext = { text: string; chars: number; truncated: boolean };
 
@@ -58,6 +65,8 @@ export function buildContext(input: ContextInput, budget: number = DEFAULT_CONTE
       body.memory = input.memory.slice(0, limits.memory).map((m) => ({ category: m.category, content: clip(m.content, 300) }));
     }
     if (input.breadth === "broader_relevant") body.recentEntries = input.recentEntries.slice(0, limits.recent);
+    // Always present: a handful of rows is cheap and it is the only way the model knows what is already done.
+    if (input.alreadyRecorded && input.alreadyRecorded.length > 0) body.alreadyRecorded = input.alreadyRecorded.slice(0, 24);
     return JSON.stringify(body);
   };
 

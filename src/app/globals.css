@@ -42,7 +42,7 @@
 }
 
 /* Appearance mode follows the resolved html[data-mode] (server-rendered, system resolved pre-paint). */
-html { color-scheme: dark; }
+html { color-scheme: dark; scroll-behavior: smooth; }
 html[data-mode="light"] { color-scheme: light; }
 
 body {
@@ -58,21 +58,401 @@ body {
   outline-offset: 2px;
 }
 
-/* Persian conversation typography (Vazirmatn self-hosted via next/font; set on .fa containers). */
-
-/* Signature surfaces (Aurora Edge) — applied via the .panel-edge class on major containers. */
+/* Signature surfaces — .panel-edge draws the Aurora edge; .glass blurs; .grad-text paints the ramp. */
 .panel-edge { position: relative; }
-.panel-edge::before { content: ""; position: absolute; top: 0; left: 12%; right: 34%; height: 1px; background: var(--grad-edge); opacity: 0.85; pointer-events: none; }
-.glass { backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
-.grad-text { background: var(--grad-score); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.panel-edge::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 12%;
+  right: 34%;
+  height: 1px;
+  background: var(--grad-edge);
+  opacity: 0.85;
+  pointer-events: none;
+}
+.glass { -webkit-backdrop-filter: blur(12px); }
+.grad-text {
+  background: var(--grad-score);
+  color: transparent;
+  -webkit-background-clip: text;
+  background-clip: text;
+}
 
-/* Reduced motion lives in tokens.css: OS preference ("system"), forced ("on"), explicit opt-out ("off"). */
+/* Chat message bubbles: user messages get a soft primary tint. */
+.bubble-user { background: linear-gradient(135deg, var(--primary-soft, hsl(var(--primary) / 0.14)), transparent 85%); }
 
-/* Chat message bubbles (Phase 10A identity): user messages get a soft primary tint. */
-.bubble-user { background: linear-gradient(135deg, var(--primary-soft), transparent 85%); }
+/* ---------- Suspended panels: layered depth without a moving container ----------
+   Motion was removed from the panel itself: a drifting container makes every control an unstable
+   click target. Suspension is now carried by light (halo + floor pool), which cannot be clicked. */
+.float-panel {
+  box-shadow:
+    0 1px 0 hsl(var(--text) / 0.07) inset,
+    0 2px 0 hsl(var(--bg-deep) / 0.5),
+    0 22px 44px -26px hsl(var(--bg-deep) / 0.95),
+    0 44px 96px -62px hsl(var(--primary) / 0.55);
+}
+.float-panel::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(ellipse 78% 60% at 50% 0%, hsl(var(--primary) / 0.16), transparent 68%);
+  pointer-events: none;
+  animation: panel-glow 9s ease-in-out infinite;
+}
+@keyframes panel-glow {
+  0%,
+  100% { opacity: 0.5; }
+  50% { opacity: 1; }
+}
+.float-panel::after {
+  content: "";
+  position: absolute;
+  inset: auto 12% -18px;
+  height: 26px;
+  border-radius: 50%;
+  z-index: -1;
+  background: radial-gradient(ellipse at center, hsl(var(--primary) / 0.3), transparent 72%);
+  filter: blur(14px);
+  pointer-events: none;
+}
 
-/* Radar v3 treatment: gradient stroke/fill via component defs, luminous points, draw-in */
-.radar-draw { stroke-dasharray: 1300; stroke-dashoffset: 1300; animation: radar-draw 1200ms 150ms var(--ease-cinematic, cubic-bezier(0.22, 1, 0.36, 1)) forwards; }
-@keyframes radar-draw { to { stroke-dashoffset: 0; } }
-.radar-halo { animation: radar-pulse 4.5s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
-@keyframes radar-pulse { 0%, 100% { transform: scale(1); opacity: 0.3; } 50% { transform: scale(1.55); opacity: 0.1; } }
+/* ---------- Chart stage: the radar floats in its own light ---------- */
+.chart-stage {
+  position: relative;
+  isolation: isolate;
+  border-radius: var(--radius-lg);
+  padding: 0.25rem;
+  background:
+    radial-gradient(ellipse 70% 60% at 50% 42%, hsl(var(--primary) / 0.1), transparent 70%),
+    radial-gradient(ellipse 50% 40% at 50% 100%, hsl(var(--accent) / 0.08), transparent 72%);
+}
+.chart-aura {
+  position: absolute;
+  inset: 12% 14%;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 44%, hsl(var(--primary) / 0.32), hsl(var(--tertiary) / 0.12) 46%, transparent 70%);
+  filter: blur(26px);
+  pointer-events: none;
+  animation: chart-breathe 9s ease-in-out infinite;
+}
+@keyframes chart-breathe {
+  0%,
+  100% { opacity: 0.62; transform: scale(1); }
+  50% { opacity: 0.95; transform: scale(1.07); }
+}
+.chart-orbit {
+  position: absolute;
+  inset: 6% 10%;
+  z-index: -1;
+  border-radius: 50%;
+  border: 1px dashed hsl(var(--primary) / 0.16);
+  pointer-events: none;
+  animation: orbit-drift 70s linear infinite;
+}
+.chart-orbit::before {
+  content: "";
+  position: absolute;
+  inset: 12%;
+  border-radius: 50%;
+  border: 1px dashed hsl(var(--tertiary) / 0.14);
+}
+@keyframes orbit-drift {
+  to { transform: rotate(360deg); }
+}
+
+/* The shape carries the glow, so the panel needs no drop shadow of its own. */
+.radar-shape {
+  filter: drop-shadow(0 0 10px hsl(var(--primary) / 0.45)) drop-shadow(0 0 30px hsl(var(--primary) / 0.18));
+  transition: filter 0.3s;
+}
+.chart-stage:hover .radar-shape {
+  filter: drop-shadow(0 0 14px hsl(var(--primary) / 0.6)) drop-shadow(0 0 42px hsl(var(--primary) / 0.26));
+}
+
+/* ---------- Interaction polish ---------- */
+.lift {
+  transition:
+    transform 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.26s;
+}
+.lift:hover,
+.lift:focus-within {
+  transform: translateY(-3px);
+  border-color: hsl(var(--primary) / 0.55);
+  box-shadow:
+    0 16px 36px -22px hsl(var(--bg-deep) / 0.95),
+    0 0 0 1px hsl(var(--primary) / 0.18),
+    0 0 30px -12px hsl(var(--primary) / 0.5);
+}
+
+/* A single light pass across a button, only on intent. */
+.sheen {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 30%, hsl(var(--on-primary) / 0.22) 45%, transparent 60%);
+  transform: translate(-120%);
+  transition: transform 0.62s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+.sheen:hover::after,
+.sheen:focus-visible::after { transform: translate(120%); }
+
+/* Scroll reveal, only where the browser can do it off the main thread. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal {
+      animation: reveal-up linear both;
+      animation-timeline: view();
+      animation-range: entry cover 22%;
+    }
+    @keyframes reveal-up {
+      0% { opacity: 0; transform: translateY(14px) scale(0.994); }
+      to { opacity: 1; transform: none; }
+    }
+  }
+}
+
+/* ---------- Quick access chips ---------- */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.25rem;
+  padding-inline: 0.65rem;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  border-radius: 999px;
+  border: 1px solid hsl(var(--border));
+  background: hsl(var(--surface-solid) / 0.72);
+  color: hsl(var(--text));
+  transition:
+    transform 0.18s,
+    border-color 0.18s,
+    box-shadow 0.18s,
+    background-color 0.18s;
+}
+.chip:hover,
+.chip:focus-visible {
+  transform: translateY(-1px);
+  border-color: hsl(var(--primary) / 0.7);
+  background: hsl(var(--primary) / 0.12);
+  box-shadow: 0 6px 18px -12px hsl(var(--primary) / 0.9);
+}
+.chip[aria-current="true"],
+.chip[aria-pressed="true"] {
+  border-color: hsl(var(--primary));
+  background: hsl(var(--primary) / 0.18);
+  box-shadow:
+    0 0 0 1px hsl(var(--primary) / 0.5),
+    0 8px 22px -14px hsl(var(--primary) / 0.95);
+}
+.quick-bar {
+  position: sticky;
+  top: 0.5rem;
+  z-index: 20;
+  margin-inline: -0.25rem;
+  padding: 0.4rem 0.5rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid hsl(var(--border));
+  background: hsl(var(--surface-solid) / 0.72);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  box-shadow: 0 10px 30px -24px hsl(var(--bg-deep));
+}
+
+/* ---------- Assistant avatar: the eyes follow the pointer ---------- */
+.avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 3.75rem;
+  height: 3.75rem;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 34% 26%, hsl(var(--primary-300) / 0.9), transparent 56%),
+    conic-gradient(from 210deg, hsl(var(--primary)), hsl(var(--accent)), hsl(var(--tertiary)), hsl(var(--primary)));
+  box-shadow:
+    0 0 0 1px hsl(var(--primary) / 0.45) inset,
+    0 12px 30px -14px hsl(var(--primary) / 0.95);
+}
+.avatar::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 1px solid hsl(var(--primary) / 0.5);
+  pointer-events: none;
+  animation: avatar-breathe 4.5s ease-in-out infinite;
+}
+@keyframes avatar-breathe {
+  0%,
+  100% { opacity: 0.55; transform: scale(1); }
+  50% { opacity: 0.12; transform: scale(1.1); }
+}
+.avatar-face {
+  position: relative;
+  display: flex;
+  gap: 0.4rem;
+  padding: 0.46rem 0.5rem;
+  border-radius: 999px;
+  background: hsl(var(--surface-inset));
+  box-shadow:
+    0 2px 10px -4px hsl(var(--bg-deep)),
+    0 0 0 1px hsl(var(--text) / 0.06) inset;
+}
+/* White sclera on the dark plate keeps the pupils readable in every theme. */
+.avatar-eye {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 0.78rem;
+  height: 0.78rem;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #f5f7fb;
+  box-shadow:
+    0 0 0 1px hsl(var(--primary) / 0.35) inset,
+    0 0 6px -1px #ffffff8c;
+  transition: height 90ms;
+}
+.avatar-eye.is-blinking { height: 0.14rem; }
+.avatar-pupil {
+  position: relative;
+  width: 0.46rem;
+  height: 0.46rem;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 30%, #4e29a3, #1d0c45 70%);
+  transition: transform 70ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+.avatar-glint {
+  position: absolute;
+  top: 0.06rem;
+  left: 0.08rem;
+  width: 0.14rem;
+  height: 0.14rem;
+  border-radius: 50%;
+  background: #fff;
+  opacity: 0.92;
+  transition: transform 70ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ---------- Guided tour: a coach mark, never a modal ---------- */
+.tour-blur {
+  position: fixed;
+  background: hsl(var(--bg) / 0.42);
+  transition: opacity 0.22s;
+}
+.tour-ring {
+  position: fixed;
+  border-radius: 14px;
+  pointer-events: none;
+  box-shadow:
+    0 0 0 1px hsl(var(--primary) / 0.75),
+    0 0 0 4px hsl(var(--primary) / 0.18),
+    0 0 40px 6px hsl(var(--primary) / 0.22);
+  animation: tour-pulse 2.6s ease-in-out infinite;
+}
+@keyframes tour-pulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 1px hsl(var(--primary) / 0.7),
+      0 0 0 4px hsl(var(--primary) / 0.14),
+      0 0 34px 4px hsl(var(--primary) / 0.16);
+  }
+  50% {
+    box-shadow:
+      0 0 0 1px hsl(var(--primary) / 0.95),
+      0 0 0 6px hsl(var(--primary) / 0.22),
+      0 0 48px 10px hsl(var(--primary) / 0.3);
+  }
+}
+.tour-card {
+  z-index: 2;
+  padding: 0.9rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid hsl(var(--primary) / 0.35);
+  background: hsl(var(--surface-solid) / 0.97);
+  -webkit-backdrop-filter: blur(16px) saturate(1.1);
+  box-shadow:
+    0 1px 0 hsl(var(--text) / 0.08) inset,
+    0 26px 60px -30px hsl(var(--bg-deep)),
+    0 0 0 1px hsl(var(--primary) / 0.16),
+    0 0 44px -14px hsl(var(--primary) / 0.55);
+}
+.tour-btn-primary {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.5rem;
+  padding-inline: 1rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  border-radius: var(--radius-md);
+  background: hsl(var(--primary));
+  color: hsl(var(--on-primary));
+  box-shadow: var(--glow-primary);
+  transition:
+    background-color 0.18s,
+    transform 0.18s;
+}
+.tour-btn-primary:hover {
+  background: hsl(var(--primary-deep));
+  transform: translateY(-1px);
+}
+.tour-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+  padding-inline: 0.7rem;
+  font-size: 0.875rem;
+  border-radius: var(--radius-md);
+  color: hsl(var(--text-muted));
+  transition:
+    background-color 0.18s,
+    color 0.18s;
+}
+.tour-btn-ghost:hover {
+  background: hsl(var(--surface-muted));
+  color: hsl(var(--text));
+}
+
+/* Composer stays reachable at the bottom of a long conversation. */
+.composer {
+  position: sticky;
+  bottom: 0;
+  padding-top: 0.5rem;
+  background: linear-gradient(to top, hsl(var(--surface-solid) / 0.96) 62%, transparent);
+}
+
+/* Radar v3 treatment: gradient stroke/fill via component defs, luminous points, draw-in. */
+.radar-draw {
+  stroke-dasharray: 1300;
+  stroke-dashoffset: 1300;
+  animation: radar-draw 1.2s 0.15s var(--ease-cinematic, cubic-bezier(0.22, 1, 0.36, 1)) forwards;
+}
+@keyframes radar-draw {
+  to { stroke-dashoffset: 0; }
+}
+.radar-halo {
+  animation: radar-pulse 4.5s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@keyframes radar-pulse {
+  0%,
+  100% { transform: scale(1); opacity: 0.3; }
+  50% { transform: scale(1.55); opacity: 0.1; }
+}

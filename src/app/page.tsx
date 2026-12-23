@@ -3,6 +3,7 @@ import type { Granularity } from "@/lib/scoring";
 import { addDays } from "@/lib/scoring";
 import { Workspace } from "@/components/workspace/Workspace";
 import type { DetailData } from "@/components/workspace/types";
+import { tourLanguageFor } from "@/lib/tour/copy";
 import { requireUserOrRedirect } from "@/lib/auth/session";
 import { t } from "@/lib/i18n/t";
 import { localDateInZone } from "@/lib/time";
@@ -16,7 +17,7 @@ import { getRadar } from "@/lib/services/radar";
 
 export const dynamic = "force-dynamic";
 
-type SearchParams = Promise<{ parent?: string; field?: string; granularity?: string; conversation?: string }>;
+type SearchParams = Promise<{ parent?: string; field?: string; granularity?: string; conversation?: string; tour?: string }>;
 
 /** How far back the trend chart reaches for each granularity (all within the API's 366-day limit). */
 const RANGE_DAYS: Record<Granularity, number> = { day: 90, week: 182, month: 365 };
@@ -47,6 +48,13 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
   const radar = await getRadar(user.id, { parentId: parentId ?? undefined, date: today });
 
   const chat = await getChatState(user.id, requestedConversation);
+  // The tour is offered once, in the language the user already chose for the assistant. Arriving through an
+  // explicit conversation link is a returning-user intent, so the tour stays out of the way there.
+  // `?tour=1` is the deliberate replay from Settings: it always opens, even after the tour was completed,
+  // because those steps point at controls that only exist on this page.
+  const replayRequested = params.tour === "1";
+  const tourPending = replayRequested || (settings.tourCompletedAt === null && !requestedConversation);
+  const tourLanguage = tourLanguageFor(profile.preferredLanguage);
 
   let detail: DetailData | null = null;
   if (selectedId) {
@@ -66,7 +74,7 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
     <>
       <h1 className="text-2xl font-semibold">{t("home.title")}</h1>
       <p className="mb-4 text-fg-muted">{t("home.welcome", { email: user.email })}</p>
-      <Workspace fields={fields} radar={radar} parentId={parentId} selectedId={selectedId} granularity={granularity} today={today} detail={detail} chat={chat} reducedMotion={settings.reducedMotion} />
+      <Workspace fields={fields} radar={radar} parentId={parentId} selectedId={selectedId} granularity={granularity} today={today} detail={detail} chat={chat} reducedMotion={settings.reducedMotion} tourLanguage={tourLanguage} tourPending={tourPending} />
     </>
   );
 }
