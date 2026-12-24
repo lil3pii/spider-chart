@@ -8,6 +8,7 @@ AI-powered lifestyle tracking with transparent scoring, nested radar charts and 
 ![Prisma 7](https://img.shields.io/badge/Prisma-7-2D3748?logo=prisma&logoColor=white)
 ![Tests: Vitest](https://img.shields.io/badge/tests-Vitest-6E9F18?logo=vitest&logoColor=white)
 ![AI replies: English and Persian](https://img.shields.io/badge/AI%20replies-English%20%26%20Persian-7C3AED)
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Visit-blue)](https://spider-chart-khaki.vercel.app)
 
 ![Spider Chart workspace: Aurora theme in dark mode, five tracked fields on the radar chart and the AI chat panel](docs/screenshots/workspace-dark.png)
 
